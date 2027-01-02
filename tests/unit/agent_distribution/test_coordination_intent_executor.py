@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-5C — coordination intent executor tests."""
+"""NPSC-5C - coordination intent executor tests."""
 
 from __future__ import annotations
 

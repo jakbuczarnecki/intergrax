@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-12-FINAL — parent control-plane governance qualification mechanical gate."""
+"""GR-12-FINAL - parent control-plane governance qualification mechanical gate."""
 
 from __future__ import annotations
 

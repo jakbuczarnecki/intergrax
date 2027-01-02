@@ -49,20 +49,20 @@ _CAPABILITY_ROUTING_CONSUMER_INVENTORY: Final[tuple[CapabilityRoutingConsumerRow
         classification=CapabilityRoutingConsumerClass.CAPABILITY_ROUTING_ONLY,
         evidence=(
             "_sort_agents PRIORITY → task_envelope_for_capability_routing → agent.can_handle(context)",
-            "planning agent ordering pre-check — not root execution admission",
+            "planning agent ordering pre-check \u2014 not root execution admission",
         ),
     ),
     CapabilityRoutingConsumerRow(
         helper_symbol="task_envelope_for_capability_routing",
         consumer_path="intergrax/contracts/task_envelope.py",
         classification=CapabilityRoutingConsumerClass.CAPABILITY_ROUTING_ONLY,
-        evidence=("definition site — minimal envelope for agent capability pre-check (ACP-CON-6)",),
+        evidence=("definition site \u2014 minimal envelope for agent capability pre-check (ACP-CON-6)",),
     ),
     CapabilityRoutingConsumerRow(
         helper_symbol="task_envelope_from_task_context",
         consumer_path="intergrax/runtime/task/agent_capability_intake.py",
         classification=CapabilityRoutingConsumerClass.CAPABILITY_ROUTING_ONLY,
-        evidence=("definition site — TaskEnvelope(tenant_id='routing', user_id='routing') sentinel",),
+        evidence=("definition site \u2014 TaskEnvelope(tenant_id='routing', user_id='routing') sentinel",),
     ),
 )
 

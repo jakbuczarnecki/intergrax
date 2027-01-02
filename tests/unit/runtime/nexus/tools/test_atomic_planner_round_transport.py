@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DS-E2E-12 — deterministic tests for discriminated atomic planner round transport."""
+"""DS-E2E-12 - deterministic tests for discriminated atomic planner round transport."""
 
 from __future__ import annotations
 

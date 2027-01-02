@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""COLLAB-WORK-1A — collaborative identity and authority contract tests."""
+"""COLLAB-WORK-1A - collaborative identity and authority contract tests."""
 
 from __future__ import annotations
 

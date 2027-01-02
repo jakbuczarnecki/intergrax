@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""TENANT-X-P0 current-HEAD inventory scan — run sparingly (heavy gate budget)."""
+"""TENANT-X-P0 current-HEAD inventory scan - run sparingly (heavy gate budget)."""
 
 from __future__ import annotations
 

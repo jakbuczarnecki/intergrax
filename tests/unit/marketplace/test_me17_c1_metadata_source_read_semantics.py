@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ME-17-C1 — metadata source read semantics at query boundary."""
+"""ME-17-C1 - metadata source read semantics at query boundary."""
 
 from __future__ import annotations
 

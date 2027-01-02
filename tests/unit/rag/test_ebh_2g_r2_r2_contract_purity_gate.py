@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-2G-R2-R2 — RAG composition typing and contract purity mechanical gates."""
+"""EBH-2G-R2-R2 - RAG composition typing and contract purity mechanical gates."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ME-13 — Marketplace → Agent Distribution → Execution reference E2E."""
+"""ME-13 - Marketplace → Agent Distribution → Execution reference E2E."""
 
 from __future__ import annotations
 

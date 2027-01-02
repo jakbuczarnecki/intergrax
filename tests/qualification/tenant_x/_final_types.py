@@ -50,7 +50,7 @@ REQUIRED_FRZ_TEN_IDS: Final[tuple[FrzTenId, ...]] = tuple(FrzTenId)
 
 
 class FrzTenReconciliationVerdict(StrEnum):
-    """FINAL reconciliation only — does not promote global FRZ-TEN PASS."""
+    """FINAL reconciliation only - does not promote global FRZ-TEN PASS."""
 
     RECONCILED_READY_FOR_AUDIT = "RECONCILED_READY_FOR_AUDIT"
     BLOCKED = "BLOCKED"

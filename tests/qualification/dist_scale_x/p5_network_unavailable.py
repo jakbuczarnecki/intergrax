@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P5 dimension I — connectivity / unavailable dependency (not consensus partition)."""
+"""P5 dimension I - connectivity / unavailable dependency (not consensus partition)."""
 
 from __future__ import annotations
 

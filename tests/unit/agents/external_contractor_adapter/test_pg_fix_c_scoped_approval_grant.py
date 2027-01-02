@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PG-FIX-C — exact scoped approval grant consumption on External Work path."""
+"""PG-FIX-C - exact scoped approval grant consumption on External Work path."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""CONFIG-5 — bounded consistency of active application env templates."""
+"""CONFIG-5 - bounded consistency of active application env templates."""
 
 from __future__ import annotations
 

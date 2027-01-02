@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DG-001A — default hosted runner vs canonical HOST-DIAG-3 composition qualification."""
+"""DG-001A - default hosted runner vs canonical HOST-DIAG-3 composition qualification."""
 
 from __future__ import annotations
 

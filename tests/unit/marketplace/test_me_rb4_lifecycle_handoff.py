@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ME-RB4 — typed marketplace lifecycle handoff boundary."""
+"""ME-RB4 - typed marketplace lifecycle handoff boundary."""
 
 from __future__ import annotations
 
@@ -217,7 +217,7 @@ def test_marketplace_handoff_routes_agent_tool_skill_through_common_contract() -
 
 
 class _CustomToolHandler:
-    """External handler — not a subclass of default vertical adapter."""
+    """External handler - not a subclass of default vertical adapter."""
 
     @property
     def capability_kind(self) -> CapabilityKind:

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""OBS-PROBLEM-3 — problem emission boundary contract (code-side guardrails)."""
+"""OBS-PROBLEM-3 - problem emission boundary contract (code-side guardrails)."""
 
 from __future__ import annotations
 

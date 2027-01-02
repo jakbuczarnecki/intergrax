@@ -82,5 +82,5 @@ def legacy_subprocess_count() -> int:
 
 
 def legacy_reference_mandatory_source_from_tests() -> FrozenMandatorySource:
-    """Legacy parity/reference path — canonical catalog tuple (matches test module reference)."""
+    """Legacy parity/reference path - canonical catalog tuple (matches test module reference)."""
     return NPSC5F_R1_FINAL_MANDATORY

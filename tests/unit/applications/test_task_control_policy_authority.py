@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""TASK-CPM-1C — canonical explicit policy authority proofs (TASKCPM-P1–P12)."""
+"""TASK-CPM-1C - canonical explicit policy authority proofs (TASKCPM-P1–P12)."""
 
 from __future__ import annotations
 

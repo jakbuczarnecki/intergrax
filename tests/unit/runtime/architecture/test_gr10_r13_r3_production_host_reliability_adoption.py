@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-10-R13-R3 — actual production host Reliability adoption through real factories."""
+"""GR-10-R13-R3 - actual production host Reliability adoption through real factories."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-2D-C-R3 — factory results align with Tier2Agent (no concrete Agent gate)."""
+"""EBH-2D-C-R3 - factory results align with Tier2Agent (no concrete Agent gate)."""
 
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ _WIRING = _REPO_ROOT / "intergrax/applications/_shared/wiring.py"
 
 
 class ExternalTier2Agent:
-    """Structural Tier-2 agent — not a subclass of framework ``Agent``."""
+    """Structural Tier-2 agent - not a subclass of framework ``Agent``."""
 
     async def run(self, request: AgentRunRequest) -> AgentRunResult:
         _ = request

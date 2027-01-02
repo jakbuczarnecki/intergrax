@@ -20,7 +20,7 @@ _HISTORICAL_SUPPORT: Final[dict[str, tuple[str, ...]]] = {
     "edge.config_validator_to_credential_broker": ("CONFIG-X credential broker partial (supporting)",),
 }
 
-# (relative_path, exact substring) chains — all must match for PROVEN_CURRENT_HEAD.
+# (relative_path, exact substring) chains - all must match for PROVEN_CURRENT_HEAD.
 _STRUCTURAL_PROVEN: Final[dict[str, tuple[tuple[str, str], ...]]] = {
     "edge.request_to_governance": (
         ("intergrax/runtime/execution/agent_runtime_io.py", "tenant_id=str(self.tenant_id).strip()"),

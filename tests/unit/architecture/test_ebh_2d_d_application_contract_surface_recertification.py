@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-2D-D — whole Tier-3 Application contract surface recertification meta-gate."""
+"""EBH-2D-D - whole Tier-3 Application contract surface recertification meta-gate."""
 
 from __future__ import annotations
 
@@ -42,7 +42,7 @@ _ENV_IO_NAMES = frozenset({"environ", "getenv"})
 
 _TYPE_IGNORE_RE = re.compile(r"#\s*type:\s*ignore\b")
 
-# JSON-wire / migration helpers — declarative normalization only (EBH-2D-B profile ownership).
+# JSON-wire / migration helpers - declarative normalization only (EBH-2D-B profile ownership).
 _ANY_WIRE_MODULE_ALLOWLIST = frozenset(
     {
         "environment_profile/root.py",

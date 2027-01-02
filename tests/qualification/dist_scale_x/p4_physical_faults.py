@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P4 dimension F — bounded storage and event-path failures."""
+"""P4 dimension F - bounded storage and event-path failures."""
 
 from __future__ import annotations
 

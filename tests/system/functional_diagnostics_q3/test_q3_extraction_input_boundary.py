@@ -31,7 +31,7 @@ class _ContextFollowingExtractorAdapter:
 
 
 def test_extraction_bias_modifies_extractor_input_not_provider_snippet() -> None:
-    provider_snippet = "Released Oct. 2, 2023 — Python 3.12.0 final release."
+    provider_snippet = "Released Oct. 2, 2023 \u2014 Python 3.12.0 final release."
     extractor_input, bounded_snippet, modified = _build_extractor_input_context(
         selected_url=_FINAL_URL,
         snippet=provider_snippet,

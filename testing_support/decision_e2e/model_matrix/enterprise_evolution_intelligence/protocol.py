@@ -20,7 +20,7 @@ from testing_support.decision_e2e.model_matrix.enterprise_evolution_intelligence
 
 
 class EnterpriseEvolutionIntelligenceProvider(Protocol):
-    """Pluggable evolution intelligence — analyzes history, never mutates runtime."""
+    """Pluggable evolution intelligence - analyzes history, never mutates runtime."""
 
     @property
     def provider_id(self) -> str: ...
@@ -37,7 +37,7 @@ class EnterpriseEvolutionIntelligenceProvider(Protocol):
 
 
 class EvolutionAnalyzerProvider(Protocol):
-    """Pluggable analyzer over evolution context — returns facts, not actions."""
+    """Pluggable analyzer over evolution context - returns facts, not actions."""
 
     @property
     def provider_id(self) -> str: ...
@@ -52,7 +52,7 @@ class EvolutionAnalyzerProvider(Protocol):
 
 
 class EvolutionMetricProvider(Protocol):
-    """Pluggable metric extraction — descriptive measurements only."""
+    """Pluggable metric extraction - descriptive measurements only."""
 
     @property
     def provider_id(self) -> str: ...
@@ -85,7 +85,7 @@ class EvolutionInsightProvider(Protocol):
 
 
 class EvolutionRecommendationProvider(Protocol):
-    """Suggests maintenance follow-ups — recommendations never execute changes."""
+    """Suggests maintenance follow-ups - recommendations never execute changes."""
 
     @property
     def provider_id(self) -> str: ...

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-5F/R1 — durable evidence re-signoff after ``EvidencePersistencePort`` boundary."""
+"""NPSC-5F/R1 - durable evidence re-signoff after ``EvidencePersistencePort`` boundary."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ACP-PROD-1 — typed session checkpoint resume integration."""
+"""ACP-PROD-1 - typed session checkpoint resume integration."""
 
 from __future__ import annotations
 

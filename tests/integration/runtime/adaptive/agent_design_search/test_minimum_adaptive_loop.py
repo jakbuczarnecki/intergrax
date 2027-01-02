@@ -91,7 +91,7 @@ W1_LAB_PER_ROOT_TOKEN_CEILING = 5_000
 
 
 class AdasLabBudgetLedger:
-    """Minimal ledger for ADAS LAB qualification — admits and records consumption."""
+    """Minimal ledger for ADAS LAB qualification - admits and records consumption."""
 
     def snapshot_root_available(self) -> RunBudget:
         return RunBudget(max_total_tokens=1_000_000)
@@ -185,7 +185,7 @@ class AdasAggregateCanonicalLedger:
 
 
 class AdasMarkerStubAgent(UaepPipelineStubAgent):
-    """Deterministic ADAS lab agent — fixed marker output only."""
+    """Deterministic ADAS lab agent - fixed marker output only."""
 
     async def run(self, request: AgentRunRequest) -> AgentRunResult:
         _ = request
@@ -542,7 +542,7 @@ async def test_positive_witness_select_candidate_and_archive_restart(tmp_path: P
     assert result.baseline_execution_ref != result.candidate_execution_ref
     assert len(port.execution_ids) == 2
     assert len(port.admitted_dispatch_budgets) == 2
-    # R12-A — equal per-run admission ceilings within the aggregate envelope
+    # R12-A - equal per-run admission ceilings within the aggregate envelope
     baseline_admitted = port.admitted_dispatch_budgets[0].max_total_tokens
     candidate_admitted = port.admitted_dispatch_budgets[1].max_total_tokens
     assert baseline_admitted is not None and candidate_admitted is not None
@@ -558,15 +558,15 @@ async def test_positive_witness_select_candidate_and_archive_restart(tmp_path: P
         admitted_for_run = port.admitted_for_execution(validated)
         assert admitted_for_run.max_total_tokens == W1_LAB_PER_ROOT_TOKEN_CEILING
         reserved = port.ledger_for_root_execution(validated).snapshot_reservation_remaining(validated)
-        # R12-C — isolated engine ledger tracks each admitted root identity
+        # R12-C - isolated engine ledger tracks each admitted root identity
         assert reserved.max_total_tokens is not None
     aggregate_after = aggregate._pool.snapshot_root_available().max_total_tokens
     assert aggregate_after is not None
     measured = result.resource_accounting.tokens_consumed
     assert measured is not None
-    # R12-B — measured consumption fits the ADAS aggregate envelope
+    # R12-B - measured consumption fits the ADAS aggregate envelope
     assert measured <= envelope_cap
-    # R12-D — two roots reconciled sequentially before SELECT_CANDIDATE
+    # R12-D - two roots reconciled sequentially before SELECT_CANDIDATE
     assert result.resource_accounting.root_executions_consumed == 2
     assert aggregate_after == aggregate_before - int(measured)
     assert result.resource_accounting.monetary_consumed == 0.0

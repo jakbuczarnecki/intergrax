@@ -38,7 +38,7 @@ def issue_sqlite_commit_authority_loss_decision_for_bound_operation(
     operation_id: str,
     loss_reason: CertifiedOwnerLossReason = CertifiedOwnerLossReason.WORKER_LOST,
 ) -> None:
-    """Backward-compatible alias — decisions are no longer issued outside revocation."""
+    """Backward-compatible alias - decisions are no longer issued outside revocation."""
     record_sqlite_revocation_for_bound_operation(
         bundle,
         tenant_id=tenant_id,

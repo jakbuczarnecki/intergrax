@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ME-16 — Marketplace → Agent + Tool + Skill → mixed execution E2E."""
+"""ME-16 - Marketplace → Agent + Tool + Skill → mixed execution E2E."""
 
 from __future__ import annotations
 

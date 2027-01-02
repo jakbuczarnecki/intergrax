@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PROD-Q-P2-R2 — Research + Hosting Engine strict-vs-lab reachability (scoped)."""
+"""PROD-Q-P2-R2 - Research + Hosting Engine strict-vs-lab reachability (scoped)."""
 
 from __future__ import annotations
 
@@ -99,7 +99,7 @@ async def test_p2_r2_hosting_factory_rejects_non_runtime_before_work() -> None:
 
 @pytest.mark.asyncio
 async def test_p2_r2_r1_lkw_hosted_runtime_rejects_unactivated_composition_before_work() -> None:
-    """PROD-Q alias — canonical behavior owner: test_hosted_runtime (APP-HOST-8B)."""
+    """PROD-Q alias - canonical behavior owner: test_hosted_runtime (APP-HOST-8B)."""
     from applications.local_workspace_application.tests.hosting.test_hosted_runtime import (
         test_lkw_hosted_runtime_rejects_unactivated_composition_before_start,
     )

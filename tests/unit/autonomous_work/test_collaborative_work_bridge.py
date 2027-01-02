@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""AW-4C — collaborative work bridge tests."""
+"""AW-4C - collaborative work bridge tests."""
 
 from __future__ import annotations
 

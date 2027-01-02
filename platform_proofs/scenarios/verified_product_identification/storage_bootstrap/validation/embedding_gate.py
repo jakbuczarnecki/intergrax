@@ -1,4 +1,4 @@
-"""Gate 0 — embedding provider live compatibility before dense index bootstrap."""
+"""Gate 0 - embedding provider live compatibility before dense index bootstrap."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-10-A3-R1 — RuntimeCheckpoint canonical UAEP resume; ACP AgentCheckpointStore session-only."""
+"""GR-10-A3-R1 - RuntimeCheckpoint canonical UAEP resume; ACP AgentCheckpointStore session-only."""
 
 from __future__ import annotations
 

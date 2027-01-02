@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DIAG-FOUNDATION-4 — consistent identity and diagnostic behavior across entrypoints."""
+"""DIAG-FOUNDATION-4 - consistent identity and diagnostic behavior across entrypoints."""
 
 from __future__ import annotations
 

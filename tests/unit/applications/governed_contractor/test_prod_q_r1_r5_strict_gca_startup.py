@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PROD-Q-R1-R5 — real strict GCA startup (sanctioned path, unmocked harness)."""
+"""PROD-Q-R1-R5 - real strict GCA startup (sanctioned path, unmocked harness)."""
 
 from __future__ import annotations
 

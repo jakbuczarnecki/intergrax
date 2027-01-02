@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Phase A — semantic proof-binding audit (authoritative @ HEAD, fail-closed)."""
+"""Phase A - semantic proof-binding audit (authoritative @ HEAD, fail-closed)."""
 
 from __future__ import annotations
 
@@ -128,10 +128,10 @@ def assert_ebh7_semantic_proof_binding_audit() -> None:
 
 
 def assert_ebh7_semantic_mandatory_exact_coverage() -> None:
-    """B6 readiness — all mandatory scenarios must be EXACT_PROOF (not auto-promoted)."""
+    """B6 readiness - all mandatory scenarios must be EXACT_PROOF (not auto-promoted)."""
     ten_open = tenant_e2e_open_ids_from_audit()
     xdm_open = cross_domain_open_ids_from_audit()
-    assert ten_open == () and xdm_open == (), f"EXACT blockers — TEN open {ten_open}; XDM open {xdm_open}"
+    assert ten_open == () and xdm_open == (), f"EXACT blockers \u2014 TEN open {ten_open}; XDM open {xdm_open}"
 
 
 def tenant_e2e_open_ids_from_audit() -> tuple[str, ...]:

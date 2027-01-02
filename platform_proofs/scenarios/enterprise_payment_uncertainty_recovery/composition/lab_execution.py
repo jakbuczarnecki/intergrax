@@ -1,4 +1,4 @@
-"""Lab execution stack — wires provisioning, application, external payment, and ERL."""
+"""Lab execution stack - wires provisioning, application, external payment, and ERL."""
 
 from __future__ import annotations
 

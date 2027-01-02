@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Proof reference validation — reject pozorne REPLACEABLE — QUALIFIED (EBH5-A01/A04)."""
+"""Proof reference validation - reject pozorne REPLACEABLE - QUALIFIED (EBH5-A01/A04)."""
 
 from __future__ import annotations
 
@@ -74,7 +74,7 @@ def _validate_single_proof_node(concern_id: str, node_id: str) -> str | None:
 
 def validate_behavioral_proof_node_for_concern(concern_id: str, behavioral_proof_ref: str) -> str | None:
     """Return error message or None when valid; ``;``-separated refs require every node to resolve."""
-    if behavioral_proof_ref in ("", "PENDING", "PENDING — EBH_5 Package C"):
+    if behavioral_proof_ref in ("", "PENDING", "PENDING \u2014 EBH_5 Package C"):
         return "behavioral_proof_ref is pending or empty"
     nodes = [part.strip() for part in behavioral_proof_ref.split(";")]
     if any(not node for node in nodes):
@@ -123,7 +123,7 @@ def qualified_rows_with_invalid_proofs(
 def undocumented_qualified_rows(
     rows: tuple[ReplaceabilityMatrixRow, ...],
 ) -> tuple[str, ...]:
-    """Legacy name — now full proof integrity (not non-empty string check)."""
+    """Legacy name - now full proof integrity (not non-empty string check)."""
     return tuple(
         row.concern_id
         for row in rows

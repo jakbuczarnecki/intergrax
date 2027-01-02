@@ -65,21 +65,21 @@ DISPOSITIONS = {
     "FRZ-EVOL-09": "ELIGIBLE_PASS_SCOPED(LIM-06)",
     "FRZ-EVOL-10": "ELIGIBLE_PASS_SCOPED(LIM-07)",
 }
-AUDITOR_FRZ = {k: ("PASS — SCOPED" if "SCOPED" in v else "PASS") for k, v in DISPOSITIONS.items()}
+AUDITOR_FRZ = {k: ("PASS \u2014 SCOPED" if "SCOPED" in v else "PASS") for k, v in DISPOSITIONS.items()}
 PROMOTED_ROWS = {
-    "FRZ-EVOL-01": ("PASS — SCOPED", "LIM-03"),
-    "FRZ-EVOL-02": ("PASS", "—"),
-    "FRZ-EVOL-03": ("PASS", "—"),
-    "FRZ-EVOL-04": ("PASS", "—"),
-    "FRZ-EVOL-05": ("PASS", "—"),
-    "FRZ-EVOL-06": ("PASS — SCOPED", "LIM-01,LIM-03,LIM-04; footnote: EVOL_CONSERVATIVE_FULL scope only"),
+    "FRZ-EVOL-01": ("PASS \u2014 SCOPED", "LIM-03"),
+    "FRZ-EVOL-02": ("PASS", "\u2014"),
+    "FRZ-EVOL-03": ("PASS", "\u2014"),
+    "FRZ-EVOL-04": ("PASS", "\u2014"),
+    "FRZ-EVOL-05": ("PASS", "\u2014"),
+    "FRZ-EVOL-06": ("PASS \u2014 SCOPED", "LIM-01,LIM-03,LIM-04; footnote: EVOL_CONSERVATIVE_FULL scope only"),
     "FRZ-EVOL-07": (
         "PASS (EVOL-X SCOPED)",
         "LIM-05; qualification-layer deploy/rollback safety; production rollback enforcement is NOT claimed",
     ),
-    "FRZ-EVOL-08": ("PASS — SCOPED", "LIM-02; M-09H not measured"),
-    "FRZ-EVOL-09": ("PASS — SCOPED", "LIM-06"),
-    "FRZ-EVOL-10": ("PASS — SCOPED", "LIM-07"),
+    "FRZ-EVOL-08": ("PASS \u2014 SCOPED", "LIM-02; M-09H not measured"),
+    "FRZ-EVOL-09": ("PASS \u2014 SCOPED", "LIM-06"),
+    "FRZ-EVOL-10": ("PASS \u2014 SCOPED", "LIM-07"),
 }
 
 
@@ -295,9 +295,9 @@ def _build_activation(repo: Path) -> None:
 
 
 def _ladder(tes: str, final: str, internal_b6: str, b6: str | None = None) -> str:
-    b6_cell = f"`{b6}`" if b6 else "—"
+    b6_cell = f"`{b6}`" if b6 else "\u2014"
     return (
-        "﻿# EVOL-X — SHA ladder (fixture)\n\n"
+        "﻿# EVOL-X \u2014 SHA ladder (fixture)\n\n"
         "| Role | SHA | Notes |\n|------|-----|-------|\n"
         f"| TEST_EXECUTION_SHA | `{tes}` | fixture TES |\n"
         f"| EVIDENCE_FINAL_PUBLICATION_SHA | `{final}` | fixture FINAL |\n"
@@ -313,7 +313,7 @@ def _register(decided: bool, notes: dict[str, str] | None = None, *, closing_sta
     def row(od: str, status: str, date: str) -> str:
         return f"| **{od}** | {status} | {date} | {(notes or {}).get(od, 'fixture')} |\n"
 
-    closing = (closing_status or "**OPERATOR APPROVED**", _now_iso()[:10]) if decided else ("**PENDING**", "—")
+    closing = (closing_status or "**OPERATOR APPROVED**", _now_iso()[:10]) if decided else ("**PENDING**", "\u2014")
     return (
         "# EVOL-X register (fixture)\n\n| ID | Status | Signed date | Notes |\n|---|---|---|---|\n"
         + row("OD-EVOL-05b", "SIGNED / APPROVED", "2026-11-01")
@@ -332,7 +332,7 @@ def _checklist(promoted: dict[str, tuple[str, str]] | None = None) -> str:
         "|---|---|---|---|---|---|",
     ]
     for frz_id, requirement in pf.FRZ_EVOL_CANONICAL_REQUIREMENTS.items():
-        status, notes = (promoted or {}).get(frz_id, ("OPEN", "—"))
+        status, notes = (promoted or {}).get(frz_id, ("OPEN", "\u2014"))
         lines.append(f"| {frz_id} | Enterprise evolvability | {requirement} | **EVOL-X** | {status} | {notes} |")
     return "\n".join(lines) + "\n"
 
@@ -352,7 +352,7 @@ def _governance(**overrides: Any) -> dict[str, Any]:
 def _pass_record(tes: str, final: str) -> str:
     rows = "".join(f"| {k} | {v} | fixture |\n" for k, v in AUDITOR_FRZ.items())
     return (
-        "# EVOL-X — IIAC independent audit PASS record (fixture)\n\n"
+        "# EVOL-X \u2014 IIAC independent audit PASS record (fixture)\n\n"
         f"Stage `EVOL-X` · policy `{POLICY}` · manifest verdict `PASS_SCOPED`\n"
         "Auditor role `independent-quality-auditor`\n"
         f"TES `{tes}` · FINAL `{final}`\n\n"
@@ -362,7 +362,7 @@ def _pass_record(tes: str, final: str) -> str:
 
 def _handoff() -> str:
     return (
-        "# IIAC session handoff record — EVOL-X certification (fixture)\n\n"
+        "# IIAC session handoff record \u2014 EVOL-X certification (fixture)\n\n"
         f"**Policy:** `{POLICY}`\n\n## Operator attestation\n\n"
         f"- [x] `implementation_session_id`: `{IMPL_SESSION}` (approved historical exception)\n"
         f"- [x] `auditor_session_id`: `{AUDITOR_SESSION}`\n"
@@ -536,7 +536,7 @@ def _reaudit_manifest(corrective: str, report: bytes, scope: bytes, matrix: byte
 
 def _reaudit_handoff() -> str:
     return (
-        "# IIAC session handoff record — B-4 delta re-audit (fixture)\n\n"
+        "# IIAC session handoff record \u2014 B-4 delta re-audit (fixture)\n\n"
         f"**Policy:** `{POLICY}`\n\n## Operator attestation\n\n"
         f"- [x] `implementation_session_id`: `{REAUDIT_IMPL_SESSION}`\n"
         f"- [x] `auditor_session_id`: `{REAUDIT_AUDITOR_SESSION}`\n"
@@ -919,7 +919,7 @@ def test_empty_pass_record(repo) -> None:
 
 def test_forged_pass_record_with_plausible_text(repo) -> None:
     root, built = repo
-    forged = _pass_record(built["tes"], built["final"]).replace("PASS — SCOPED", "PASS")
+    forged = _pass_record(built["tes"], built["final"]).replace("PASS \u2014 SCOPED", "PASS")
     _write(root, pf.REL_PASS_RECORD, forged)
     _commit(root, "forge pass record")
     result = _assert_a_fails(root, "A-14")
@@ -1198,9 +1198,9 @@ def test_od_evol_11_named_auditor_is_not_required_under_iiac(closed) -> None:
             "LIM-05; qualification-layer only; production rollback enforcement NOT claimed",
             "falsely",
         ),
-        ("FRZ-EVOL-08", "PASS — SCOPED", "LIM-02; change-time diagnostics", "M-09H"),
-        ("FRZ-EVOL-06", "PASS — SCOPED", "LIM-01, LIM-04; EVOL_CONSERVATIVE_FULL scope only", "LIM-03"),
-        ("FRZ-EVOL-03", "OPEN", "—", "no individual PASS"),
+        ("FRZ-EVOL-08", "PASS \u2014 SCOPED", "LIM-02; change-time diagnostics", "M-09H"),
+        ("FRZ-EVOL-06", "PASS \u2014 SCOPED", "LIM-01, LIM-04; EVOL_CONSERVATIVE_FULL scope only", "LIM-03"),
+        ("FRZ-EVOL-03", "OPEN", "\u2014", "no individual PASS"),
     ],
 )
 def test_frz_row_falsely_promoted_or_missing(closed, frz_id: str, status: str, notes: str, fragment: str) -> None:
@@ -1826,7 +1826,7 @@ def test_ra_b4_02_gate_a_pass_does_not_depend_on_the_b6_publication_sha(repo, tm
         "UNSIGNED",
         "",
         "   ",
-        "—",
+        "\u2014",
         "TBD",
         "NOT CONFIRMED",
         "CONFIRMED? NO",
@@ -1836,7 +1836,7 @@ def test_ra_b4_02_gate_a_pass_does_not_depend_on_the_b6_publication_sha(repo, tm
         "DECLINED",
         "DENIED",
         "SIGNED / APPROVED / NOT",
-        "OPERATOR APPROVED — DIRECTION AND IMPLEMENTATION ONLY",
+        "OPERATOR APPROVED \u2014 DIRECTION AND IMPLEMENTATION ONLY",
         "APPROVED IF REVIEW PASSES",
         "AWAITING SIGNATURE (APPROVED DRAFT)",
         "ΑPPROVED",  # Greek capital alpha: homoglyph of the Latin A
@@ -1865,7 +1865,7 @@ def test_ra_b4_03_canonical_positive_states_are_accepted(status: str) -> None:
 
 
 @pytest.mark.parametrize(
-    "date_text", ["", "—", "2026-13-45", "2026-11-1", "yesterday", "2999-01-01", "2026-11-01T10:00:00"]
+    "date_text", ["", "\u2014", "2026-13-45", "2026-11-1", "yesterday", "2999-01-01", "2026-11-01T10:00:00"]
 )
 def test_ra_b4_03_invalid_or_future_decision_date_is_rejected(date_text: str) -> None:
     assert not pf.decision_recorded("SIGNED / APPROVED", date_text)
@@ -2531,8 +2531,8 @@ def test_w4_ra_b4_05_unavailable_scope_baseline_fails_closed(repo) -> None:
 def test_w4_ra_b4_05_test_constants_match_the_canonical_row_template() -> None:
     for frz_id, disposition in DISPOSITIONS.items():
         assert pf.render_promoted_row(disposition) == PROMOTED_ROWS[frz_id], frz_id
-    assert pf.render_promoted_row("ELIGIBLE_PASS") == ("PASS", "—")
-    assert pf.render_promoted_row("ELIGIBLE_PASS_SCOPED(LIM-03)") == ("PASS — SCOPED", "LIM-03")
+    assert pf.render_promoted_row("ELIGIBLE_PASS") == ("PASS", "\u2014")
+    assert pf.render_promoted_row("ELIGIBLE_PASS_SCOPED(LIM-03)") == ("PASS \u2014 SCOPED", "LIM-03")
     assert pf.render_promoted_row("ELIGIBLE_PASS_EVOL_X_SCOPED(a; b (c))") == ("PASS (EVOL-X SCOPED)", "a; b (c)")
 
 
@@ -2540,11 +2540,11 @@ def test_w4_ra_b4_05_test_constants_match_the_canonical_row_template() -> None:
     ("frz_id", "status", "notes"),
     [
         ("FRZ-EVOL-07", "PASS (EVOL-X SCOPED)", PROMOTED_ROWS["FRZ-EVOL-07"][1] + "; unrestricted platform-wide"),
-        ("FRZ-EVOL-01", "PASS — SCOPED", "LIM-03; unrestricted platform-wide"),
-        ("FRZ-EVOL-08", "PASS — SCOPED", "M-09H not measured; LIM-02"),
-        ("FRZ-EVOL-06", "PASS — SCOPED", "LIM-01, LIM-03, LIM-04; footnote: EVOL_CONSERVATIVE_FULL scope only"),
+        ("FRZ-EVOL-01", "PASS \u2014 SCOPED", "LIM-03; unrestricted platform-wide"),
+        ("FRZ-EVOL-08", "PASS \u2014 SCOPED", "M-09H not measured; LIM-02"),
+        ("FRZ-EVOL-06", "PASS \u2014 SCOPED", "LIM-01, LIM-03, LIM-04; footnote: EVOL_CONSERVATIVE_FULL scope only"),
         ("FRZ-EVOL-02", "PASS", "unrestricted"),
-        ("FRZ-EVOL-09", "PASS — SCOPED (LIM-06 waived)", "LIM-06"),
+        ("FRZ-EVOL-09", "PASS \u2014 SCOPED (LIM-06 waived)", "LIM-06"),
     ],
 )
 def test_w4_ra_b4_05_promoted_row_must_equal_the_template_rendered_from_the_baseline(
@@ -2571,7 +2571,7 @@ def test_w4_ra_b4_05_promoted_row_with_an_extra_cell_is_rejected(closed) -> None
 
 def test_w4_ra_b4_05_markdown_emphasis_does_not_change_the_rendered_row(closed) -> None:
     root, _ = closed
-    rows = {k: (f"**{s}**", f"`{n}`" if n != "—" else n) for k, (s, n) in PROMOTED_ROWS.items()}
+    rows = {k: (f"**{s}**", f"`{n}`" if n != "\u2014" else n) for k, (s, n) in PROMOTED_ROWS.items()}
     _write(root, pf.REL_FRZ_CHECKLIST, _checklist(rows))
     _commit(root, "emphasised rows")
     result = _eval(root)
@@ -2896,7 +2896,7 @@ def test_w4_f06_the_republication_is_valid_utf8_and_binds_the_original_bytes() -
     assert document["supersedes"]["path"] == _BINDING
     assert document["supersedes"]["sha256"] == _sha256(original)
     assert document["supersedes"]["transcoding"] == "cp1252 -> utf-8 (byte 0x97 -> U+2014)"
-    assert document["auditor_verdict"] == "EVOL-X B-4 — PARTIAL / EXACT BLOCKERS"
+    assert document["auditor_verdict"] == "EVOL-X B-4 \u2014 PARTIAL / EXACT BLOCKERS"
     assert document["delegation_record_sha256"] == _sha256((REPO / _DELEGATION).read_bytes())
 
 
@@ -3313,7 +3313,7 @@ def test_w4_f04_valid_record_is_the_positive_control() -> None:
     [
         f"B6 acceptance for EVOL-X is N{_CYRILLIC_O}T authorized",  # homoglyph hides the negation
         f"B6 acceptance for EVOL-X is N{_ZERO_WIDTH}OT authorized",
-        "B6 acceptance for EVOL-X — platform-wide",  # non-ASCII punctuation is ambiguous text
+        "B6 acceptance for EVOL-X \u2014 platform-wide",  # non-ASCII punctuation is ambiguous text
         "B6 acceptance for EVOL-X" + chr(0xA0) + "platform",  # no-break space
         "B6 acceptance for EVOL-X\ttab",
     ],
@@ -3556,8 +3556,8 @@ def test_w401_ra_06_format_document_matches_the_code() -> None:
     for name in pf.B6_RECORD_FIELDS:
         assert f"`{name}`" in doc, f"B6 field {name!r} is not documented"
     for disposition, (status, notes) in {
-        "ELIGIBLE_PASS": ("PASS", "—"),
-        "ELIGIBLE_PASS_SCOPED(a; b)": ("PASS — SCOPED", "a; b"),
+        "ELIGIBLE_PASS": ("PASS", "\u2014"),
+        "ELIGIBLE_PASS_SCOPED(a; b)": ("PASS \u2014 SCOPED", "a; b"),
         "ELIGIBLE_PASS_EVOL_X_SCOPED(a)": ("PASS (EVOL-X SCOPED)", "a"),
     }.items():
         assert pf.render_promoted_row(disposition) == (status, notes)

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-5D/R1 — multi-agent coordination governance contract tests."""
+"""NPSC-5D/R1 - multi-agent coordination governance contract tests."""
 
 from __future__ import annotations
 

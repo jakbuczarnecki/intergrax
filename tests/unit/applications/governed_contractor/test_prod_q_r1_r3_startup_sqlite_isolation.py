@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PROD-Q-R1-R3 — GCA strict startup evidence vs SQLite environment isolation."""
+"""PROD-Q-R1-R3 - GCA strict startup evidence vs SQLite environment isolation."""
 
 from __future__ import annotations
 
@@ -93,7 +93,7 @@ def test_isolated_relational_db_missing_continuation_fails_before_sqlite_bootstr
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    """Scenario A — isolation env does not repair harness; continuation gate runs first."""
+    """Scenario A - isolation env does not repair harness; continuation gate runs first."""
     install_diagnostic_cursor_secret(monkeypatch)
     isolated = tmp_path / "isolated-relational.db"
     monkeypatch.setenv("INTERGRAX_RELATIONAL_DB", str(isolated))
@@ -110,7 +110,7 @@ def test_intergrax_relational_db_env_isolates_relational_path_from_polluted_defa
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    """Scenario A — env injection selects a fresh relational file independent of build/intergrax.db."""
+    """Scenario A - env injection selects a fresh relational file independent of build/intergrax.db."""
     import sqlite3
 
     from intergrax.integrations.providers.relational_store.sqlite.config import (
@@ -135,7 +135,7 @@ def test_intergrax_relational_db_env_isolates_relational_path_from_polluted_defa
 def test_strict_lightweight_path_accepts_durable_continuation_before_harness(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Scenario C — sanctioned factory wiring with explicit durable continuation (harness mocked)."""
+    """Scenario C - sanctioned factory wiring with explicit durable continuation (harness mocked)."""
     from unittest.mock import patch
 
     install_diagnostic_cursor_secret(monkeypatch)

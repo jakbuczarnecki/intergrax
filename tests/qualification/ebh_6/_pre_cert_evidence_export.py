@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""C1 — technical pre-cert evidence export from qual SSOT (no independent PASS)."""
+"""C1 - technical pre-cert evidence export from qual SSOT (no independent PASS)."""
 
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ class PreCertPairRow:
     scope_limitation: str
     negative_test_ref: str | None
     group_evidence_refs: tuple[str, ...]
-    independent_disposition: str = "PENDING — independent auditor"
+    independent_disposition: str = "PENDING \u2014 independent auditor"
 
 
 @dataclass(frozen=True, slots=True)
@@ -39,7 +39,7 @@ class PreCertBundleRow:
     scope_limitation: str
     negative_test_ref: str | None
     pair_count: int
-    independent_disposition: str = "PENDING — independent auditor"
+    independent_disposition: str = "PENDING \u2014 independent auditor"
 
 
 def pre_cert_pair_rows() -> tuple[PreCertPairRow, ...]:
@@ -95,7 +95,7 @@ def pre_cert_export_metadata() -> dict[str, Any]:
         "certification_handoff_substance_sha": EBH6_CERTIFICATION_HANDOFF_SHA,
         "pair_count": len(pre_cert_pair_rows()),
         "bundle_count": len(pre_cert_bundle_rows()),
-        "independent_disposition": "PENDING — agent must not issue E01-PRE-01 PASS",
+        "independent_disposition": "PENDING \u2014 agent must not issue E01-PRE-01 PASS",
         "implementer_outcome_note": "PARTIAL_CANDIDATE / ACCEPTED bundle review ≠ independent auditor PASS",
     }
 
@@ -132,7 +132,7 @@ def _bundle_row_dict(row: PreCertBundleRow) -> dict[str, Any]:
 
 
 def pre_cert_export_dict() -> dict[str, Any]:
-    """Machine export — full nodeids (no truncation)."""
+    """Machine export - full nodeids (no truncation)."""
     return {
         "metadata": pre_cert_export_metadata(),
         "pairs": [_pair_row_dict(row) for row in pre_cert_pair_rows()],

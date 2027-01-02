@@ -1,4 +1,4 @@
-"""Typed finalist qualification contracts — model-neutral at evaluation boundary."""
+"""Typed finalist qualification contracts - model-neutral at evaluation boundary."""
 
 from __future__ import annotations
 

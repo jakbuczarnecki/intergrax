@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""HARNESS-01-R5-W2-R6-R3 — transactional RuntimeToolInvoker ownership transfer."""
+"""HARNESS-01-R5-W2-R6-R3 - transactional RuntimeToolInvoker ownership transfer."""
 
 from __future__ import annotations
 

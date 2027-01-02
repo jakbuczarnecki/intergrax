@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-2F-R2 — integration plugin public contract typing and registration purity gates."""
+"""EBH-2F-R2 - integration plugin public contract typing and registration purity gates."""
 
 from __future__ import annotations
 

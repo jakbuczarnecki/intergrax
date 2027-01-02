@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-7C — explicit override / pluginability at host composition layer."""
+"""MP-7C - explicit override / pluginability at host composition layer."""
 
 from __future__ import annotations
 

@@ -87,7 +87,7 @@ def detect_pg_server_version(dsn: str | None = None) -> str | None:
 
 
 def pg_port_open(dsn: str | None = None) -> bool:
-    """PostgreSQL readiness — protocol handshake (TCP-only check is insufficient on Docker Desktop)."""
+    """PostgreSQL readiness - protocol handshake (TCP-only check is insufficient on Docker Desktop)."""
     dsn = dsn or resolve_pg_dsn()
     if not dsn:
         return False

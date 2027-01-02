@@ -68,7 +68,7 @@ def render_completion_intent_contract_lines(
         )
     else:
         need_more_evidence_line = (
-            "- need_more_evidence: not available — evidence gathering is complete; "
+            "- need_more_evidence: not available \u2014 evidence gathering is complete; "
             "choose supported_diagnosis or unresolved."
         )
         phase_status_line = (
@@ -89,7 +89,7 @@ def render_completion_intent_contract_lines(
         (
             "Claim proposal contract: always emit at least one claim_proposal with "
             f"claim_kind={str(DIAGNOSIS_KIND)!s} for each hypothesis under active consideration. "
-            "Do not emit evidence_id fields — the platform binds evidence relations deterministically."
+            "Do not emit evidence_id fields \u2014 the platform binds evidence relations deterministically."
         ),
     )
 

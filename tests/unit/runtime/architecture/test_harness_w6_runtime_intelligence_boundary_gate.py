@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""HARNESS-W6-R1 — Runtime Intelligence typed contract architecture gate."""
+"""HARNESS-W6-R1 - Runtime Intelligence typed contract architecture gate."""
 
 from __future__ import annotations
 

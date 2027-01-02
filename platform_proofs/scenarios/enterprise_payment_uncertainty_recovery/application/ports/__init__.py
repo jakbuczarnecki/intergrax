@@ -1,4 +1,4 @@
-"""Application ports — infrastructure adapters implement these outside ``application/``."""
+"""Application ports - infrastructure adapters implement these outside ``application/``."""
 
 from platform_proofs.scenarios.enterprise_payment_uncertainty_recovery.application.ports.order_access import (
     OrderAccessPort,

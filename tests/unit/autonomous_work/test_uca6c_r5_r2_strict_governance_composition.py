@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-6C-R5-R2 — strict production governance composition for qualified CodeCraft."""
+"""UCA-6C-R5-R2 - strict production governance composition for qualified CodeCraft."""
 
 from __future__ import annotations
 
@@ -94,7 +94,7 @@ pytestmark = pytest.mark.unit
 
 
 def _strict_r6_production_kwargs(bundle: dict[str, object]) -> dict[str, object]:
-    """Production composition kwargs only — excludes test-only sandbox_session_manager."""
+    """Production composition kwargs only - excludes test-only sandbox_session_manager."""
     return {key: value for key, value in bundle.items() if key != "sandbox_session_manager"}
 
 

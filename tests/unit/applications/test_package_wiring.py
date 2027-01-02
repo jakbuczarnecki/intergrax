@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""APP-EVOL-7 — ApplicationPackage wiring."""
+"""APP-EVOL-7 - ApplicationPackage wiring."""
 
 from __future__ import annotations
 

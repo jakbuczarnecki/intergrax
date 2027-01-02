@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PBA-FIX-A — generic runtime consumes TaskCheckpointPersistence ports, not SQLite."""
+"""PBA-FIX-A - generic runtime consumes TaskCheckpointPersistence ports, not SQLite."""
 
 from __future__ import annotations
 

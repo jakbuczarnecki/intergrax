@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PROD-Q-R1-R7-D1-R4 — atomic serving admission authority closure (D1-R6 semantics)."""
+"""PROD-Q-R1-R7-D1-R4 - atomic serving admission authority closure (D1-R6 semantics)."""
 
 from __future__ import annotations
 

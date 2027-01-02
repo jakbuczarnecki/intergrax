@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Scenario-local evidence interpretation — pure domain predicates and disposition derivation."""
+"""Scenario-local evidence interpretation - pure domain predicates and disposition derivation."""
 
 from __future__ import annotations
 
@@ -455,7 +455,7 @@ def derive_hypothesis_dispositions(
         summary = "understaffing hypothesis H2 supported by confirmed attendance evidence"
     else:
         active = HypothesisId.H1
-        summary = "incident investigation in progress — no supported final diagnosis"
+        summary = "incident investigation in progress \u2014 no supported final diagnosis"
 
     return IncidentAssessment(h1=h1, h2=h2, h3=h3, active_hypothesis=active, summary=summary)
 

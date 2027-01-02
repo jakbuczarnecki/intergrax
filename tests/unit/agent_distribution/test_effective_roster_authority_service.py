@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ADR-AGENT-007 Phase 4C — EffectiveRosterAuthorityService unit tests."""
+"""ADR-AGENT-007 Phase 4C - EffectiveRosterAuthorityService unit tests."""
 
 from __future__ import annotations
 

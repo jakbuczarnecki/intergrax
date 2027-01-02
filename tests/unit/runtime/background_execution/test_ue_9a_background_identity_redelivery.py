@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UE-9A — canonical identity across background execution and redelivery."""
+"""UE-9A - canonical identity across background execution and redelivery."""
 
 from __future__ import annotations
 

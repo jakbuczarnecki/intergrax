@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""W2-B3 — process-local LLM provider dependency admission."""
+"""W2-B3 - process-local LLM provider dependency admission."""
 
 from __future__ import annotations
 

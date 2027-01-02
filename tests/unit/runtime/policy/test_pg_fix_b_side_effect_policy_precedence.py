@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PG-FIX-B — deterministic meaningful-side-effect policy precedence."""
+"""PG-FIX-B - deterministic meaningful-side-effect policy precedence."""
 
 from __future__ import annotations
 

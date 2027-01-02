@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""AW-6B — worker recovery orchestration tests."""
+"""AW-6B - worker recovery orchestration tests."""
 
 from __future__ import annotations
 

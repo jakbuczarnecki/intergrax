@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B4-C — recovery runbook forbids manual checkpoint mutation."""
+"""EE-B4-C - recovery runbook forbids manual checkpoint mutation."""
 
 from __future__ import annotations
 

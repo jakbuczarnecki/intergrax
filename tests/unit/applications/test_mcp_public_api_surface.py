@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MCP-P6-01 — supported public import surface and Tier-3 facade import policy."""
+"""MCP-P6-01 - supported public import surface and Tier-3 facade import policy."""
 
 from __future__ import annotations
 

@@ -3,7 +3,7 @@
 """Test-only strict PRODUCT memory wiring with runner-backed qualification evidence.
 
 Uses ``MemoryProviderQualificationRunner`` evidence (same helpers as MEM 5A admission
-tests) — not synthetic bypass of admission.
+tests) - not synthetic bypass of admission.
 """
 
 from __future__ import annotations

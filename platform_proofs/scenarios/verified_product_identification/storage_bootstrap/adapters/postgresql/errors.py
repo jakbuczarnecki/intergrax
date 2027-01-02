@@ -1,4 +1,4 @@
-"""PostgreSQL relational bootstrap adapter errors — translated at port boundary."""
+"""PostgreSQL relational bootstrap adapter errors - translated at port boundary."""
 
 from __future__ import annotations
 

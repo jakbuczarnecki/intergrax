@@ -604,7 +604,7 @@ def run_evidence_independence_probe(
     *,
     expected_selection_artifact_ref: str,
 ) -> bool:
-    """Same real run, different DIAG spec expectation — emitted evidence must match."""
+    """Same real run, different DIAG spec expectation - emitted evidence must match."""
     metadata = {
         "tenant_id": config.tenant_id,
         "workspace_id": config.workspace_id,

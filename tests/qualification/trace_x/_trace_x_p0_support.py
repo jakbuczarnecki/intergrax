@@ -101,7 +101,7 @@ class EnterpriseAuditResult(StrEnum):
 class BlockerClassification(StrEnum):
     IN_SCOPE_BLOCKER = "IN-SCOPE BLOCKER"
     TRACKED_FREEZE_DEBT = "TRACKED FREEZE DEBT"
-    ENVIRONMENT_TEST_ISSUE = "ENVIRONMENT/TEST ISSUE — EVIDENCE REQUIRED"
+    ENVIRONMENT_TEST_ISSUE = "ENVIRONMENT/TEST ISSUE \u2014 EVIDENCE REQUIRED"
 
 
 class TraceXChildId(StrEnum):
@@ -270,19 +270,19 @@ ARCHITECTURE_LOCK: Final[tuple[ArchitectureLockEntry, ...]] = (
         "TX-LOCK-01",
         "RuntimeEvent = canonical execution event evidence (NOT Governance permission).",
         ("intergrax/contracts/runtime_event.py",),
-        "STOP — ARCHITECTURE DECISION REQUIRED",
+        "STOP \u2014 ARCHITECTURE DECISION REQUIRED",
     ),
     ArchitectureLockEntry(
         "TX-LOCK-02",
         "ExecutionLineage = canonical execution topology/lineage truth.",
         ("intergrax/contracts/execution_lineage.py",),
-        "STOP — ARCHITECTURE DECISION REQUIRED",
+        "STOP \u2014 ARCHITECTURE DECISION REQUIRED",
     ),
     ArchitectureLockEntry(
         "TX-LOCK-03",
         "PlatformCausalEvidence = canonical cross-boundary transport→execution relation.",
         ("intergrax/contracts/platform_causal_evidence.py",),
-        "STOP — ARCHITECTURE DECISION REQUIRED",
+        "STOP \u2014 ARCHITECTURE DECISION REQUIRED",
     ),
     ArchitectureLockEntry(
         "TX-LOCK-04",
@@ -291,7 +291,7 @@ ARCHITECTURE_LOCK: Final[tuple[ArchitectureLockEntry, ...]] = (
             "intergrax/contracts/execution_reconstruction.py",
             "intergrax/runtime/observability/reconstruction/execution_reconstruction.py",
         ),
-        "STOP — ARCHITECTURE DECISION REQUIRED",
+        "STOP \u2014 ARCHITECTURE DECISION REQUIRED",
     ),
     ArchitectureLockEntry(
         "TX-LOCK-05",
@@ -300,31 +300,31 @@ ARCHITECTURE_LOCK: Final[tuple[ArchitectureLockEntry, ...]] = (
             "intergrax/contracts/tracing/events.py",
             "intergrax/contracts/run_trace_store.py",
         ),
-        "STOP — ARCHITECTURE DECISION REQUIRED",
+        "STOP \u2014 ARCHITECTURE DECISION REQUIRED",
     ),
     ArchitectureLockEntry(
         "TX-LOCK-06",
         "Diagnostics = interpretation only; consumes ExecutionReconstructionReader.",
         ("intergrax/runtime/diagnostics/diagnostic_orchestrator.py",),
-        "STOP — ARCHITECTURE DECISION REQUIRED",
+        "STOP \u2014 ARCHITECTURE DECISION REQUIRED",
     ),
     ArchitectureLockEntry(
         "TX-LOCK-07",
         "Observability/export = projection/delivery only; no execution truth minting.",
         ("intergrax/runtime/observability/emitter.py",),
-        "STOP — ARCHITECTURE DECISION REQUIRED",
+        "STOP \u2014 ARCHITECTURE DECISION REQUIRED",
     ),
     ArchitectureLockEntry(
         "TX-LOCK-08",
         "ExecutionReconstruction = derived read model; NOT persisted; NOT source of truth.",
         ("intergrax/contracts/execution_reconstruction_models.py",),
-        "STOP — ARCHITECTURE DECISION REQUIRED",
+        "STOP \u2014 ARCHITECTURE DECISION REQUIRED",
     ),
     ArchitectureLockEntry(
         "TX-LOCK-09",
         "ExecutionBoundaryEvent = governed external/provider evidence path (no competing spine).",
         ("intergrax/contracts/execution_evidence/boundary_event.py",),
-        "STOP — ARCHITECTURE DECISION REQUIRED",
+        "STOP \u2014 ARCHITECTURE DECISION REQUIRED",
     ),
 )
 
@@ -1214,7 +1214,7 @@ TENANT_ISOLATION_AUDIT: Final[dict[str, str]] = {
     "state_isolation": "STATE-X supporting evidence only",
     "provider_config_isolation": "TRACKED FREEZE DEBT → CONFIG-X / TENANT-X",
     "evidence_trace_isolation": "P0 inventory surfaces TX-S01..S19; cross-tenant must fail closed (qualified paths)",
-    "async_recovery_continuity": "PARTIAL — STATE-X + causal re-bind; TRACE-X-P6",
+    "async_recovery_continuity": "PARTIAL \u2014 STATE-X + causal re-bind; TRACE-X-P6",
     "cross_tenant_path": "must fail closed on qualified governance/config paths",
     "fail_closed_behavior": "GOV-X2 + INT-CONFIG adversarial tests (supporting)",
     "adversarial_evidence": "GOV-X2, INT-CONFIG-REAL-X-CERT, STATE-X tenant audits (supporting)",

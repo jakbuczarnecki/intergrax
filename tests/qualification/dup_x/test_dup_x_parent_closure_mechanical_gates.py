@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DUP-X Wave 1 — parent closure mechanical gates (register SSOT; not Protocol PASS)."""
+"""DUP-X Wave 1 - parent closure mechanical gates (register SSOT; not Protocol PASS)."""
 
 from __future__ import annotations
 
@@ -110,7 +110,7 @@ def test_dup_x_parent_closure_negative_open_gap_injected_state_fails_gate() -> N
             status=FindingStatus.OPEN,
             source_paths=("tests/injected",),
             symbols=("injected",),
-            production_reachability="unknown — injected",
+            production_reachability="unknown \u2014 injected",
             canonical_owners=("tests/injected",),
             remediation="test-only",
         ),

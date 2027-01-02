@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DS-NEXUS-02 — Decision semantic checkpoint with orchestration recovery participation.
+"""DS-NEXUS-02 - Decision semantic checkpoint with orchestration recovery participation.
 
 Decision semantic checkpoint remains Decision-owned while Decision-triggered
 ORCHESTRATION uses canonical Execution recovery.
@@ -275,7 +275,7 @@ class DecisionFacingOrchestrationProbe:
 
 
 class _GraphOrchestrationBackend:
-    """Composition-root orchestration backend — not Decision-facing."""
+    """Composition-root orchestration backend - not Decision-facing."""
 
     __slots__ = ("_capture", "_executor", "_graph")
 

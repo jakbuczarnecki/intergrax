@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UE-9AR1 — preserve one Run budget across background redelivery attempts."""
+"""UE-9AR1 - preserve one Run budget across background redelivery attempts."""
 
 from __future__ import annotations
 

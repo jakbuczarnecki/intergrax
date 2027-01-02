@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""TOOL-ENG-8 / TOOL-ENG-12 — tools governance tests."""
+"""TOOL-ENG-8 / TOOL-ENG-12 - tools governance tests."""
 
 from __future__ import annotations
 

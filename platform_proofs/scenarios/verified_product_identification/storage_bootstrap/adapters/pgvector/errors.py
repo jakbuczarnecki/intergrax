@@ -1,4 +1,4 @@
-"""PgVector bootstrap adapter errors — translated at port boundary."""
+"""PgVector bootstrap adapter errors - translated at port boundary."""
 
 from __future__ import annotations
 

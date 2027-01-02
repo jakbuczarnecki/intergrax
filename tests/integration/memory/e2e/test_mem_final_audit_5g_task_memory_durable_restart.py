@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MEM-FINAL-AUDIT-5G — Task Memory SQLite durable restart qualification."""
+"""MEM-FINAL-AUDIT-5G - Task Memory SQLite durable restart qualification."""
 
 from __future__ import annotations
 

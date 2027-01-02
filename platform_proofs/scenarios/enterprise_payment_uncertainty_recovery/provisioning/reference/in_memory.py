@@ -1,4 +1,4 @@
-"""In-memory reference provisioner — materializes logical handles without lab storage."""
+"""In-memory reference provisioner - materializes logical handles without lab storage."""
 
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ from platform_proofs.scenarios.enterprise_payment_uncertainty_recovery.provision
 
 @dataclass
 class InMemoryReferenceProvisioner:
-    """Scenario-local reference implementation — replaceable, not a registry singleton."""
+    """Scenario-local reference implementation - replaceable, not a registry singleton."""
 
     _active_sessions: dict[str, ProvisioningSessionReference] = field(default_factory=dict)
     unavailable: bool = False

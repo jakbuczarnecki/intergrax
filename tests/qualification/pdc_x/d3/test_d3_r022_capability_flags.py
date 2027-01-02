@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PDC-D3-R022 — capability flags match implemented methods (conformance gate)."""
+"""PDC-D3-R022 - capability flags match implemented methods (conformance gate)."""
 
 from __future__ import annotations
 

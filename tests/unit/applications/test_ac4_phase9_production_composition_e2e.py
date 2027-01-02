@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""AC-4 Phase 9 — reference production composition delegated subtask E2E."""
+"""AC-4 Phase 9 - reference production composition delegated subtask E2E."""
 
 from __future__ import annotations
 

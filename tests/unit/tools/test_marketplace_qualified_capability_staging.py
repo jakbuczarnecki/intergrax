@@ -91,7 +91,7 @@ def _stage(
 
 
 class _PlainDocumentStore:
-    """DocumentStore without conditional writes — must be rejected by adapter."""
+    """DocumentStore without conditional writes - must be rejected by adapter."""
 
     def get(self, partition_key: str, row_key: str) -> DocumentRecord | None:
         return None

@@ -1,4 +1,4 @@
-"""Scenario application composition root — startup boundary without business rules."""
+"""Scenario application composition root - startup boundary without business rules."""
 
 from __future__ import annotations
 

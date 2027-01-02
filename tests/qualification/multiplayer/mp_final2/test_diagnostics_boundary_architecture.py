@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-FINAL-2 — architecture gates for Multiplayer diagnostics / operability boundaries."""
+"""MP-FINAL-2 - architecture gates for Multiplayer diagnostics / operability boundaries."""
 
 from __future__ import annotations
 

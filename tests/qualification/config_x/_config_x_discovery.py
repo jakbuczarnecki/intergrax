@@ -132,7 +132,7 @@ def discover_composition_root_paths() -> frozenset[str]:
 
 
 def discover_historical_blocker_evidence_paths() -> frozenset[str]:
-    """Post-remediation evidence markers on wave-1 paths (history — not active blocker proof)."""
+    """Post-remediation evidence markers on wave-1 paths (history - not active blocker proof)."""
     keys: set[str] = set()
     for rel_path, markers in _HISTORICAL_BLOCKER_EVIDENCE_MARKERS.items():
         path = _REPO_ROOT / rel_path
@@ -166,7 +166,7 @@ def discover_active_blocker_path_keys() -> frozenset[str]:
 
 
 def discover_blocker_path_keys() -> frozenset[str]:
-    """Deprecated alias — use discover_active_blocker_path_keys for exit gates."""
+    """Deprecated alias - use discover_active_blocker_path_keys for exit gates."""
     return discover_active_blocker_path_keys()
 
 

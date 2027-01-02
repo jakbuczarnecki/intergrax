@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-5E/R2-H1 — authoritative resume authority & stale checkpoint closure."""
+"""NPSC-5E/R2-H1 - authoritative resume authority & stale checkpoint closure."""
 
 from __future__ import annotations
 

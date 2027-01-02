@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-11 — Governance plugin enterprise certification mechanical gate (G11-01..G11-20)."""
+"""GR-11 - Governance plugin enterprise certification mechanical gate (G11-01..G11-20)."""
 
 from __future__ import annotations
 

@@ -238,7 +238,7 @@ def test_wf_session_matching_tenant_preserves_workflow(two_tenant_experiment_sto
 
 
 class _ScopedTypeErrorStore:
-    """Backend that rejects tenant_id keyword — exercises fail-closed scoped calls."""
+    """Backend that rejects tenant_id keyword - exercises fail-closed scoped calls."""
 
     def __init__(self) -> None:
         self.get_calls: list[dict[str, object]] = []

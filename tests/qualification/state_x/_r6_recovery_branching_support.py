@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""STATE-X-R6 — resume/retry/replay/partial-recovery & fork semantics support."""
+"""STATE-X-R6 - resume/retry/replay/partial-recovery & fork semantics support."""
 
 from __future__ import annotations
 
@@ -181,7 +181,7 @@ RECOVERY_OPERATION_MATRIX: Final[tuple[RecoveryOperationSemanticsRow, ...]] = (
         tenant_semantics="Tenant partition on idempotency key",
         run_semantics="Does not create new canonical run truth",
         attempt_semantics="No new attempt; returns prior completed disposition",
-        root_execution_semantics="N/A — result reuse not new execution tree",
+        root_execution_semantics="N/A \u2014 result reuse not new execution tree",
         child_execution_semantics="N/A",
         lineage_semantics="Reuses durable completed result record",
         authority_semantics="No new permission; existing effect semantics",
@@ -209,14 +209,14 @@ RECOVERY_OPERATION_MATRIX: Final[tuple[RecoveryOperationSemanticsRow, ...]] = (
         supported=False,
         fork_status=ForkSupportStatus.NOT_SUPPORTED,
         canonical_owner=None,
-        task_semantics="NOT SUPPORTED — no sanctioned historical→independent-branch operation",
+        task_semantics="NOT SUPPORTED \u2014 no sanctioned historical→independent-branch operation",
         tenant_semantics="NOT SUPPORTED",
         run_semantics="NOT SUPPORTED",
         attempt_semantics="NOT SUPPORTED",
         root_execution_semantics="NOT SUPPORTED",
         child_execution_semantics="NOT SUPPORTED",
-        lineage_semantics="NOT SUPPORTED — no authority inheritance into independent branch",
-        authority_semantics="NOT SUPPORTED — no historical authority inheritance contract",
+        lineage_semantics="NOT SUPPORTED \u2014 no authority inheritance into independent branch",
+        authority_semantics="NOT SUPPORTED \u2014 no historical authority inheritance contract",
         side_effect_semantics="NOT SUPPORTED",
         durability_semantics="NOT SUPPORTED",
     ),

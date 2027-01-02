@@ -20,7 +20,7 @@ CANONICAL_DISTANCE_METRIC = "cosine"
 DEFAULT_LOGICAL_COLLECTION_NAME = "vpi-product-embeddings"
 DEFAULT_UPSERT_BATCH_SIZE = 64
 
-# Float32 transport equality — Qdrant stores dense vectors as float32.
+# Float32 transport equality - Qdrant stores dense vectors as float32.
 VECTOR_TRANSPORT_FLOAT32_TOLERANCE = 0.0
 
 

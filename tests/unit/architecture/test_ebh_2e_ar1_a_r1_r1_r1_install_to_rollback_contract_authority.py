@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-2E-AR1-A-R1-R1-R1 — canonical install-to-rollback contract authority proof."""
+"""EBH-2E-AR1-A-R1-R1-R1 - canonical install-to-rollback contract authority proof."""
 
 from __future__ import annotations
 

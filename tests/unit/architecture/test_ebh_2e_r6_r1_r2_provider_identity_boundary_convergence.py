@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-2E-R6-R1-R2 — provider identity boundary convergence."""
+"""EBH-2E-R6-R1-R2 - provider identity boundary convergence."""
 
 from __future__ import annotations
 

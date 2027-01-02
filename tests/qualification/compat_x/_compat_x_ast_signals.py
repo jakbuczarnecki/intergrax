@@ -512,7 +512,7 @@ def build_compatibility_candidate_context(
     source: str,
     tree: ast.Module,
 ) -> CompatibilityCandidateContext:
-    """Mechanical signals only — must not call shim classifiers."""
+    """Mechanical signals only - must not call shim classifiers."""
     normalized = module_path.replace("\\", "/")
     kinds: list[str] = []
     path_signal = extract_shim_path_signal(module_path)
@@ -577,7 +577,7 @@ def parallel_authority_detection_applies(
     tree: ast.Module,
     context: CompatibilityCandidateContext,
 ) -> bool:
-    """Parallel authority is bounded to compat seams — not every weak shim text signal."""
+    """Parallel authority is bounded to compat seams - not every weak shim text signal."""
     if any(kind in ("path.compat_tree", "path.synthetic_qualification") for kind in context.evidence_kinds):
         return True
     for kind in context.evidence_kinds:
@@ -599,7 +599,7 @@ def parallel_authority_detection_applies(
 
 
 def compat_adapter_module_scope(module_path: str) -> bool:
-    """Deprecated path gate — use ``is_compatibility_adapter_candidate`` with discovery context."""
+    """Deprecated path gate - use ``is_compatibility_adapter_candidate`` with discovery context."""
     normalized = module_path.replace("\\", "/")
     if normalized.startswith("intergrax/compat/"):
         return True

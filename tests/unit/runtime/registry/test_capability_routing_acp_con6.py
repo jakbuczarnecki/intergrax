@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ACP-CON-6 — capability token routing without class names in task payload."""
+"""ACP-CON-6 - capability token routing without class names in task payload."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""E2B physical egress qualification — causal-proof integration tests."""
+"""E2B physical egress qualification - causal-proof integration tests."""
 
 from __future__ import annotations
 
@@ -170,7 +170,7 @@ class _FakeQualificationBackend:
         self._counter += 1
         return SandboxSession(session_id=f"fake-{self._counter}", status="running")
 
-    def create_session_with_security(self, requirements):  # noqa: ANN001 — fake boundary
+    def create_session_with_security(self, requirements):  # noqa: ANN001 - fake boundary
         return self.create_session()
 
     def destroy_session(self, session_id: str) -> None:

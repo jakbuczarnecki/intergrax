@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-6C-R6-R5.9-R2-R1-R5 — lease clock contract and authority replacement hardening."""
+"""UCA-6C-R6-R5.9-R2-R1-R5 - lease clock contract and authority replacement hardening."""
 
 from __future__ import annotations
 

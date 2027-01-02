@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""STATE-X-R4 — task checkpoint restore qualification support."""
+"""STATE-X-R4 - task checkpoint restore qualification support."""
 
 from __future__ import annotations
 

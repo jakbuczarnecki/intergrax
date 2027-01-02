@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-5F/R4 Final — historical reconstruction as-of bitemporal qualification and freeze."""
+"""NPSC-5F/R4 Final - historical reconstruction as-of bitemporal qualification and freeze."""
 
 from __future__ import annotations
 

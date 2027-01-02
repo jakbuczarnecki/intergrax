@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Enterprise evolution operations — monitors and administers approved adaptations (L14)."""
+"""Enterprise evolution operations - monitors and administers approved adaptations (L14)."""
 
 from testing_support.decision_e2e.model_matrix.enterprise_evolution_operations.audit_providers import (
     StandardEvolutionOperationsAuditProvider,

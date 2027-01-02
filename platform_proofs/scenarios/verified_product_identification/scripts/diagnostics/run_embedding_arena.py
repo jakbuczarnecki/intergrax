@@ -1,4 +1,4 @@
-"""Deprecated import path — use scripts.embedding.diagnostics.run_embedding_arena."""
+"""Deprecated import path - use scripts.embedding.diagnostics.run_embedding_arena."""
 
 from platform_proofs.scenarios.verified_product_identification.scripts.embedding.diagnostics.run_embedding_arena import *  # noqa: F403
 

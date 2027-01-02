@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MEM-FINAL-AUDIT-5G subprocess worker — fresh-process durable restart phases."""
+"""MEM-FINAL-AUDIT-5G subprocess worker - fresh-process durable restart phases."""
 
 from __future__ import annotations
 

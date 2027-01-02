@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""HARNESS-01-R5-W2-R5 — shared-context capability contract (no metadata-bag masking)."""
+"""HARNESS-01-R5-W2-R5 - shared-context capability contract (no metadata-bag masking)."""
 
 from __future__ import annotations
 

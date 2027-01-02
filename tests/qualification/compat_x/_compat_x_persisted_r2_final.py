@@ -527,7 +527,7 @@ def compute_r2_final_drift(
 
 def _tenant_isolation_verdict() -> str:
     return (
-        "N/A — WITH EVIDENCE: R2-FINAL is qualification-only; no production tenant semantics "
+        "N/A \u2014 WITH EVIDENCE: R2-FINAL is qualification-only; no production tenant semantics "
         "changed; migration/read-compat paths do not mint tenant authority; TENANT-X remains mandatory."
     )
 

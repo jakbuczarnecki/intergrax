@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""G5C-2A — governed continuation bridge into canonical HITL lifecycle."""
+"""G5C-2A - governed continuation bridge into canonical HITL lifecycle."""
 
 from __future__ import annotations
 

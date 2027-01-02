@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Enterprise evolution assurance — read-only quality validation (L18)."""
+"""Enterprise evolution assurance - read-only quality validation (L18)."""
 
 from testing_support.decision_e2e.model_matrix.enterprise_evolution_assurance.assurance_providers import (
     DefaultEnterpriseEvolutionAssuranceProvider,

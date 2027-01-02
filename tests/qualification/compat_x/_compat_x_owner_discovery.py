@@ -36,7 +36,7 @@ COMPAT_X_OWNER_MATRIX: Final[tuple[CompatOwnerMatrixRow, ...]] = (
     CompatOwnerMatrixRow(
         concern="persisted_schema_migration",
         responsibility_state=OwnerResponsibilityState.FRAGMENTED_UNOWNED,
-        semantic_owner_path="FRAGMENTED — contracts registry vs runtime local migrations",
+        semantic_owner_path="FRAGMENTED \u2014 contracts registry vs runtime local migrations",
         composition_owner_path="intergrax/runtime/schema/registry.py",
         evidence_paths=(
             "intergrax/contracts/migrations/registry.py",
@@ -69,8 +69,8 @@ COMPAT_X_OWNER_MATRIX: Final[tuple[CompatOwnerMatrixRow, ...]] = (
     CompatOwnerMatrixRow(
         concern="event_evolution_policy",
         responsibility_state=OwnerResponsibilityState.FRAGMENTED_UNOWNED,
-        semantic_owner_path="FRAGMENTED — payload registry without evolution policy",
-        composition_owner_path="UNOWNED — COMPAT-X-R3",
+        semantic_owner_path="FRAGMENTED \u2014 payload registry without evolution policy",
+        composition_owner_path="UNOWNED \u2014 COMPAT-X-R3",
         evidence_paths=("intergrax/runtime/events/payload_registry.py",),
     ),
     CompatOwnerMatrixRow(

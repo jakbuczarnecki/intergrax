@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UE-8B1 — parallel reservation concurrency tests for execution budget ledger."""
+"""UE-8B1 - parallel reservation concurrency tests for execution budget ledger."""
 
 from __future__ import annotations
 

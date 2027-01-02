@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-6G architecture gates — no source/store bypass in qualification harness."""
+"""MP-6G architecture gates - no source/store bypass in qualification harness."""
 
 from __future__ import annotations
 

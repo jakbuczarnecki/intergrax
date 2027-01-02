@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-10-R11 — ORCHESTRATION HITL enterprise qualification."""
+"""GR-10-R11 - ORCHESTRATION HITL enterprise qualification."""
 
 from __future__ import annotations
 
@@ -97,7 +97,7 @@ def test_gr10_r11_r3_gate_rejects_human_request_id_fallback() -> None:
 
 
 def test_gr10_r11_continuation_row_remains_partial() -> None:
-    # Historical R11 assertion — superseded by GR-10-R12 Continuation QUALIFIED.
+    # Historical R11 assertion - superseded by GR-10-R12 Continuation QUALIFIED.
     assert gr10_matrix_orchestration_status("Continuation") is Gr10CoverageStatus.QUALIFIED
 
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P0C-8A — single terminal authority across background + checkpoint/resume consumers."""
+"""P0C-8A - single terminal authority across background + checkpoint/resume consumers."""
 
 from __future__ import annotations
 

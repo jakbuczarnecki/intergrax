@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""R7-Q §C dimension 8 — integrated cross-tenant strict production isolation."""
+"""R7-Q §C dimension 8 - integrated cross-tenant strict production isolation."""
 
 from __future__ import annotations
 

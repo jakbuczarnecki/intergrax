@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-5F/R3 Final — ownership-scoped export-security production drift classification (qualification only)."""
+"""NPSC-5F/R3 Final - ownership-scoped export-security production drift classification (qualification only)."""
 
 from __future__ import annotations
 

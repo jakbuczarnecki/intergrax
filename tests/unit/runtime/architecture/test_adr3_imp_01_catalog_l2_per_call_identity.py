@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ADR3-IMP-01 — catalog L2 per-call immutable execution identity (M2 gates)."""
+"""ADR3-IMP-01 - catalog L2 per-call immutable execution identity (M2 gates)."""
 
 from __future__ import annotations
 

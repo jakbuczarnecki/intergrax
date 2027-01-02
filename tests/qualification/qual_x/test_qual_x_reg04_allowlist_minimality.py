@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""FRZ-REG-04 — allowlists are minimal and justified (F11 inventory; QUAL-X Q11)."""
+"""FRZ-REG-04 - allowlists are minimal and justified (F11 inventory; QUAL-X Q11)."""
 
 from __future__ import annotations
 

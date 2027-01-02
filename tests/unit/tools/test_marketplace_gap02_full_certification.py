@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""S24-GAP-02-CERT — full TRUE-GAP Marketplace Tool E2E certification gates."""
+"""S24-GAP-02-CERT - full TRUE-GAP Marketplace Tool E2E certification gates."""
 
 from __future__ import annotations
 

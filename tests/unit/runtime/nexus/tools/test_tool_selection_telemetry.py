@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""TOOL-ENG-32 — tool selection trace telemetry."""
+"""TOOL-ENG-32 - tool selection trace telemetry."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ME-10-R1 — consumer identity, delivery idempotency, tenant correlation integrity."""
+"""ME-10-R1 - consumer identity, delivery idempotency, tenant correlation integrity."""
 
 from __future__ import annotations
 
@@ -142,7 +142,7 @@ class _FailingAdmission:
 
 
 class _CustomAdmission:
-    """Structural provider — no platform subclass."""
+    """Structural provider - no platform subclass."""
 
     def __init__(self) -> None:
         self.reserve_calls = 0

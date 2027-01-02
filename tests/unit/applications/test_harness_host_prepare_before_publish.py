@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P1.6A/P1.6B — prepare-before-publish and activation baseline preservation."""
+"""P1.6A/P1.6B - prepare-before-publish and activation baseline preservation."""
 
 from __future__ import annotations
 

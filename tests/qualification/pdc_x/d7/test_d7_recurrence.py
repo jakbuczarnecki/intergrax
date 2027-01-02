@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PDC-D7-R006 / R007 / R008 — recurrence on the existing SchedulerLedger.
+"""PDC-D7-R006 / R007 / R008 - recurrence on the existing SchedulerLedger.
 
 Real ``SQLiteTaskCheckpointStore`` + real ``LongRunningScheduler``; no mocks of the
 unit under test. Time is a frozen ``now`` passed to ``tick``.

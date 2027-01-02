@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DUP-X mechanical exit criteria — roadmap §3.0.3 measurement @ handoff (not stage CLOSED)."""
+"""DUP-X mechanical exit criteria - roadmap §3.0.3 measurement @ handoff (not stage CLOSED)."""
 
 from __future__ import annotations
 
@@ -44,7 +44,7 @@ _MANDATORY_DUP_X_DOCS: tuple[str, ...] = (
 
 
 def test_dup_x_section_13_measure_unresolved_duplicate_blockers() -> None:
-    """§3.0.3 zero — recorded count (stage not CLOSED)."""
+    """§3.0.3 zero - recorded count (stage not CLOSED)."""
     assert count_unresolved_duplicate_blockers() == 0
 
 
@@ -110,4 +110,4 @@ def test_dup_x_exit_operator_gates_not_self_closed() -> None:
     dossier = (_REPO_ROOT / "docs/project/maintainers/qualification/DUP_X_PARENT_CERTIFICATION_DOSSIER.md").read_text(
         encoding="utf-8"
     )
-    assert "CLOSED — INDEPENDENTLY ACCEPTED (SCOPED)" in dossier
+    assert "CLOSED \u2014 INDEPENDENTLY ACCEPTED (SCOPED)" in dossier

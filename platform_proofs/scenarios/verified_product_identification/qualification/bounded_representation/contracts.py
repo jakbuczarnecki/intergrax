@@ -11,7 +11,7 @@ from platform_proofs.scenarios.verified_product_identification.arena.contracts.r
 
 
 class RepresentationVariant(StrEnum):
-    """Product semantic text token budget — tokenizer truncation only."""
+    """Product semantic text token budget - tokenizer truncation only."""
 
     FULL = "FULL"
     TOKEN_LIMIT_1024 = "TOKEN_LIMIT_1024"

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""AW-5A — worker execution dispatch architecture gate tests."""
+"""AW-5A - worker execution dispatch architecture gate tests."""
 
 from __future__ import annotations
 

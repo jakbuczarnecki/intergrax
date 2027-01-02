@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""BG-EXEC-2 — retry/redelivery identity resolution tests."""
+"""BG-EXEC-2 - retry/redelivery identity resolution tests."""
 
 from __future__ import annotations
 

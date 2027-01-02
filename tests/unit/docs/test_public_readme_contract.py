@@ -231,7 +231,7 @@ _REMOVED_STANDALONE_CAPABILITY_HEADINGS = (
     "## Token Optimization",
     "## Multiplayer AI",
     "## Platform Extensibility",
-    "## Agent Marketplace — future ecosystem concept",
+    "## Agent Marketplace \u2014 future ecosystem concept",
 )
 
 _REQUIRED_PUBLIC_LINKS = (

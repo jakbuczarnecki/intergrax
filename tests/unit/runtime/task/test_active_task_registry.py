@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""TASK-CPM-0 — active execution binding for ActiveTaskRegistry."""
+"""TASK-CPM-0 - active execution binding for ActiveTaskRegistry."""
 
 from __future__ import annotations
 

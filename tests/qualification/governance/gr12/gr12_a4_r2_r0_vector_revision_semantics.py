@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-12-A4-R2-R0 — vector identity, configuration projection, TOCTOU semantics SSOT."""
+"""GR-12-A4-R2-R0 - vector identity, configuration projection, TOCTOU semantics SSOT."""
 
 from __future__ import annotations
 

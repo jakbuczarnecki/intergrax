@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DS-E2E-03 — real independent semantic verifier."""
+"""DS-E2E-03 - real independent semantic verifier."""
 
 from __future__ import annotations
 

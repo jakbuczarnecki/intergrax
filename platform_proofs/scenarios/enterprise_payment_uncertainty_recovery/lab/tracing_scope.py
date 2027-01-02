@@ -1,4 +1,4 @@
-"""Lab-only trace scope minting — outside scenario application layer (SCENARIO-PLATFORM-6A)."""
+"""Lab-only trace scope minting - outside scenario application layer (SCENARIO-PLATFORM-6A)."""
 
 from __future__ import annotations
 

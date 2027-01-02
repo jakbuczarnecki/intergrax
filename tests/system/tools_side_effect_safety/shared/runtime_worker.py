@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Runtime worker HTTP server — canonical RuntimeToolInvoker entry."""
+"""Runtime worker HTTP server - canonical RuntimeToolInvoker entry."""
 
 from __future__ import annotations
 

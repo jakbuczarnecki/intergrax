@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""APP-EVOL-4 — STRICT product roster agent certification gate."""
+"""APP-EVOL-4 - STRICT product roster agent certification gate."""
 
 from __future__ import annotations
 

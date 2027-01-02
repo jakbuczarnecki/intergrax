@@ -48,7 +48,7 @@ def _base_manifest() -> dict:
         "test_matrix_digest": _DIGEST,
         "findings_digest": _DIGEST,
         "verdict": "CONDITIONAL",
-        "limitations": ["EXAMPLE ONLY — NOT A PASS RECORD"],
+        "limitations": ["EXAMPLE ONLY \u2014 NOT A PASS RECORD"],
         "certification_publication_sha": _SHA,
         "assurance_level": "process_enforced",
     }

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B4-C — forbidden operator bypass patterns in action sections."""
+"""EE-B4-C - forbidden operator bypass patterns in action sections."""
 
 from __future__ import annotations
 

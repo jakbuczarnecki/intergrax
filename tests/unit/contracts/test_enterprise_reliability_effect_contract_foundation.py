@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ERL Phase 2 — external effect contract foundation tests."""
+"""ERL Phase 2 - external effect contract foundation tests."""
 
 from __future__ import annotations
 

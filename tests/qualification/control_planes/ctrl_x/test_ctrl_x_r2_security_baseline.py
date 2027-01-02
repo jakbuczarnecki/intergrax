@@ -24,7 +24,7 @@ CTRL_X_SECURITY_BASELINE_A: Final[str] = "5e9878d71d363542d25ada19cff2590aa37448
 CTRL_X_SECURITY_BASELINE_B: Final[str] = "1178d6c7b2f5b027bf30e0bddb37d85ef936f15a"
 
 # Recorded via: uv run pytest -p no:xdist tests/unit/runtime/security -q --tb=no
-# at A (worktree), B (START_HEAD), and C (post-R2) — identical 15 failures, same node ids.
+# at A (worktree), B (START_HEAD), and C (post-R2) - identical 15 failures, same node ids.
 CTRL_X_SECURITY_FAILURE_MATRIX: Final[tuple[dict[str, str], ...]] = (
     {
         "node_id": "tests/unit/runtime/security/test_p0_safety_7_sandbox_isolation_fail_closed.py::test_valid_sandbox_reaches_provider",  # noqa: E501

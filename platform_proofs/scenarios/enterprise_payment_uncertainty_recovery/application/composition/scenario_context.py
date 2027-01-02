@@ -1,4 +1,4 @@
-"""Explicit per-run scenario execution context — no global mutable state."""
+"""Explicit per-run scenario execution context - no global mutable state."""
 
 from __future__ import annotations
 

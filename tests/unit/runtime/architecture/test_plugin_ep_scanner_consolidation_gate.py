@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PLUGIN-EP-SCANNER-CONSOLIDATION-1 — runtime registries must not bypass core discovery."""
+"""PLUGIN-EP-SCANNER-CONSOLIDATION-1 - runtime registries must not bypass core discovery."""
 
 from __future__ import annotations
 

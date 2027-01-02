@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""AW-5A — Worker execution dispatch tests."""
+"""AW-5A - Worker execution dispatch tests."""
 
 from __future__ import annotations
 
@@ -117,7 +117,7 @@ class ProbeResult:
 
 
 class RecordingExecutionIntake(Generic[PayloadT, ResultT]):  # noqa: UP046
-    """Spy intake port — records dispatch calls without owning authority."""
+    """Spy intake port - records dispatch calls without owning authority."""
 
     def __init__(self, *, result_factory: object | None = None) -> None:
         self.calls: list[CanonicalExecutionIntakeRequest[PayloadT]] = []

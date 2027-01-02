@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""AW-7B — CodeCraft ephemeral capability execution adapter tests."""
+"""AW-7B - CodeCraft ephemeral capability execution adapter tests."""
 
 from __future__ import annotations
 

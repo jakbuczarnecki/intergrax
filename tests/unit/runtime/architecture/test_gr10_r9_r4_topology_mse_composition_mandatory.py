@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-10-R9-R4 — mandatory production MSE composition and contract-based authority delegation."""
+"""GR-10-R9-R4 - mandatory production MSE composition and contract-based authority delegation."""
 
 from __future__ import annotations
 
@@ -138,7 +138,7 @@ class _MutatingSlotExecutor:
 
 
 class _DelegatedPhysicalSlotExecutor:
-    """Alternate delegated implementation — different class name, same authority contract."""
+    """Alternate delegated implementation - different class name, same authority contract."""
 
     __slots__ = ("calls",)
 
@@ -163,7 +163,7 @@ class _DelegatedPhysicalSlotExecutor:
 
 
 class FanOutCoordinationSlotExecutor:
-    """Spoofed unrelated class name — must not confer delegated authority."""
+    """Spoofed unrelated class name - must not confer delegated authority."""
 
     async def execute_slot(
         self,

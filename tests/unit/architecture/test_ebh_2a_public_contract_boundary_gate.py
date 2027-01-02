@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-2A — mechanical public contract dependency boundary gate."""
+"""EBH-2A - mechanical public contract dependency boundary gate."""
 
 from __future__ import annotations
 

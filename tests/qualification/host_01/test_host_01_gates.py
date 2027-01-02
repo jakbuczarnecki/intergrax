@@ -142,7 +142,7 @@ def _iter_production_composition_python_files() -> list[Path]:
             continue
         for path in python_files(root):
             rel = path.relative_to(_REPO_ROOT).as_posix()
-            # Materialized image build contexts — not live application composition roots.
+            # Materialized image build contexts - not live application composition roots.
             if "runtime-context" in rel:
                 continue
             paths.append(path)
@@ -362,7 +362,7 @@ def test_host_q12_host_adapter_import_layer_gate() -> None:
 
 
 class _PluginHostAdapter:
-    """Lightweight external host adapter — delegates only through HostTaskExecutionPort."""
+    """Lightweight external host adapter - delegates only through HostTaskExecutionPort."""
 
     def __init__(self, inner: HostTaskExecutionPort) -> None:
         self._inner = inner

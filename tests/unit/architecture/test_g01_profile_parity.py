@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PT-G01 (S4a) — profile parity of the mirrored Tier-0 / Tier-3 profile models (DP-17, EQOA-A8-003).
+"""PT-G01 (S4a) - profile parity of the mirrored Tier-0 / Tier-3 profile models (DP-17, EQOA-A8-003).
 
 Every class name defined in both ``host_profile_slices.py`` and ``sub_profiles.py`` is a mirrored
 pair and must have one declared projection in ``PROFILE_PROJECTIONS`` that verifies: no unmapped

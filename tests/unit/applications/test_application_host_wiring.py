@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""APP-CON-1 — ApplicationHost mounted on Nexus middleware pipeline."""
+"""APP-CON-1 - ApplicationHost mounted on Nexus middleware pipeline."""
 
 from __future__ import annotations
 

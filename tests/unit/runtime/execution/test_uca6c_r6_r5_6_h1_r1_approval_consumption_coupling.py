@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-6C-R6-R5.6-H1-R1 — verified approval / consumption port coupling."""
+"""UCA-6C-R6-R5.6-H1-R1 - verified approval / consumption port coupling."""
 
 from __future__ import annotations
 

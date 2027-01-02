@@ -198,7 +198,7 @@ class ProductIdentificationVerificationRequest:
 
 @dataclass(frozen=True, slots=True)
 class ProductIdentificationVerificationOutcome:
-    """Business decision or infrastructure failure — never both."""
+    """Business decision or infrastructure failure - never both."""
 
     decision: ProductIdentificationDecision | None = None
     failure: CatalogSearchFailure | None = None

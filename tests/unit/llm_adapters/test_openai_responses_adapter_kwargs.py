@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PP-4A-R1 — OpenAI Responses adapter constructor/request kwargs boundary."""
+"""PP-4A-R1 - OpenAI Responses adapter constructor/request kwargs boundary."""
 
 from __future__ import annotations
 

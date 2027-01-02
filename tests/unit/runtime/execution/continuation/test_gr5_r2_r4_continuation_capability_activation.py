@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-5-R2-R4 — explicit continuation capability activation vs identity compatibility."""
+"""GR-5-R2-R4 - explicit continuation capability activation vs identity compatibility."""
 
 from __future__ import annotations
 

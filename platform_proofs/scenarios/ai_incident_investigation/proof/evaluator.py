@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Deterministic scenario evaluator — inspects observable artifacts and private truth post-run."""
+"""Deterministic scenario evaluator - inspects observable artifacts and private truth post-run."""
 
 from __future__ import annotations
 
@@ -589,7 +589,7 @@ def build_forged_h3_claim_set(result: ScenarioExecutionResult) -> EvidenceClaimS
     forged = EvidenceBackedClaim(
         claim_id=mint_evidence_claim_id(),
         statement=(
-            "Forged H3 diagnosis — equipment degradation claimed without degraded telemetry content."
+            "Forged H3 diagnosis \u2014 equipment degradation claimed without degraded telemetry content."
         ),
         claim_kind=DIAGNOSIS_KIND,
         supporting_evidence_ids=(

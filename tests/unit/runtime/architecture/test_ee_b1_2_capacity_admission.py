@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B1.2 — admission port integration and overload semantics."""
+"""EE-B1.2 - admission port integration and overload semantics."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""HOST-DIAG-2 — typed non-execution diagnostic subject orchestration tests."""
+"""HOST-DIAG-2 - typed non-execution diagnostic subject orchestration tests."""
 
 from __future__ import annotations
 

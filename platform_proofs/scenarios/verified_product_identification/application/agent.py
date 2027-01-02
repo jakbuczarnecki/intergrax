@@ -1,4 +1,4 @@
-"""Minimal scenario agent skeleton — implement domain behavior."""
+"""Minimal scenario agent skeleton - implement domain behavior."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""Stage-local quality evaluation universe — immutable contract."""
+"""Stage-local quality evaluation universe - immutable contract."""
 
 from __future__ import annotations
 

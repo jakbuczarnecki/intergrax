@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DIAG-FOUNDATION-1 — diagnostic readiness composition contract."""
+"""DIAG-FOUNDATION-1 - diagnostic readiness composition contract."""
 
 from __future__ import annotations
 

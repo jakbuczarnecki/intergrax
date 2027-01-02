@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UE-11B — real root strategy execution proof support (env, stacks, evidence)."""
+"""UE-11B - real root strategy execution proof support (env, stacks, evidence)."""
 
 from __future__ import annotations
 

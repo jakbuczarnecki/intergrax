@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-FINAL-2 — pluginability of Evidence / Diagnostics seams without Multiplayer source changes."""
+"""MP-FINAL-2 - pluginability of Evidence / Diagnostics seams without Multiplayer source changes."""
 
 from __future__ import annotations
 
@@ -74,7 +74,7 @@ class _RecordingEvidencePersistence(FunctionalEvidencePersistence):
 
 
 class _TaggedProjectionStrategy(CollaborativeFunctionalEvidenceProjectionStrategy):
-    """Replaceable projection strategy — translation only."""
+    """Replaceable projection strategy - translation only."""
 
     def __init__(self, delegate: CollaborativeFunctionalEvidenceProjectionStrategy) -> None:
         self.delegate = delegate

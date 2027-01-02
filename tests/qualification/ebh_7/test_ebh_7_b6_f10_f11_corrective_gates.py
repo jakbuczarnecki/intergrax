@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""B6-F10/F11 corrective gates — ECAP normative matrix + dossier reconciliation."""
+"""B6-F10/F11 corrective gates - ECAP normative matrix + dossier reconciliation."""
 
 from __future__ import annotations
 
@@ -34,7 +34,7 @@ def test_b6_f10_matrix_markdown_matches_generated() -> None:
     inputs = cached_canonical_f10_inputs()
     expected = render_f10_matrix_markdown(certify_f10_for_render(inputs))
     assert inputs.matrix_disk_text == expected, (
-        f"{F10_MATRIX_REL} is stale — run scripts/qualification/render_ebh7_f10_normative_matrix.py"
+        f"{F10_MATRIX_REL} is stale \u2014 run scripts/qualification/render_ebh7_f10_normative_matrix.py"
     )
 
 
@@ -49,7 +49,7 @@ def test_b6_f11_dossier_replay_profile_current() -> None:
     assert EBH7_B5_REPLAY_HEAD_SHA in dossier
     assert "test_ebh_5_dual_slug_rpl_e_operational_gates.py" in dossier
     assert "41212701986" not in dossier or "superseded" in dossier.lower()
-    assert "ISSUED — PASS (SCOPED)" in dossier
+    assert "ISSUED \u2014 PASS (SCOPED)" in dossier
     assert "EBH_7_PROTOCOL_03_INDEPENDENT_AUDIT_PASS_RECORD.md" in dossier
     assert "d1bdcfa46e973cf9f3bb9ee14611036980951c91" not in dossier
     # The constant is read from the MANIFEST, so the manifest check alone would be a tautology: the independent

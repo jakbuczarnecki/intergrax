@@ -346,7 +346,7 @@ def gate_h1_i_supersession() -> GateResult:
 
 
 def gate_h1_k_local_integration() -> GateResult:
-    """H1-K: local diagnostic integration — deterministic, must PASS."""
+    """H1-K: local diagnostic integration - deterministic, must PASS."""
     run = run_h1_k_local_integration(run_index=1)
     return gate_result_from_local_integration_run(run)
 

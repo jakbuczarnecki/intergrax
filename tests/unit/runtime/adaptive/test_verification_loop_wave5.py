@@ -427,7 +427,7 @@ def test_cost_budget_check_uses_budget_envelopes() -> None:
 
 
 def test_rollback_drill_completes_under_five_minutes() -> None:
-    """W-ADAPT-5.10: rollback drill smoke — apply then verify-fail rollback."""
+    """W-ADAPT-5.10: rollback drill smoke - apply then verify-fail rollback."""
     started = time.monotonic()
     profile_store = InMemoryProfileVersionStore()
     pointer_store = InMemoryProfileActivePointerStore()

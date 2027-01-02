@@ -455,7 +455,7 @@ def build_runtime_config_for_tests(
 def build_runtime_state_for_tests(*, run_id: str) -> RuntimeState:
     """
     Minimal RuntimeState builder for unit tests that only need tracing.
-    No engine, no pipeline, no planner — just state + trace_event support.
+    No engine, no pipeline, no planner - just state + trace_event support.
     """
     canonical_run_id = canonical_run_id_for_tests(run_id)
     request = build_runtime_request_for_tests(seed=run_id)

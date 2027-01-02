@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-5-R3-R3 — fail-closed integrity for legacy projections without payload digest."""
+"""GR-5-R3-R3 - fail-closed integrity for legacy projections without payload digest."""
 
 from __future__ import annotations
 

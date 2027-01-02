@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PostgreSQL task checkpoint store — contract negatives (P4-A)."""
+"""PostgreSQL task checkpoint store - contract negatives (P4-A)."""
 
 from __future__ import annotations
 

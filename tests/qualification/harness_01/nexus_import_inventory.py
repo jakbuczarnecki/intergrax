@@ -84,7 +84,7 @@ HARNESS_01_PUBLIC_EXTENSION_SURFACE_EXACT: frozenset[str] = frozenset(
 
 
 def path_is_hard_nexus_violation(path: str) -> bool:
-    """Independent layer rule — cannot be overridden by an inventory LEGAL row."""
+    """Independent layer rule - cannot be overridden by an inventory LEGAL row."""
     if path in HARNESS_01_NEXUS_HARD_VIOLATION_EXACT:
         return True
     if any(path.startswith(prefix) for prefix in HARNESS_01_NEXUS_HARD_VIOLATION_PREFIXES):
@@ -197,7 +197,7 @@ def _rule_classify(path: str) -> Harness01HigherLayerNexusImporter:
             owner_layer="HOST_COMPOSITION",
             classification="HOST_EXECUTION_COMPOSITION",
             reason=(
-                "Temporary host/shared composition debt tracked for HARNESS-01-R5-W6 — "
+                "Temporary host/shared composition debt tracked for HARNESS-01-R5-W6 \u2014 "
                 "Host Composition Convergence; must converge to neutral Execution-owned "
                 "composition boundary; not a public Nexus API."
             ),
@@ -207,14 +207,14 @@ def _rule_classify(path: str) -> Harness01HigherLayerNexusImporter:
 
     if path.startswith("applications/") and "/host/" in path:
         reason = (
-            "Temporary host composition debt tracked for HARNESS-01-R5-W6 — "
+            "Temporary host composition debt tracked for HARNESS-01-R5-W6 \u2014 "
             "Host Composition Convergence; must converge to neutral Execution-owned "
             "composition boundary; not a public Nexus API."
         )
         if path.endswith("orchestration_topology_production_composition.py"):
             reason = (
                 "Temporary host composition debt (direct NexusLoop coupling in host module); "
-                "tracked for HARNESS-01-R5-W6 — Host Composition Convergence; "
+                "tracked for HARNESS-01-R5-W6 \u2014 Host Composition Convergence; "
                 "must converge to neutral Execution-owned composition boundary; "
                 "not a public Nexus API."
             )
@@ -233,7 +233,7 @@ def _rule_classify(path: str) -> Harness01HigherLayerNexusImporter:
             owner_layer="PLATFORM_RUNTIME",
             classification="PLATFORM_RUNTIME_INTERNAL",
             reason=(
-                "Non-EE runtime Nexus coupling tracked for HARNESS-01-R5-W5 — "
+                "Non-EE runtime Nexus coupling tracked for HARNESS-01-R5-W5 \u2014 "
                 "Runtime Non-EE Boundary Convergence; not a final legal Nexus owner-zone."
             ),
             evidence=_EVIDENCE_EE,
@@ -247,7 +247,7 @@ def _rule_classify(path: str) -> Harness01HigherLayerNexusImporter:
             classification="PLATFORM_RUNTIME_INTERNAL",
             reason=(
                 "Runtime persistence/session composition coupling to Nexus-backed helpers; "
-                "tracked for STATE-X / runtime convergence — not a public Nexus API."
+                "tracked for STATE-X / runtime convergence \u2014 not a public Nexus API."
             ),
             evidence=_EVIDENCE_EE,
             boundary_status="DEBT",
@@ -259,7 +259,7 @@ def _rule_classify(path: str) -> Harness01HigherLayerNexusImporter:
             owner_layer="PLATFORM_RUNTIME",
             classification="PLATFORM_RUNTIME_INTERNAL",
             reason=(
-                "Non-EE runtime Nexus coupling tracked for HARNESS-01-R5-W5 — "
+                "Non-EE runtime Nexus coupling tracked for HARNESS-01-R5-W5 \u2014 "
                 "Runtime Non-EE Boundary Convergence; not a final legal Nexus owner-zone."
             ),
             evidence=_EVIDENCE_EE,
@@ -293,7 +293,7 @@ def _rule_classify(path: str) -> Harness01HigherLayerNexusImporter:
             owner_layer="PLATFORM_RUNTIME",
             classification="PLATFORM_RUNTIME_INTERNAL",
             reason=(
-                "LLM live proof tooling Nexus coupling tracked for HARNESS-01-R5-W4 — "
+                "LLM live proof tooling Nexus coupling tracked for HARNESS-01-R5-W4 \u2014 "
                 "RAG/LLM/Integrations Nexus Dependency Inversion; not a final legal owner-zone."
             ),
             evidence=_EVIDENCE_CLASSIFIED,
@@ -306,7 +306,7 @@ def _rule_classify(path: str) -> Harness01HigherLayerNexusImporter:
             owner_layer="PLATFORM_RUNTIME",
             classification="PLATFORM_RUNTIME_INTERNAL",
             reason=(
-                "Non-EE runtime Nexus coupling tracked for HARNESS-01-R5-W5 — "
+                "Non-EE runtime Nexus coupling tracked for HARNESS-01-R5-W5 \u2014 "
                 "Runtime Non-EE Boundary Convergence; not a final legal Nexus owner-zone."
             ),
             evidence=_EVIDENCE_EE,
@@ -319,7 +319,7 @@ def _rule_classify(path: str) -> Harness01HigherLayerNexusImporter:
             owner_layer="TOOLING",
             classification="TOOLING_INTERNAL",
             reason=(
-                "Tools/WebSearch Nexus coupling tracked for HARNESS-01-R5-W3 — "
+                "Tools/WebSearch Nexus coupling tracked for HARNESS-01-R5-W3 \u2014 "
                 "Tools & WebSearch Nexus Dependency Inversion; not a final legal owner-zone."
             ),
             evidence=_EVIDENCE_CLASSIFIED,
@@ -367,7 +367,7 @@ def _rule_classify(path: str) -> Harness01HigherLayerNexusImporter:
         path=path,
         owner_layer="UNKNOWN",
         classification="UNCLASSIFIED",
-        reason="No owner-layer rule matched — fail-closed until explicitly classified.",
+        reason="No owner-layer rule matched \u2014 fail-closed until explicitly classified.",
         evidence=_EVIDENCE_CLASSIFIED,
         boundary_status="UNCLASSIFIED",
     )
@@ -463,8 +463,8 @@ assert HARNESS_01_HIGHER_LAYER_NEXUS_IMPORTERS == frozenset(_PATHS)
 assert not any(
     row.classification == "UNCLASSIFIED" or row.boundary_status == "UNCLASSIFIED"
     for row in HARNESS_01_HIGHER_LAYER_NEXUS_IMPORTER_ROWS
-), "inventory contains UNCLASSIFIED rows — extend owner-layer rules"
+), "inventory contains UNCLASSIFIED rows \u2014 extend owner-layer rules"
 assert not any(
     row.classification == "VIOLATION" or row.boundary_status == "VIOLATION"
     for row in HARNESS_01_HIGHER_LAYER_NEXUS_IMPORTER_ROWS
-), "inventory contains VIOLATION rows — remove illegal Nexus imports before allowlisting"
+), "inventory contains VIOLATION rows \u2014 remove illegal Nexus imports before allowlisting"

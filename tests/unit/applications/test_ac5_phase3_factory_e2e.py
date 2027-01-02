@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""AC-5 Phase 3 — revision-bound canonical factory E2E through AP-10 projection."""
+"""AC-5 Phase 3 - revision-bound canonical factory E2E through AP-10 projection."""
 
 from __future__ import annotations
 

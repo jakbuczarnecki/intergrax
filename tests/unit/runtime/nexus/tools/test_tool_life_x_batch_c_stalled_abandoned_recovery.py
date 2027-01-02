@@ -1,5 +1,5 @@
 # © Artur Czarnecki. All rights reserved.
-"""TOOL-LIFE-X Batch C — stalled/abandoned/recovery qualification."""
+"""TOOL-LIFE-X Batch C - stalled/abandoned/recovery qualification."""
 
 from __future__ import annotations
 
@@ -502,7 +502,7 @@ def test_batch_c_l1_ensure_terminal_recorded_fenced_for_foreign_owner() -> None:
         owner=owner_a,
         identity=identity,
     )
-    attempt._revision = running.revision  # noqa: SLF001 — stale worker
+    attempt._revision = running.revision  # noqa: SLF001 - stale worker
     attempt.ensure_terminal_recorded()
     loaded = store.load(_TENANT, identity.operation_id)
     assert loaded is not None
@@ -537,7 +537,7 @@ def test_batch_c_l1_tool_attempt_ignores_superseded_success_commit() -> None:
         owner=owner_a,
         identity=identity,
     )
-    attempt._revision = running.revision  # noqa: SLF001 — test stale worker
+    attempt._revision = running.revision  # noqa: SLF001 - test stale worker
     attempt.mark_succeeded()
     loaded = store.load(_TENANT, identity.operation_id)
     assert loaded is not None

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P1.10 — skill version binding, provenance, and execution pinning."""
+"""P1.10 - skill version binding, provenance, and execution pinning."""
 
 from __future__ import annotations
 

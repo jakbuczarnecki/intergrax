@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-3 — import architecture gates for acquisition coordination."""
+"""UCA-3 - import architecture gates for acquisition coordination."""
 
 from __future__ import annotations
 

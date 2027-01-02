@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""HARDEN-4F — real Mongo Problem Store failure + recovery qualification."""
+"""HARDEN-4F - real Mongo Problem Store failure + recovery qualification."""
 
 from __future__ import annotations
 
@@ -156,9 +156,9 @@ def test_harden_4f_mongo_problem_store_failure_and_recovery_e2e(
     """
     HARDEN-4F external proof:
 
-    PHASE 1 — Mongo UP: HTTP execution → canonical RuntimeEvents → Mongo Problem write/read
-    PHASE 2 — Mongo DOWN: business survives, evidence survives, Problem write fails visibly
-    PHASE 3 — Mongo UP: same host recovers, new write succeeds, no outage replay
+    PHASE 1 - Mongo UP: HTTP execution → canonical RuntimeEvents → Mongo Problem write/read
+    PHASE 2 - Mongo DOWN: business survives, evidence survives, Problem write fails visibly
+    PHASE 3 - Mongo UP: same host recovers, new write succeeds, no outage replay
     """
     del mongo_proof_environment
     del mongo_proof_lifecycle
@@ -181,7 +181,7 @@ def test_harden_4f_mongo_problem_store_failure_and_recovery_e2e(
             assert_host_uses_document_store_problem_persistence(composition)
             read_service = build_read_service(composition)
 
-            # PHASE 1 — baseline Mongo UP
+            # PHASE 1 - baseline Mongo UP
             baseline_run = execute_mongo_host_run(
                 composition,
                 tenant_id=_TENANT,
@@ -221,7 +221,7 @@ def test_harden_4f_mongo_problem_store_failure_and_recovery_e2e(
             assert run_id_baseline in occurrence_run_ids(provider_baseline)
             baseline_occurrence_count = provider_baseline.occurrence_count
 
-            # PHASE 2 — Mongo DOWN (guaranteed restart in mongo_outage_phase finally)
+            # PHASE 2 - Mongo DOWN (guaranteed restart in mongo_outage_phase finally)
             with mongo_outage_phase():
                 wait_until_mongo_unreachable()
 
@@ -252,7 +252,7 @@ def test_harden_4f_mongo_problem_store_failure_and_recovery_e2e(
                     execution_id=execution_id_outage,
                 )
 
-            # PHASE 3 — Mongo UP recovery on same host/process
+            # PHASE 3 - Mongo UP recovery on same host/process
             wait_until_mongo_reachable()
             assert os.getpid() == host_pid
 

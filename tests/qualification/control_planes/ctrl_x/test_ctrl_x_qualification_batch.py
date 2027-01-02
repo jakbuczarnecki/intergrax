@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""CTRL-X — CX-01..CX-12 catalog integrity and proof collectability."""
+"""CTRL-X - CX-01..CX-12 catalog integrity and proof collectability."""
 
 from __future__ import annotations
 

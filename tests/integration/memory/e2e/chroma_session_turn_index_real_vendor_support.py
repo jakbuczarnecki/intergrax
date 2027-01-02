@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MEM-FINAL-AUDIT-5F — Chroma-backed SessionTurnIndex qualification harness."""
+"""MEM-FINAL-AUDIT-5F - Chroma-backed SessionTurnIndex qualification harness."""
 
 from __future__ import annotations
 

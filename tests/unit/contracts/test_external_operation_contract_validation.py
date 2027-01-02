@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""LLM-EXTERNAL-OPERATION-ADMISSION R1 — contract validation."""
+"""LLM-EXTERNAL-OPERATION-ADMISSION R1 - contract validation."""
 
 from __future__ import annotations
 

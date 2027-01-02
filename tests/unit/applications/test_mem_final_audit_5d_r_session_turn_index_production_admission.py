@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MEM-FINAL-AUDIT-5D-R — SessionTurnIndex trusted production admission."""
+"""MEM-FINAL-AUDIT-5D-R - SessionTurnIndex trusted production admission."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P6 dimension N — seeded chaos matrix (qual-only)."""
+"""P6 dimension N - seeded chaos matrix (qual-only)."""
 
 from __future__ import annotations
 

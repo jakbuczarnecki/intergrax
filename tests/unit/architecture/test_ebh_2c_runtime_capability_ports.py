@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-2C — typed runtime capability ports on ``RuntimeExecutionContext``."""
+"""EBH-2C - typed runtime capability ports on ``RuntimeExecutionContext``."""
 
 from __future__ import annotations
 

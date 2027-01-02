@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Controlled enterprise adaptation — applies governed evolutions only (L13)."""
+"""Controlled enterprise adaptation - applies governed evolutions only (L13)."""
 
 from testing_support.decision_e2e.model_matrix.autonomous_enterprise_adaptation.adaptation_providers import (
     DefaultEnterpriseAdaptationProvider,

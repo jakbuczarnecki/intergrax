@@ -112,7 +112,7 @@ def build_incident_investigator_factory(
 
 
 def build_agent(ctx: ApplicationBuildContext, binding: AgentBinding) -> Agent:
-    """VENV_BUNDLE trampoline — requires prior host ``bind_incident_investigator_factory``."""
+    """VENV_BUNDLE trampoline - requires prior host ``bind_incident_investigator_factory``."""
     if _bound_factory is None:
         raise TypeError(
             "incident_investigator_factory_not_bound_by_host_bootstrap"

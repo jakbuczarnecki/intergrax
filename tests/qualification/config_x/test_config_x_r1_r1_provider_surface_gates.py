@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""CONFIG-X-FINAL-R1-R1 — vector provider configuration surface remediation gates."""
+"""CONFIG-X-FINAL-R1-R1 - vector provider configuration surface remediation gates."""
 
 from __future__ import annotations
 

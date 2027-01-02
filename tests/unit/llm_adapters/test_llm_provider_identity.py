@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-2E-R6-R1 — canonical provider identity normalization."""
+"""EBH-2E-R6-R1 - canonical provider identity normalization."""
 
 from __future__ import annotations
 

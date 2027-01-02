@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""F-D7-08 — retry back-off rows must not hide fresh work."""
+"""F-D7-08 - retry back-off rows must not hide fresh work."""
 
 from __future__ import annotations
 

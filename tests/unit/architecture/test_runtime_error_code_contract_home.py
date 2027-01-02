@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 from intergrax.contracts import runtime_error_code as contract_module
-from intergrax.runtime.nexus.errors import (  # noqa: I001 — gate imports alias under test
+from intergrax.runtime.nexus.errors import (  # noqa: I001 - gate imports alias under test
     error_codes as nexus_alias_module,
 )
 

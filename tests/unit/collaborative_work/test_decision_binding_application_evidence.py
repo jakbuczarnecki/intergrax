@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-4R5 — application-level decision binding create evidence adoption."""
+"""MP-4R5 - application-level decision binding create evidence adoption."""
 
 from __future__ import annotations
 

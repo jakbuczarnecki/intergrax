@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P2.1-S2B-C2/C3/C4 — S2A invocation binding issuance and provider rejection."""
+"""P2.1-S2B-C2/C3/C4 - S2A invocation binding issuance and provider rejection."""
 
 from __future__ import annotations
 
@@ -125,7 +125,7 @@ def _invocation_for_request(
 
 
 class FakeS2AProvider(DelegatedExecutionProvider[EchoPayload, EchoResult]):
-    """Contract fake — cannot mint platform invocation binding."""
+    """Contract fake - cannot mint platform invocation binding."""
 
     def __init__(self, *, provider_id: str = "fake_s2a") -> None:
         self._provider_id = provider_id

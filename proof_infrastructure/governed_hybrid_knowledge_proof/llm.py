@@ -112,12 +112,12 @@ class DeploymentReadinessDeterministicLLM(BaseLLMAdapter):
         if readiness >= 90 and not open_blocker:
             return {
                 "status": "completed",
-                "answer": "YES — ORION satisfies the approved deployment policy.",
+                "answer": "YES \u2014 ORION satisfies the approved deployment policy.",
                 "used_evidence_ids": used_ids,
             }
         return {
             "status": "completed",
-            "answer": "NO — ORION does not satisfy the approved deployment policy.",
+            "answer": "NO \u2014 ORION does not satisfy the approved deployment policy.",
             "used_evidence_ids": used_ids,
         }
 

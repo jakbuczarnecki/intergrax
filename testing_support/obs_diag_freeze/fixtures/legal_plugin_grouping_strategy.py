@@ -14,7 +14,7 @@ from intergrax.runtime.diagnostics.problem_grouping import (
 
 
 class ObsDiagFreezeLegalGroupingStrategy:
-    """Test-only strategy — must not trip authority constructor freeze scans."""
+    """Test-only strategy - must not trip authority constructor freeze scans."""
 
     @property
     def strategy_id(self) -> ProblemGroupingStrategyId:

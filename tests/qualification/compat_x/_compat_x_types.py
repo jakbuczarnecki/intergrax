@@ -45,7 +45,7 @@ class OwnerResponsibilityState(StrEnum):
 
 # Owner-matrix composition paths that are policy-only (no runtime composition module).
 POLICY_ONLY_DOMAIN_COMPOSITION_OWNER: Final[str] = (
-    "N/A — POLICY ONLY; DOMAIN COMPOSITION OWNERS"
+    "N/A \u2014 POLICY ONLY; DOMAIN COMPOSITION OWNERS"
 )
 
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-FINAL-2-C1 — operator-facing diagnostics contract ownership gates."""
+"""MP-FINAL-2-C1 - operator-facing diagnostics contract ownership gates."""
 
 from __future__ import annotations
 

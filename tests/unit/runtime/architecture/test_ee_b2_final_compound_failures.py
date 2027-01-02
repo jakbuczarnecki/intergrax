@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B2-FINAL — compound failure closure (delegates to EE-B2 compound scenarios)."""
+"""EE-B2-FINAL - compound failure closure (delegates to EE-B2 compound scenarios)."""
 
 from __future__ import annotations
 

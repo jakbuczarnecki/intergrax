@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""AFS-W7-10 — a lab host composed for a tenant does not run tasks of another tenant."""
+"""AFS-W7-10 - a lab host composed for a tenant does not run tasks of another tenant."""
 
 from __future__ import annotations
 

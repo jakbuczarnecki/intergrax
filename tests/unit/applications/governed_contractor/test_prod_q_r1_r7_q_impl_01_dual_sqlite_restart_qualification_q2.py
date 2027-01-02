@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""IMPL-01 Q2 — real SQLite GCA + real SQLite PIS restart qualification.
+"""IMPL-01 Q2 - real SQLite GCA + real SQLite PIS restart qualification.
 
 START_HEAD: e20d937987577fdf856baa8910d3ddaa7e03556c
 
@@ -24,7 +24,7 @@ stable id and dispatch again. Required fail-closed rollout (not optional freeze 
    the canonical execution GER/F02, or quarantines the legacy intent under GR-7.
    Ordinary CREATE redispatch is not that reconciliation.
 
-NOT EXECUTED — pytest=0 / uv run=0 until operator authorization.
+NOT EXECUTED - pytest=0 / uv run=0 until operator authorization.
 One process, 60s external limit (pytest-timeout is not a project dependency):
 
 uv run pytest -p no:xdist -q \

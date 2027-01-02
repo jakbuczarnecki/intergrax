@@ -164,7 +164,7 @@ def pair_has_grouping_eligibility(
     left_profile: SourceOfferIdentityProfile,
     right_profile: SourceOfferIdentityProfile,
 ) -> bool:
-    """Discrete eligibility — global GTIN, MPN+brand, or multiple structured matches."""
+    """Discrete eligibility - global GTIN, MPN+brand, or multiple structured matches."""
 
     if assessment.has_blocking_contradiction:
         return False

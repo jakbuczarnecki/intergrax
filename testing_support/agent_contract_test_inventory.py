@@ -114,7 +114,7 @@ def find_concrete_agent_subclasses_missing_run_runtime() -> list[str]:
         if key in _ALLOWLIST:
             continue
         module_path = _REPO_ROOT / rel
-        # Nested/local classes are skipped — gate focuses on module-level doubles.
+        # Nested/local classes are skipped - gate focuses on module-level doubles.
         source = module_path.read_text(encoding="utf-8")
         tree = ast.parse(source, filename=rel)
         if not any(isinstance(node, ast.ClassDef) and node.name == class_name for node in tree.body):

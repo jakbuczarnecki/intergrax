@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EXT-L4 B2+F6 — integrated loopback HTTP redrive with durable store (single proof)."""
+"""EXT-L4 B2+F6 - integrated loopback HTTP redrive with durable store (single proof)."""
 
 from __future__ import annotations
 

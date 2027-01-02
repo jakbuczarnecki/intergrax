@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B3-C — AC-12 resource exhaustion abuse (bounded controls)."""
+"""EE-B3-C - AC-12 resource exhaustion abuse (bounded controls)."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-4R0 — Multiplayer production modules must not create duplicate platform authorities."""
+"""MP-4R0 - Multiplayer production modules must not create duplicate platform authorities."""
 
 from __future__ import annotations
 

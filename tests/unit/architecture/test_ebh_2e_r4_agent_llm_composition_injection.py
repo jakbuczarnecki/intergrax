@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-2E-R4 — agent LLM self-wiring elimination and composition injection."""
+"""EBH-2E-R4 - agent LLM self-wiring elimination and composition injection."""
 
 from __future__ import annotations
 

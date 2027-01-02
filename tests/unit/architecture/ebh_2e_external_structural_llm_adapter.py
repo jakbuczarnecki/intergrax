@@ -18,7 +18,7 @@ from intergrax.llm_adapters.contracts.structured_result import LLMStructuredResu
 
 
 class ExternalStructuralAdapter:
-    """Third-party structural LLMAdapter — no framework base class inheritance."""
+    """Third-party structural LLMAdapter - no framework base class inheritance."""
 
     provider = "external-structural"
     model = "ext-model"

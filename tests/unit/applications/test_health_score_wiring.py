@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""APP-OPS-3 — EnvironmentHealthScore wiring."""
+"""APP-OPS-3 - EnvironmentHealthScore wiring."""
 
 from __future__ import annotations
 

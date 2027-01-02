@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""T-IGX-051-I — A4-007 seam b2: the migration-gate scripts refuse unregistered application packages.
+"""T-IGX-051-I - A4-007 seam b2: the migration-gate scripts refuse unregistered application packages.
 
 Negative tests NT-A7C-09 and NT-A7C-10, control CTL-A7C-04 (plan section 8). The temporary
 applications root holds one unregistered ``*_application`` package with a valid migration document

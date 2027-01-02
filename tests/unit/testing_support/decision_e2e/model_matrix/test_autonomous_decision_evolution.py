@@ -66,7 +66,7 @@ def _model_routing_insight() -> AdaptiveDecisionInsight:
         recommendation_provider_version="1",
         recommendation_kind="technical",
         narrative=(
-            "Consider evaluating an alternate model — suggestion only; "
+            "Consider evaluating an alternate model \u2014 suggestion only; "
             "no automatic routing change."
         ),
         linked_reasoning_insight_ids=("ri-1",),

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-6A — CodeCraft gap synthesis public contract invariants."""
+"""UCA-6A - CodeCraft gap synthesis public contract invariants."""
 
 from __future__ import annotations
 

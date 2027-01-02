@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MEM-FINAL-AUDIT-5B — PRODUCT SQLite admission + application restart E2E."""
+"""MEM-FINAL-AUDIT-5B - PRODUCT SQLite admission + application restart E2E."""
 
 from __future__ import annotations
 

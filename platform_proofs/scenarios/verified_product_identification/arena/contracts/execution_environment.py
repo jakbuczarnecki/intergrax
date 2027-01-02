@@ -1,4 +1,4 @@
-"""Typed arena execution environment contracts — provider-neutral."""
+"""Typed arena execution environment contracts - provider-neutral."""
 
 from __future__ import annotations
 

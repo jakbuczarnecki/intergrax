@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-10-R11 / R11-R1 — architecture gates for ORCHESTRATION HITL."""
+"""GR-10-R11 / R11-R1 - architecture gates for ORCHESTRATION HITL."""
 
 from __future__ import annotations
 
@@ -145,7 +145,7 @@ def test_r11_r2_no_global_grant_none_always_block() -> None:
     # Ordinary path proceeds via _proceed; post-HITL missing grant returns _block.
     assert "stored_grant is None" in source
     assert "_proceed(authorization)" in source
-    assert "POST_HITL_RESUMED — matching human approval evidence required" in source or (
+    assert "POST_HITL_RESUMED \u2014 matching human approval evidence required" in source or (
         "matching human approval evidence required" in source
     )
 

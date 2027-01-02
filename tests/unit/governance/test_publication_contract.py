@@ -233,7 +233,7 @@ DEBT_BEFORE = jsonl(R_1)
 
 OD_HEAD = "| OD_ID | Question | Decision | Date | Authority / record | Status |\n|---|---|---|---|---|---|\n"
 OD_01 = "| OD-AF-01 | Scope? | Ratchet the frozen surfaces. | 2026-11-17 | packet 3 | DECIDED |\n"
-OD_02 = "| OD-AF-02 | Activation line? | Not yet decided. | — | M4 | **OPEN** |\n"
+OD_02 = "| OD-AF-02 | Activation line? | Not yet decided. | \u2014 | M4 | **OPEN** |\n"
 OD_BEFORE = f"# Register\n\n{OD_HEAD}{OD_01}{OD_02}"
 
 
@@ -478,7 +478,7 @@ def test_c09_a_record_that_implements_a_decision_is_ordinary(path: str) -> None:
 @pytest.mark.parametrize(
     "after",
     [
-        OD_BEFORE.replace("| Not yet decided. | — | M4 | **OPEN** |", "| Do Y. | 2026-12-11 | chat | DECIDED |"),
+        OD_BEFORE.replace("| Not yet decided. | \u2014 | M4 | **OPEN** |", "| Do Y. | 2026-12-11 | chat | DECIDED |"),
         OD_BEFORE.replace(OD_01, ""),
         OD_BEFORE.replace("Ratchet the frozen surfaces.", "Ratchet everything."),
         OD_BEFORE.replace("| **OPEN** |", "| DECIDED |"),

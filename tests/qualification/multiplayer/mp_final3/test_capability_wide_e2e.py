@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-FINAL-3 — capability-wide backend E2E (happy path + negatives)."""
+"""MP-FINAL-3 - capability-wide backend E2E (happy path + negatives)."""
 
 from __future__ import annotations
 
@@ -148,7 +148,7 @@ def test_context_view_isolation(tmp_path: Path) -> None:
         assert outcome is ContextViewPolicyOutcome.DENY
         assert view is None
 
-        # Same principal in own tenant/workspace — ALLOW, but no A refs.
+        # Same principal in own tenant/workspace - ALLOW, but no A refs.
         outcome_b, view_b = compose_context_view_for_principal(
             host,
             tenant_id=TENANT_B,

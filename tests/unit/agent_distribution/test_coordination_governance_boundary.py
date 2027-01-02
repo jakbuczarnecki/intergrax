@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-5D/R1 — coordination intent executor governance boundary tests."""
+"""NPSC-5D/R1 - coordination intent executor governance boundary tests."""
 
 from __future__ import annotations
 

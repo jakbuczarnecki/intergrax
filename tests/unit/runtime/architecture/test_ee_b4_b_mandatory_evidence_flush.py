@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B4-B — mandatory evidence flush fail-closed semantics."""
+"""EE-B4-B - mandatory evidence flush fail-closed semantics."""
 
 from __future__ import annotations
 

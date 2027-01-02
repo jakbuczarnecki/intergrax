@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P2.1-S2C3 — delegated correlation list/query read model."""
+"""P2.1-S2C3 - delegated correlation list/query read model."""
 
 from __future__ import annotations
 

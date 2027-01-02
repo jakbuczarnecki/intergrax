@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ADR-AGENT-006 Phase 1 — runtime materialization authority store tests."""
+"""ADR-AGENT-006 Phase 1 - runtime materialization authority store tests."""
 
 from __future__ import annotations
 

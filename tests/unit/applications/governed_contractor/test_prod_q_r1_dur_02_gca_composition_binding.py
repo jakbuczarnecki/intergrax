@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PROD-Q-R1-DUR-02 — GCA production composition continuation binding."""
+"""PROD-Q-R1-DUR-02 - GCA production composition continuation binding."""
 
 from __future__ import annotations
 

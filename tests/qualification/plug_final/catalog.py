@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PLUG-FINAL enterprise surface matrix — classification, Q-level, evidence pointers."""
+"""PLUG-FINAL enterprise surface matrix - classification, Q-level, evidence pointers."""
 
 from __future__ import annotations
 
@@ -130,7 +130,7 @@ PLUG_FINAL_SURFACE_MATRIX: tuple[PlugFinalSurfaceRow, ...] = (
         ),
     ),
     PlugFinalSurfaceRow(
-        "Context — token / budget / compaction / degradation",
+        "Context \u2014 token / budget / compaction / degradation",
         "PUBLIC_EXTERNAL_PLUGIN",
         "intergrax.context",
         "register_plugins_with_report",
@@ -149,7 +149,7 @@ PLUG_FINAL_SURFACE_MATRIX: tuple[PlugFinalSurfaceRow, ...] = (
         ),
     ),
     PlugFinalSurfaceRow(
-        "Memory — UserProfileStore",
+        "Memory \u2014 UserProfileStore",
         "PUBLIC_EXTERNAL_PLUGIN",
         "intergrax.memory.contracts",
         "EP intergrax.memory_stores + classifier",
@@ -177,7 +177,7 @@ PLUG_FINAL_SURFACE_MATRIX: tuple[PlugFinalSurfaceRow, ...] = (
         ),
     ),
     PlugFinalSurfaceRow(
-        "Memory — SessionStorage",
+        "Memory \u2014 SessionStorage",
         "PUBLIC_EXTERNAL_PLUGIN",
         "intergrax.memory.contracts",
         "EP intergrax.memory_stores",
@@ -193,7 +193,7 @@ PLUG_FINAL_SURFACE_MATRIX: tuple[PlugFinalSurfaceRow, ...] = (
         ),
     ),
     PlugFinalSurfaceRow(
-        "RAG — chunker",
+        "RAG \u2014 chunker",
         "PUBLIC_EXTERNAL_PLUGIN",
         "intergrax.rag.document_splitters",
         "register_plugins_with_report",
@@ -222,7 +222,7 @@ PLUG_FINAL_SURFACE_MATRIX: tuple[PlugFinalSurfaceRow, ...] = (
         ),
     ),
     PlugFinalSurfaceRow(
-        "RAG — retriever",
+        "RAG \u2014 retriever",
         "PUBLIC_EXTERNAL_PLUGIN",
         "intergrax.rag.retrievers",
         "register_plugins_with_report",
@@ -243,7 +243,7 @@ PLUG_FINAL_SURFACE_MATRIX: tuple[PlugFinalSurfaceRow, ...] = (
         ),
     ),
     PlugFinalSurfaceRow(
-        "RAG — reranker",
+        "RAG \u2014 reranker",
         "PUBLIC_EXTERNAL_PLUGIN",
         "intergrax.rag.rerankers",
         "register_plugins_with_report",
@@ -264,7 +264,7 @@ PLUG_FINAL_SURFACE_MATRIX: tuple[PlugFinalSurfaceRow, ...] = (
         ),
     ),
     PlugFinalSurfaceRow(
-        "RAG — embedding",
+        "RAG \u2014 embedding",
         "HOST_COMPOSED_EXTENSION",
         "intergrax.rag",
         "host factory",
@@ -277,7 +277,7 @@ PLUG_FINAL_SURFACE_MATRIX: tuple[PlugFinalSurfaceRow, ...] = (
         notes="Host-composed; no EP Q4 replacement contract.",
     ),
     PlugFinalSurfaceRow(
-        "RAG — document handler",
+        "RAG \u2014 document handler",
         "HOST_COMPOSED_EXTENSION",
         "intergrax.rag",
         "host factory",
@@ -342,7 +342,7 @@ PLUG_FINAL_SURFACE_MATRIX: tuple[PlugFinalSurfaceRow, ...] = (
         notes="Canonical live read E2E not Q4-certified; honest Q3.",
     ),
     PlugFinalSurfaceRow(
-        "Decision — strategies",
+        "Decision \u2014 strategies",
         "PUBLIC_EXTERNAL_PLUGIN",
         "intergrax.contracts.decision_strategy",
         "EP intergrax.decision_strategies",
@@ -375,7 +375,7 @@ PLUG_FINAL_SURFACE_MATRIX: tuple[PlugFinalSurfaceRow, ...] = (
         notes="Registry/admission/selection qualified; not full cross-run Q4 artifact proof.",
     ),
     PlugFinalSurfaceRow(
-        "Decision — verification stages",
+        "Decision \u2014 verification stages",
         "PUBLIC_EXTERNAL_PLUGIN",
         "intergrax.contracts.decision_verification_stage",
         "EP intergrax.decision_verification_stages",
@@ -396,7 +396,7 @@ PLUG_FINAL_SURFACE_MATRIX: tuple[PlugFinalSurfaceRow, ...] = (
         ),
     ),
     PlugFinalSurfaceRow(
-        "Decision — artifact kinds",
+        "Decision \u2014 artifact kinds",
         "PUBLIC_EXTERNAL_PLUGIN",
         "intergrax.contracts.decision_artifact_registry",
         "EP intergrax.decision_artifact_kinds",
@@ -414,7 +414,7 @@ PLUG_FINAL_SURFACE_MATRIX: tuple[PlugFinalSurfaceRow, ...] = (
         ),
     ),
     PlugFinalSurfaceRow(
-        "Decision — exposure selection strategies",
+        "Decision \u2014 exposure selection strategies",
         "INTERNAL_EXTENSION_POINT",
         "intergrax.runtime.execution",
         "EP intergrax.decision_exposure_selection_strategies",

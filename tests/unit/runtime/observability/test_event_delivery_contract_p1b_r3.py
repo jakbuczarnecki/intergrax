@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P1B-R3 — contract-pure runtime event delivery boundary."""
+"""P1B-R3 - contract-pure runtime event delivery boundary."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""Proof-owned execution observation — application result plus provider measurements."""
+"""Proof-owned execution observation - application result plus provider measurements."""
 
 from __future__ import annotations
 

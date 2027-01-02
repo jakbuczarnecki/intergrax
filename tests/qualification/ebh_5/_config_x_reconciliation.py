@@ -32,7 +32,7 @@ def config_x_reconciliation_rows() -> tuple[ConfigXReconciliationRow, ...]:
                 config_x_concern_id=cx.concern_id,
                 vendor_concern_id=vendor_id,
                 equivalence_claim=(
-                    "Historical CONFIG-X closed-world concern — FRZ-CFG PASS @ "
+                    "Historical CONFIG-X closed-world concern \u2014 FRZ-CFG PASS @ "
                     f"{CONFIG_X_HISTORICAL_PASS_SHA[:12]}… does not prove current-HEAD RPL"
                 ),
                 current_head_obligation=("EBH-5 VBN record + matrix row where extensibility_promised=yes"),

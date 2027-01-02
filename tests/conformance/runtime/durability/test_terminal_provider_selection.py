@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P0C-8B — explicit execution terminal provider selection at composition."""
+"""P0C-8B - explicit execution terminal provider selection at composition."""
 
 from __future__ import annotations
 

@@ -24,7 +24,7 @@ def qualification_identity_provider_approver_evidence(
     tenant_id: str,
     actor_id: str = "mp4r7-qualification-operator",
 ) -> HumanApproverEvidence:
-    """Configured qualification principal — identity-provider auth mode, fail-closed if misused in prod."""
+    """Configured qualification principal - identity-provider auth mode, fail-closed if misused in prod."""
     global _QUALIFICATION_APPROVER_FACTORY_CALLS
     _QUALIFICATION_APPROVER_FACTORY_CALLS += 1
     return HumanApproverEvidence(

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ME-6 / ME-RB2 — capability catalog contracts must not import implementation packages."""
+"""ME-6 / ME-RB2 - capability catalog contracts must not import implementation packages."""
 
 from __future__ import annotations
 

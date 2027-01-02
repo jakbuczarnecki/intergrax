@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-6C-R6-R5.9-R1-R1-R1 — canonical runtime checkpoint before governed pause."""
+"""UCA-6C-R6-R5.9-R1-R1-R1 - canonical runtime checkpoint before governed pause."""
 
 from __future__ import annotations
 

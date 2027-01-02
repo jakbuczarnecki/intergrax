@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-5F/R4 — historical reconstruction / as-of / bitemporal qualification."""
+"""NPSC-5F/R4 - historical reconstruction / as-of / bitemporal qualification."""
 
 from __future__ import annotations
 

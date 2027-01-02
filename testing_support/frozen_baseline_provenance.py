@@ -68,7 +68,7 @@ def assert_frozen_baseline_reachable(
     baseline_sha: str,
     remote_ref: str = "origin/development",
 ) -> None:
-    """Existence + remote ancestry — reproducible from ``git fetch`` without reflog."""
+    """Existence + remote ancestry - reproducible from ``git fetch`` without reflog."""
     assert_frozen_baseline_is_ancestor_of_remote(
         repo_root=repo_root,
         baseline_sha=baseline_sha,

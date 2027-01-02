@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""BND-03 — Tier-0 must not import agents/applications or name Tier-2/3 modules in CLI code."""
+"""BND-03 - Tier-0 must not import agents/applications or name Tier-2/3 modules in CLI code."""
 
 from __future__ import annotations
 

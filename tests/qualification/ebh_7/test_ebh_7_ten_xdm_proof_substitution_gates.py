@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""TEN/XDM proof substitution — unrelated passing proof must fail binding gates."""
+"""TEN/XDM proof substitution - unrelated passing proof must fail binding gates."""
 
 from __future__ import annotations
 

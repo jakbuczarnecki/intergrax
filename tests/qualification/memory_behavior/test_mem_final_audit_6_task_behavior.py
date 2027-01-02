@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MEM-FINAL-AUDIT-6 — TASK scope via MemoryControlPlane."""
+"""MEM-FINAL-AUDIT-6 - TASK scope via MemoryControlPlane."""
 
 from __future__ import annotations
 

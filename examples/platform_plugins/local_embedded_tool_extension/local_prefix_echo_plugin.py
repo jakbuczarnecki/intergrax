@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Host-embedded ToolPlugin example — same contract as the external reference package."""
+"""Host-embedded ToolPlugin example - same contract as the external reference package."""
 
 from __future__ import annotations
 

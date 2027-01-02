@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Architecture gate — investigation contracts must not depend on proof scenarios (DIAG-8B)."""
+"""Architecture gate - investigation contracts must not depend on proof scenarios (DIAG-8B)."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""OBS-ASOF-REBASE — historical execution query qualification (E-axis)."""
+"""OBS-ASOF-REBASE - historical execution query qualification (E-axis)."""
 
 from __future__ import annotations
 

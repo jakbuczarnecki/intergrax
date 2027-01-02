@@ -44,7 +44,7 @@ def _sha256_file(path: Path) -> str:
 
 
 def assert_ebh7_p03_manifest_role_integrity() -> None:
-    """Protocol 03 SHA roles — TEST_EXECUTION runs on B6 corrective tree, not pre-B6 closure alone."""
+    """Protocol 03 SHA roles - TEST_EXECUTION runs on B6 corrective tree, not pre-B6 closure alone."""
     manifest = _load_manifest()
     head = current_head_sha()
     test_sha = manifest["TEST_EXECUTION_SHA"]
@@ -102,7 +102,7 @@ def _sha256_git_path(head: str, git_path: str) -> str:
 
 def assert_ebh7_p03_artifact_digests_integrity() -> None:
     if not _DIGESTS.is_file():
-        raise AssertionError("ARTIFACT_DIGESTS.json missing — run render_ebh7_p03_artifact_digests.py")
+        raise AssertionError("ARTIFACT_DIGESTS.json missing \u2014 run render_ebh7_p03_artifact_digests.py")
     head = current_head_sha()
     payload = json.loads(_DIGESTS.read_text(encoding="utf-8"))
     recorded: dict[str, str] = payload.get("sha256", {})
@@ -148,7 +148,7 @@ def assert_ebh7_p03_consistency_matrix_matches_ssot() -> None:
     baseline = manifest["INDEPENDENT_ACCEPTANCE_BASELINE_SHA"]
     pass_record = _REPO / "docs/project/maintainers/qualification/EBH_7_PROTOCOL_03_INDEPENDENT_AUDIT_PASS_RECORD.md"
     pass_text = pass_record.read_text(encoding="utf-8")
-    assert "ISSUED — PASS (SCOPED)" in pass_text, "B6 pass record must be issued"
+    assert "ISSUED \u2014 PASS (SCOPED)" in pass_text, "B6 pass record must be issued"
     assert baseline in pass_text, "Pass record must cite INDEPENDENT_ACCEPTANCE_BASELINE_SHA"
     assert "PASS (SCOPED)" in text, "Matrix must record independent B6 PASS (scoped)"
     assert "NOT ISSUED" not in text, "Matrix must not retain pre-B6 NOT ISSUED banner"

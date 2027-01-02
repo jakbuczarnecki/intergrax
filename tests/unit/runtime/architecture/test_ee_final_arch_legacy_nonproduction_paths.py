@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-FINAL-ARCH — legacy execution paths isolated from production wiring."""
+"""EE-FINAL-ARCH - legacy execution paths isolated from production wiring."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-10 strategy coverage catalog — production paths and pytest evidence pointers."""
+"""GR-10 strategy coverage catalog - production paths and pytest evidence pointers."""
 
 from __future__ import annotations
 
@@ -33,14 +33,14 @@ class Gr10EvidenceCertificationRequirement(StrEnum):
 
 
 class Gr10AgenticExecutionArchitectureDecision(StrEnum):
-    """GR-10-A2 — canonical AGENTIC execution model (qualification SSOT only)."""
+    """GR-10-A2 - canonical AGENTIC execution model (qualification SSOT only)."""
 
     UAEP_CANONICAL_ACP_EXPLICIT = "UAEP_CANONICAL_ACP_EXPLICIT"
     DUAL_CANONICAL_AGENTIC_EXECUTION = "DUAL_CANONICAL_AGENTIC_EXECUTION"
 
 
 class Gr10CheckpointSessionCouplingStatus(StrEnum):
-    """GR-10-A2 — checkpoint enricher vs acp.session.v1 execution branch."""
+    """GR-10-A2 - checkpoint enricher vs acp.session.v1 execution branch."""
 
     DEPRECATED_MIGRATION_TARGET = "DEPRECATED_MIGRATION_TARGET"
     RETAINED_AS_CONTRACT = "RETAINED_AS_CONTRACT"
@@ -115,7 +115,7 @@ GR10_INFERENCE_CAPABILITY_SEMANTICS: tuple[Gr10InferenceCapabilitySemantics, ...
         "Root admission",
         Gr10Applicability.NOT_APPLICABLE,
         None,
-        "GR-10-R4: no independent production root for INFERENCE — HostTaskExecution resolves "
+        "GR-10-R4: no independent production root for INFERENCE \u2014 HostTaskExecution resolves "
         "AGENT/ORCHESTRATION only; InferenceExecutor is an internal StrategyExecutionRouter "
         "delegate wired in composition stacks (Execution facade is not a legal production root; "
         "MODEL C1 gates). ROOT_INFERENCE operation exists for strategy-neutral launcher/policy "
@@ -126,7 +126,7 @@ GR10_INFERENCE_CAPABILITY_SEMANTICS: tuple[Gr10InferenceCapabilitySemantics, ...
         Gr10Applicability.NOT_APPLICABLE,
         None,
         "GR-10-R5: matrix row is GR-3 CanonicalInnerExecutionGuardPort + meaningful-side-effect "
-        "spine — distinct from Policy evaluation (inner GEPs). INFERENCE has no applicable "
+        "spine \u2014 distinct from Policy evaluation (inner GEPs). INFERENCE has no applicable "
         "protected inner action on that spine (MSE/tool/agent-decision N/A); sole permission "
         "boundary for model invocation is PRE_MODEL (Policy evaluation QUALIFIED). "
         "require_active_execution_identity on InferenceExecutor is execution lifecycle context, "
@@ -282,14 +282,14 @@ GR10_AGENTIC_CAPABILITY_SEMANTICS: tuple[Gr10ResidualStrategyCapabilitySemantics
         Gr10CoverageStatus.PARTIAL,
         "GR-10-A1: mandatory GR-8 spine slices qualified (AGT-ROOT, AGT-INNER, AGT-MSE-HITL); "
         "per-GEP typed fact adoption for TOOL_*, INTERRUPT, POST_RUN, PRE_OUTPUT explicitly "
-        "DEFERRED_TO_GR13 (reuse Gr10EvidenceCertificationRequirement — ADR-GR-10-003 pattern).",
+        "DEFERRED_TO_GR13 (reuse Gr10EvidenceCertificationRequirement \u2014 ADR-GR-10-003 pattern).",
     ),
 )
 
 
 @dataclass(frozen=True, slots=True)
 class Gr10AgenticProductionPathRow:
-    """GR-10-A1 — legal AGENTIC production entry inventory (no vague 'other delegates')."""
+    """GR-10-A1 - legal AGENTIC production entry inventory (no vague 'other delegates')."""
 
     path_id: str
     legal_entry: str
@@ -314,7 +314,7 @@ GR10_AGENTIC_LEGAL_PRODUCTION_PATHS: tuple[Gr10AgenticProductionPathRow, ...] = 
         "IntergraxAgent.run (run_acp_session)",
         "Explicit acp.session.v1 opt-in (authoring/session); LKW orchestration via "
         "build_lkw_http_run_task_enricher when orchestration requires session loop",
-        "run_acp_session / AgentRuntime / StepKernel (explicit non-canonical AGENTIC session — "
+        "run_acp_session / AgentRuntime / StepKernel (explicit non-canonical AGENTIC session \u2014 "
         "not production canonical spine)",
         "EXPLICIT_NON_CANONICAL",
         "GR-10-A3: checkpoint store no longer sets SESSION_ENABLED. Reachable only when caller/host "
@@ -325,7 +325,7 @@ GR10_AGENTIC_LEGAL_PRODUCTION_PATHS: tuple[Gr10AgenticProductionPathRow, ...] = 
 
 @dataclass(frozen=True, slots=True)
 class Gr10AgenticGepSemantics:
-    """GR-10-A1 — AGENTIC evaluation-point applicability vs coverage (architecture-first SSOT)."""
+    """GR-10-A1 - AGENTIC evaluation-point applicability vs coverage (architecture-first SSOT)."""
 
     gep: str
     applicability: Gr10Applicability
@@ -377,18 +377,18 @@ GR10_AGENTIC_GEP_SEMANTICS: tuple[Gr10AgenticGepSemantics, ...] = (
         Gr10Applicability.APPLICABLE,
         Gr10CoverageStatus.QUALIFIED,
         "ExecutionInterruptHandler.resolve_decision (+ kernel step governance mapping)",
-        "UAEPExecutor step loop — no other legal production agent delegate",
+        "UAEPExecutor step loop \u2014 no other legal production agent delegate",
         Gr10Applicability.APPLICABLE,
         Gr10EvidenceCertificationRequirement.DEFERRED_TO_GR13,
         Gr10EvidenceCertificationRequirement.REQUIRED_IN_GR13,
         Gr10CoverageStatus.GAP,
-        "GR-10-A1: 'other agent delegates partial' was SSOT drift — only TaskBoundAgenticDelegate → UAEP.",
+        "GR-10-A1: 'other agent delegates partial' was SSOT drift \u2014 only TaskBoundAgenticDelegate → UAEP.",
     ),
     Gr10AgenticGepSemantics(
         "INTERRUPT",
         Gr10Applicability.APPLICABLE,
         Gr10CoverageStatus.QUALIFIED,
-        "ExecutionInterruptHandler (governance interrupt — not cancellation/HITL pause)",
+        "ExecutionInterruptHandler (governance interrupt \u2014 not cancellation/HITL pause)",
         "UAEPExecutor via interrupt_handler.resolve_decision / pause branches",
         Gr10Applicability.APPLICABLE,
         Gr10EvidenceCertificationRequirement.DEFERRED_TO_GR13,
@@ -406,7 +406,7 @@ GR10_AGENTIC_GEP_SEMANTICS: tuple[Gr10AgenticGepSemantics, ...] = (
         Gr10EvidenceCertificationRequirement.DEFERRED_TO_GR13,
         Gr10EvidenceCertificationRequirement.REQUIRED_IN_GR13,
         Gr10CoverageStatus.GAP,
-        "Owner is tool access policy — not CanonicalInnerExecutionGuardPort (GR-10-R8 orch parity).",
+        "Owner is tool access policy \u2014 not CanonicalInnerExecutionGuardPort (GR-10-R8 orch parity).",
     ),
     Gr10AgenticGepSemantics(
         "TOOL_INVOCATION_AUTHORIZATION",
@@ -466,7 +466,7 @@ GR10_AGENTIC_GEP_SEMANTICS: tuple[Gr10AgenticGepSemantics, ...] = (
         Gr10EvidenceCertificationRequirement.DEFERRED_TO_GR13,
         Gr10EvidenceCertificationRequirement.REQUIRED_IN_GR13,
         Gr10CoverageStatus.GAP,
-        "Optional service only in non-strict/lab wiring — not legal strict production composition.",
+        "Optional service only in non-strict/lab wiring \u2014 not legal strict production composition.",
     ),
 )
 
@@ -580,7 +580,7 @@ class Gr10GepCoverageRow:
 
 @dataclass(frozen=True, slots=True)
 class Gr10OrchestrationGepSemantics:
-    """GR-10-R15 — ORCHESTRATION evaluation-point applicability vs coverage (architecture-first SSOT)."""
+    """GR-10-R15 - ORCHESTRATION evaluation-point applicability vs coverage (architecture-first SSOT)."""
 
     gep: str
     applicability: Gr10Applicability
@@ -638,14 +638,14 @@ GR10_ORCHESTRATION_GEP_SEMANTICS: tuple[Gr10OrchestrationGepSemantics, ...] = (
         Gr10EvidenceCertificationRequirement.NOT_APPLICABLE,
         Gr10CoverageStatus.NOT_APPLICABLE,
         "GR-10-R8 / GR-10-R15-R2: policy APPLICABLE on UAEP delegate; orchestration graph routing "
-        "is not AGENT_DECISION GEP — canonical runtime and GR-8 evidence owner is AGENTIC/UAEP "
+        "is not AGENT_DECISION GEP \u2014 canonical runtime and GR-8 evidence owner is AGENTIC/UAEP "
         "(evaluate_decision), not ORCHESTRATION topology spine.",
     ),
     Gr10OrchestrationGepSemantics(
         "INTERRUPT",
         Gr10Applicability.NOT_APPLICABLE,
         Gr10CoverageStatus.NOT_APPLICABLE,
-        "Execution lifecycle (CancellationCoordinator) — not INTERRUPT GEP",
+        "Execution lifecycle (CancellationCoordinator) \u2014 not INTERRUPT GEP",
         "Graph/task cancellation via CancellationCoordinator; no evaluate_interrupt on topology spine",
         Gr10Applicability.NOT_APPLICABLE,
         Gr10EvidenceCertificationRequirement.NOT_APPLICABLE,
@@ -731,7 +731,7 @@ GR10_ORCHESTRATION_GEP_SEMANTICS: tuple[Gr10OrchestrationGepSemantics, ...] = (
 
 @dataclass(frozen=True, slots=True)
 class Gr13OrchestrationGovernanceEvidenceDeferredRow:
-    """GR-10-R15-R1 — explicit GR-13 obligations (must not be marked NOT_APPLICABLE in GR-10 SSOT)."""
+    """GR-10-R15-R1 - explicit GR-13 obligations (must not be marked NOT_APPLICABLE in GR-10 SSOT)."""
 
     gep: str
     deferred_proof: str
@@ -798,7 +798,7 @@ GR10_GEP_COVERAGE_INVENTORY: tuple[Gr10GepCoverageRow, ...] = (
         gr10_agentic_gep_semantics("AGENT_DECISION").reason,
         True,
         Gr10CoverageStatus.QUALIFIED,
-        "GR-10-R8: orchestration graph routing is internal; permission GEP owned by Policy evaluation — "
+        "GR-10-R8: orchestration graph routing is internal; permission GEP owned by Policy evaluation \u2014 "
         "not duplicate CanonicalInnerExecutionGuardPort boundary.",
     ),
     Gr10GepCoverageRow(
@@ -878,12 +878,12 @@ class Gr10R7NextRemediation:
 
 
 GR10_R7_NEXT_REMEDIATION: Gr10R7NextRemediation = Gr10R7NextRemediation(
-    task_name="GR-10-R8 — ORCHESTRATION Inner Governance Production GEP Coverage Remediation",
+    task_name="GR-10-R8 \u2014 ORCHESTRATION Inner Governance Production GEP Coverage Remediation",
     strategy="ORCHESTRATION",
     capability="Inner Governance",
     exact_blocker=(
         "Production Nexus orchestration (graph runners, RuntimeToolInvoker tool loop) does not "
-        "enterprise-qualify CanonicalInnerExecutionGuardPort on every applicable inner GEP — "
+        "enterprise-qualify CanonicalInnerExecutionGuardPort on every applicable inner GEP \u2014 "
         "declarative/MSE substitutes cover tool invoke only; AGENT_DECISION and TOOL_PLAN_OR_ACCESS "
         "lack uniform fail-closed inner spine proofs on all consequential orchestration paths."
     ),
@@ -895,7 +895,7 @@ GR10_R7_NEXT_REMEDIATION: Gr10R7NextRemediation = Gr10R7NextRemediation(
 
 
 GR10_R8_NEXT_REMEDIATION: Gr10R7NextRemediation = Gr10R7NextRemediation(
-    task_name="GR-10-R9 — ORCHESTRATION MSE production GEP coverage",
+    task_name="GR-10-R9 \u2014 ORCHESTRATION MSE production GEP coverage",
     strategy="ORCHESTRATION",
     capability="MSE",
     exact_blocker=(
@@ -910,7 +910,7 @@ GR10_R8_NEXT_REMEDIATION: Gr10R7NextRemediation = Gr10R7NextRemediation(
 
 
 GR10_R9_NEXT_REMEDIATION: Gr10R7NextRemediation = Gr10R7NextRemediation(
-    task_name="GR-10-R9-R1 — Canonical MSE Contract Migration & Fail-Closed Production Composition",
+    task_name="GR-10-R9-R1 \u2014 Canonical MSE Contract Migration & Fail-Closed Production Composition",
     strategy="ORCHESTRATION",
     capability="MSE",
     exact_blocker=(
@@ -926,7 +926,7 @@ GR10_R9_NEXT_REMEDIATION: Gr10R7NextRemediation = Gr10R7NextRemediation(
 
 
 GR10_R9_R1_NEXT_REMEDIATION: Gr10R7NextRemediation = Gr10R7NextRemediation(
-    task_name="GR-10-R9-R2 — ORCHESTRATION graph/non-tool consequential MSE seam closure",
+    task_name="GR-10-R9-R2 \u2014 ORCHESTRATION graph/non-tool consequential MSE seam closure",
     strategy="ORCHESTRATION",
     capability="MSE",
     exact_blocker=(
@@ -941,7 +941,7 @@ GR10_R9_R1_NEXT_REMEDIATION: Gr10R7NextRemediation = Gr10R7NextRemediation(
 
 
 GR10_R9_R3_NEXT_REMEDIATION: Gr10R7NextRemediation = Gr10R7NextRemediation(
-    task_name="GR-10-R10 — ORCHESTRATION decision-bound consequential effect coverage",
+    task_name="GR-10-R10 \u2014 ORCHESTRATION decision-bound consequential effect coverage",
     strategy="ORCHESTRATION",
     capability="Decision-bound effect",
     exact_blocker=(
@@ -956,7 +956,7 @@ GR10_R9_R3_NEXT_REMEDIATION: Gr10R7NextRemediation = Gr10R7NextRemediation(
 
 
 GR10_R9_R2_NEXT_REMEDIATION: Gr10R7NextRemediation = Gr10R7NextRemediation(
-    task_name="GR-10-R10 — ORCHESTRATION decision-bound consequential effect coverage",
+    task_name="GR-10-R10 \u2014 ORCHESTRATION decision-bound consequential effect coverage",
     strategy="ORCHESTRATION",
     capability="Decision-bound effect",
     exact_blocker=(
@@ -971,11 +971,11 @@ GR10_R9_R2_NEXT_REMEDIATION: Gr10R7NextRemediation = Gr10R7NextRemediation(
 
 
 GR10_R10_NEXT_REMEDIATION: Gr10R7NextRemediation = Gr10R7NextRemediation(
-    task_name="GR-10-R11 — ORCHESTRATION HITL enterprise closure",
+    task_name="GR-10-R11 \u2014 ORCHESTRATION HITL enterprise closure",
     strategy="ORCHESTRATION",
     capability="HITL",
     exact_blocker=(
-        "GR-5 orchestration slices partial — human judgment evidence ≠ Governance ALLOW; fresh governance "
+        "GR-5 orchestration slices partial \u2014 human judgment evidence ≠ Governance ALLOW; fresh governance "
         "+ continuation port not enterprise-closed on all orchestration pause/resume paths."
     ),
     why_highest=(
@@ -985,12 +985,12 @@ GR10_R10_NEXT_REMEDIATION: Gr10R7NextRemediation = Gr10R7NextRemediation(
 
 
 GR10_R11_NEXT_REMEDIATION: Gr10R7NextRemediation = Gr10R7NextRemediation(
-    task_name="GR-10-R12 — ORCHESTRATION Continuation enterprise closure",
+    task_name="GR-10-R12 \u2014 ORCHESTRATION Continuation enterprise closure",
     strategy="ORCHESTRATION",
     capability="Continuation",
     exact_blocker=(
         "ExecutionContinuationPort wired in GR-5-R4 proofs; residual Task-shaped projection in "
-        "internal_continuation_orchestration — not full ORCHESTRATION Continuation enterprise qualification."
+        "internal_continuation_orchestration \u2014 not full ORCHESTRATION Continuation enterprise qualification."
     ),
     why_highest=(
         "Highest remaining ORCHESTRATION applicable capability row after GR-10-R11-R4 HITL "
@@ -1001,12 +1001,12 @@ GR10_R11_NEXT_REMEDIATION: Gr10R7NextRemediation = Gr10R7NextRemediation(
 
 
 GR10_R12_NEXT_REMEDIATION: Gr10R7NextRemediation = Gr10R7NextRemediation(
-    task_name="GR-10-R13 — ORCHESTRATION Reliability enterprise closure",
+    task_name="GR-10-R13 \u2014 ORCHESTRATION Reliability enterprise closure",
     strategy="ORCHESTRATION",
     capability="Reliability",
     exact_blocker=(
         "GR-7 on External Work compositions; not all orchestration provider/external-effect "
-        "paths adopt ProviderInvocation enterprise boundary — post-admission uncertainty remains."
+        "paths adopt ProviderInvocation enterprise boundary \u2014 post-admission uncertainty remains."
     ),
     why_highest=(
         "Highest remaining ORCHESTRATION applicable capability row after GR-10-R12 Continuation "
@@ -1016,7 +1016,7 @@ GR10_R12_NEXT_REMEDIATION: Gr10R7NextRemediation = Gr10R7NextRemediation(
 
 
 GR10_R13_NEXT_REMEDIATION: Gr10R7NextRemediation = Gr10R7NextRemediation(
-    task_name="GR-10-R14 — ORCHESTRATION Governance Evidence & ORCHESTRATION Closure",
+    task_name="GR-10-R14 \u2014 ORCHESTRATION Governance Evidence & ORCHESTRATION Closure",
     strategy="ORCHESTRATION",
     capability="Governance Evidence",
     exact_blocker=(
@@ -1030,7 +1030,7 @@ GR10_R13_NEXT_REMEDIATION: Gr10R7NextRemediation = Gr10R7NextRemediation(
 
 
 GR10_R14_NEXT_REMEDIATION: Gr10R7NextRemediation = Gr10R7NextRemediation(
-    task_name="GR-10-R15 — ORCHESTRATION GEP SSOT Reconciliation",
+    task_name="GR-10-R15 \u2014 ORCHESTRATION GEP SSOT Reconciliation",
     strategy="ORCHESTRATION",
     capability="Policy evaluation (per-GEP)",
     exact_blocker=(
@@ -1051,7 +1051,7 @@ GR10_R15_R1_NEXT_REMEDIATION: Gr10R7NextRemediation = Gr10R7NextRemediation(
         "whole GR-10 closure."
     ),
     why_highest=(
-        "ORCHESTRATION closed; AGENTIC production scope reconciled — no applicable agentic GEP "
+        "ORCHESTRATION closed; AGENTIC production scope reconciled \u2014 no applicable agentic GEP "
         "PARTIAL without typed semantics owner (GR-10-A1)."
     ),
 )
@@ -1081,7 +1081,7 @@ GR10_R15_NEXT_REMEDIATION: Gr10R7NextRemediation = GR10_R15_R1_NEXT_REMEDIATION
 
 
 GR10_POST_CLOSURE_NEXT_REMEDIATION: Gr10R7NextRemediation = Gr10R7NextRemediation(
-    task_name="GR-12 — Control-plane Governance",
+    task_name="GR-12 \u2014 Control-plane Governance",
     strategy="PLATFORM",
     capability="Control-plane mutation",
     exact_blocker=(
@@ -1094,7 +1094,7 @@ GR10_POST_CLOSURE_NEXT_REMEDIATION: Gr10R7NextRemediation = Gr10R7NextRemediatio
 
 @dataclass(frozen=True, slots=True)
 class Gr10FormalClosureStatus:
-    """GR-10 final recertification — strategy-level closure SSOT (not GOV-FINAL)."""
+    """GR-10 final recertification - strategy-level closure SSOT (not GOV-FINAL)."""
 
     strategy: str
     status: str
@@ -1280,7 +1280,7 @@ GR10_ORCHESTRATION_RELIABILITY_INVENTORY: tuple[
         "provider idempotency_key",
         "provider_invocation reconciliation contract",
         "ProviderInvocationStatus",
-        "QUALIFIED — delegated GR-7",
+        "QUALIFIED \u2014 delegated GR-7",
     ),
     Gr10OrchestrationReliabilityInventoryRow(
         "Canonical production topology composition (host → durable store → Reliability)",
@@ -1291,7 +1291,7 @@ GR10_ORCHESTRATION_RELIABILITY_INVENTORY: tuple[
         "operation_id idempotency_key",
         "GR-7 reconciliation via shared ProviderInvocationStore",
         "ProviderInvocationStatus (adapter typed failure vs post-dispatch UNKNOWN)",
-        "QUALIFIED — create_governed_contractor_backend_app → "
+        "QUALIFIED \u2014 create_governed_contractor_backend_app → "
         "HarnessHostRuntime.orchestration_topology.submission_port → canonical MSE → canonical Reliability",
     ),
     Gr10OrchestrationReliabilityInventoryRow(
@@ -1408,7 +1408,7 @@ GR10_ORCHESTRATION_STRICT_HOST_DECISION_POLICY_INVENTORY: tuple[
         False,
         False,
         False,
-        "N/A — lab_defaults execution_mode balanced",
+        "N/A \u2014 lab_defaults execution_mode balanced",
         False,
         "N/A",
     ),
@@ -1417,7 +1417,7 @@ GR10_ORCHESTRATION_STRICT_HOST_DECISION_POLICY_INVENTORY: tuple[
         False,
         False,
         False,
-        "N/A — partner PoC lab profile",
+        "N/A \u2014 partner PoC lab profile",
         False,
         "N/A",
     ),
@@ -1426,7 +1426,7 @@ GR10_ORCHESTRATION_STRICT_HOST_DECISION_POLICY_INVENTORY: tuple[
         False,
         False,
         False,
-        "N/A — lab scaffold template",
+        "N/A \u2014 lab scaffold template",
         False,
         "N/A",
     ),
@@ -1435,7 +1435,7 @@ GR10_ORCHESTRATION_STRICT_HOST_DECISION_POLICY_INVENTORY: tuple[
         False,
         False,
         False,
-        "N/A — harness chat lab",
+        "N/A \u2014 harness chat lab",
         False,
         "N/A",
     ),
@@ -1539,7 +1539,7 @@ GR10_ORCHESTRATION_DECISION_BOUND_EFFECT_INVENTORY: tuple[Gr10OrchestrationDecis
         True,
         True,
         False,
-        "N/A — PhysicalDelegationGovernancePort",
+        "N/A \u2014 PhysicalDelegationGovernancePort",
         "delegated to Physical Delegation canonical boundary",
         "PhysicalDelegationGovernanceBoundary",
         "delegated to another canonical owner",
@@ -1585,7 +1585,7 @@ GR10_ORCHESTRATION_HITL_INVENTORY: tuple[Gr10OrchestrationHitlInventoryRow, ...]
         True,
         "Human Review / GovernedContinuationGrantCoordinator (evidence + grant only)",
         "ExecutionContinuationPort via apply_governed_continuation_pause",
-        "fresh authorize_and_execute (GR-5: grant match on REQUIRE_HUMAN or ALLOW) — External Work path",
+        "fresh authorize_and_execute (GR-5: grant match on REQUIRE_HUMAN or ALLOW) \u2014 External Work path",
         "QUALIFIED",
     ),
     Gr10OrchestrationHitlInventoryRow(
@@ -1637,7 +1637,7 @@ GR10_ORCHESTRATION_HITL_INVENTORY: tuple[Gr10OrchestrationHitlInventoryRow, ...]
         "CanonicalOrchestrationTopologySubmissionPort.recover_failed_slot",
         True,
         True,
-        "N/A — recovery refuses continuable HITL slots (require continue_slot)",
+        "N/A \u2014 recovery refuses continuable HITL slots (require continue_slot)",
         "continable_slots gate blocks recovery reuse of HITL path",
         "fresh MSE on non-HITL recovery only",
         "QUALIFIED",
@@ -1655,9 +1655,9 @@ GR10_ORCHESTRATION_HITL_INVENTORY: tuple[Gr10OrchestrationHitlInventoryRow, ...]
         "HumanPauseCoordinator / task pause projection",
         True,
         True,
-        "projection only — not permission",
+        "projection only \u2014 not permission",
         "must not be used as continuation authority (GR-5-R4)",
-        "N/A — projection",
+        "N/A \u2014 projection",
         "delegated to canonical owner",
     ),
     Gr10OrchestrationHitlInventoryRow(
@@ -1683,7 +1683,7 @@ GR10_ORCHESTRATION_HITL_INVENTORY: tuple[Gr10OrchestrationHitlInventoryRow, ...]
         "mse_hitl_effect_gate.classify_human_governed_proposal_relation",
         True,
         True,
-        "N/A — classification only (Human Review evidence elsewhere)",
+        "N/A \u2014 classification only (Human Review evidence elsewhere)",
         "GovernedContinuationCorrelation exact symmetric proposal match only",
         "CORRELATION_INSUFFICIENT / UNRELATED_HUMAN_CONTINUATION → ordinary ALLOW; "
         "missing scope/resource/digest never wildcard; human_request_id alone never "
@@ -1721,7 +1721,7 @@ GR10_ORCHESTRATION_HITL_HUMAN_CONTINUATION_PRODUCER_INVENTORY: tuple[
         True,
         True,
         False,
-        "QUALIFIED — generic internal_hitl_* correlation when caller omits governed_correlation; "
+        "QUALIFIED \u2014 generic internal_hitl_* correlation when caller omits governed_correlation; "
         "not MSE proposal-scoped unless real GovernedContinuationCorrelation supplied",
     ),
     Gr10OrchestrationHitlHumanContinuationProducerRow(
@@ -1730,7 +1730,7 @@ GR10_ORCHESTRATION_HITL_HUMAN_CONTINUATION_PRODUCER_INVENTORY: tuple[
         True,
         True,
         False,
-        "QUALIFIED — proposal-scoped only when human_request.governed_continuation present; "
+        "QUALIFIED \u2014 proposal-scoped only when human_request.governed_continuation present; "
         "otherwise generic internal HITL (not MSE post-HITL authority)",
     ),
     Gr10OrchestrationHitlHumanContinuationProducerRow(
@@ -1739,7 +1739,7 @@ GR10_ORCHESTRATION_HITL_HUMAN_CONTINUATION_PRODUCER_INVENTORY: tuple[
         True,
         False,
         False,
-        "N/A — non-MSE declarative HITL; not mse_hitl_effect_gate post-HITL authority",
+        "N/A \u2014 non-MSE declarative HITL; not mse_hitl_effect_gate post-HITL authority",
     ),
     Gr10OrchestrationHitlHumanContinuationProducerRow(
         "HumanPauseCoordinator (projection only)",
@@ -1747,7 +1747,7 @@ GR10_ORCHESTRATION_HITL_HUMAN_CONTINUATION_PRODUCER_INVENTORY: tuple[
         False,
         False,
         False,
-        "N/A — projection; does not request_pause",
+        "N/A \u2014 projection; does not request_pause",
     ),
     Gr10OrchestrationHitlHumanContinuationProducerRow(
         "Physical Delegation continuation grant",
@@ -1755,7 +1755,7 @@ GR10_ORCHESTRATION_HITL_HUMAN_CONTINUATION_PRODUCER_INVENTORY: tuple[
         True,
         True,
         True,
-        "QUALIFIED — delegated owner; no duplicate MSE gate",
+        "QUALIFIED \u2014 delegated owner; no duplicate MSE gate",
     ),
     Gr10OrchestrationHitlHumanContinuationProducerRow(
         "ExecutionContinuationPort.request_pause direct (tests/scaffolds)",
@@ -1763,7 +1763,7 @@ GR10_ORCHESTRATION_HITL_HUMAN_CONTINUATION_PRODUCER_INVENTORY: tuple[
         True,
         False,
         False,
-        "LEGACY_GAP bounded — CORRELATION_INSUFFICIENT; not post-HITL for current effect",
+        "LEGACY_GAP bounded \u2014 CORRELATION_INSUFFICIENT; not post-HITL for current effect",
     ),
     Gr10OrchestrationHitlHumanContinuationProducerRow(
         "External Work / MSE authorize_and_execute HITL",
@@ -1812,7 +1812,7 @@ GR10_ORCHESTRATION_CONTINUATION_INVENTORY: tuple[
         False,
         True,
         True,
-        "QUALIFIED — sole pause/wait/resolve/resume authority",
+        "QUALIFIED \u2014 sole pause/wait/resolve/resume authority",
     ),
     Gr10OrchestrationContinuationInventoryRow(
         "ExecutionContinuationLifecycleDriver",
@@ -1824,7 +1824,7 @@ GR10_ORCHESTRATION_CONTINUATION_INVENTORY: tuple[
         False,
         True,
         True,
-        "QUALIFIED — PAUSE_REQUESTED→PAUSED→WAITING_FOR_HUMAN only",
+        "QUALIFIED \u2014 PAUSE_REQUESTED→PAUSED→WAITING_FOR_HUMAN only",
     ),
     Gr10OrchestrationContinuationInventoryRow(
         "establish_canonical_hitl_pause",
@@ -1836,7 +1836,7 @@ GR10_ORCHESTRATION_CONTINUATION_INVENTORY: tuple[
         False,
         True,
         True,
-        "QUALIFIED — canonical-first then Task projection",
+        "QUALIFIED \u2014 canonical-first then Task projection",
     ),
     Gr10OrchestrationContinuationInventoryRow(
         "canonical_execution_is_resumed / progress gates",
@@ -1848,7 +1848,7 @@ GR10_ORCHESTRATION_CONTINUATION_INVENTORY: tuple[
         False,
         True,
         True,
-        "QUALIFIED — current episode RESUMED only",
+        "QUALIFIED \u2014 current episode RESUMED only",
     ),
     Gr10OrchestrationContinuationInventoryRow(
         "HumanPauseCoordinator / Task projection",
@@ -1860,7 +1860,7 @@ GR10_ORCHESTRATION_CONTINUATION_INVENTORY: tuple[
         True,
         True,
         True,
-        "projection only — not resume authority",
+        "projection only \u2014 not resume authority",
     ),
     Gr10OrchestrationContinuationInventoryRow(
         "InternalOrchestrationContinuation",
@@ -1872,7 +1872,7 @@ GR10_ORCHESTRATION_CONTINUATION_INVENTORY: tuple[
         False,
         True,
         True,
-        "QUALIFIED — capability bundle; not parallel engine",
+        "QUALIFIED \u2014 capability bundle; not parallel engine",
     ),
     Gr10OrchestrationContinuationInventoryRow(
         "graph_runner._handle_needs_input",
@@ -1884,7 +1884,7 @@ GR10_ORCHESTRATION_CONTINUATION_INVENTORY: tuple[
         False,
         True,
         True,
-        "QUALIFIED — NEEDS_INPUT projects wait; port owns pause",
+        "QUALIFIED \u2014 NEEDS_INPUT projects wait; port owns pause",
     ),
     Gr10OrchestrationContinuationInventoryRow(
         "intake_runner long-running re-entry",
@@ -1896,7 +1896,7 @@ GR10_ORCHESTRATION_CONTINUATION_INVENTORY: tuple[
         False,
         True,
         True,
-        "QUALIFIED — Task CREATED only after canonical RESUMED",
+        "QUALIFIED \u2014 Task CREATED only after canonical RESUMED",
     ),
     Gr10OrchestrationContinuationInventoryRow(
         "GovernedOrchestrationSlotContinuationExecutor.continue_slot",
@@ -1908,7 +1908,7 @@ GR10_ORCHESTRATION_CONTINUATION_INVENTORY: tuple[
         False,
         True,
         True,
-        "QUALIFIED — MSE+HITL gate requires port RESUMED",
+        "QUALIFIED \u2014 MSE+HITL gate requires port RESUMED",
     ),
     Gr10OrchestrationContinuationInventoryRow(
         "CanonicalOrchestrationTopologySubmissionPort.continuable_slots",
@@ -1920,7 +1920,7 @@ GR10_ORCHESTRATION_CONTINUATION_INVENTORY: tuple[
         True,
         True,
         True,
-        "projection only — eligibility; not resume authority",
+        "projection only \u2014 eligibility; not resume authority",
     ),
     Gr10OrchestrationContinuationInventoryRow(
         "CanonicalOrchestrationTopologySubmissionPort.recover_failed_slot",
@@ -1932,7 +1932,7 @@ GR10_ORCHESTRATION_CONTINUATION_INVENTORY: tuple[
         False,
         True,
         True,
-        "QUALIFIED — refuses continuable HITL slots",
+        "QUALIFIED \u2014 refuses continuable HITL slots",
     ),
     Gr10OrchestrationContinuationInventoryRow(
         "mse_hitl_effect_gate / resolve_continuation_port_for_mse_hitl_gate",
@@ -1944,7 +1944,7 @@ GR10_ORCHESTRATION_CONTINUATION_INVENTORY: tuple[
         False,
         True,
         True,
-        "QUALIFIED — active store / injected port only",
+        "QUALIFIED \u2014 active store / injected port only",
     ),
     Gr10OrchestrationContinuationInventoryRow(
         "governed_continuation_bridge.apply_governed_continuation_pause",
@@ -1956,7 +1956,7 @@ GR10_ORCHESTRATION_CONTINUATION_INVENTORY: tuple[
         False,
         True,
         True,
-        "QUALIFIED — fail-closed without active store",
+        "QUALIFIED \u2014 fail-closed without active store",
     ),
     Gr10OrchestrationContinuationInventoryRow(
         "HumanPauseCoordinator.apply_human_response → apply_resolution",
@@ -1968,7 +1968,7 @@ GR10_ORCHESTRATION_CONTINUATION_INVENTORY: tuple[
         False,
         True,
         True,
-        "QUALIFIED — resolution only; RESUME_AUTHORIZED ≠ RESUMED",
+        "QUALIFIED \u2014 resolution only; RESUME_AUTHORIZED ≠ RESUMED",
     ),
     Gr10OrchestrationContinuationInventoryRow(
         "checkpoint / LongRunningCoordinator",
@@ -1980,7 +1980,7 @@ GR10_ORCHESTRATION_CONTINUATION_INVENTORY: tuple[
         True,
         True,
         True,
-        "projection only — terminal authority may block; never resume permission",
+        "projection only \u2014 terminal authority may block; never resume permission",
     ),
     Gr10OrchestrationContinuationInventoryRow(
         "NexusLoop + HostTaskExecution shared store composition",
@@ -1992,7 +1992,7 @@ GR10_ORCHESTRATION_CONTINUATION_INVENTORY: tuple[
         False,
         True,
         True,
-        "QUALIFIED — production requires durable store; shared canonical store",
+        "QUALIFIED \u2014 production requires durable store; shared canonical store",
     ),
     Gr10OrchestrationContinuationInventoryRow(
         "validate_execution_continuation_for_composition (is_durable)",
@@ -2004,7 +2004,7 @@ GR10_ORCHESTRATION_CONTINUATION_INVENTORY: tuple[
         False,
         True,
         True,
-        "QUALIFIED — production requires store.is_durable; no type whitelist",
+        "QUALIFIED \u2014 production requires store.is_durable; no type whitelist",
     ),
     Gr10OrchestrationContinuationInventoryRow(
         "ExecutionContinuationStateStore (pluginable persistence)",
@@ -2016,7 +2016,7 @@ GR10_ORCHESTRATION_CONTINUATION_INVENTORY: tuple[
         False,
         True,
         True,
-        "QUALIFIED — contract ABC; custom durable provider via composition",
+        "QUALIFIED \u2014 contract ABC; custom durable provider via composition",
     ),
     Gr10OrchestrationContinuationInventoryRow(
         "ReconstructedDurableExecutionContinuationStateStore / export",
@@ -2028,7 +2028,7 @@ GR10_ORCHESTRATION_CONTINUATION_INVENTORY: tuple[
         False,
         True,
         True,
-        "QUALIFIED — reference restart durability; named vendor adapter N/A",
+        "QUALIFIED \u2014 reference restart durability; named vendor adapter N/A",
     ),
     Gr10OrchestrationContinuationInventoryRow(
         "InMemoryExecutionContinuationStateStore",
@@ -2040,7 +2040,7 @@ GR10_ORCHESTRATION_CONTINUATION_INVENTORY: tuple[
         False,
         True,
         False,
-        "N/A — lab/test only; production rejects even when explicit",
+        "N/A \u2014 lab/test only; production rejects even when explicit",
     ),
     Gr10OrchestrationContinuationInventoryRow(
         "BackingExecutionContinuationStateStore (live reconnect)",
@@ -2052,7 +2052,7 @@ GR10_ORCHESTRATION_CONTINUATION_INVENTORY: tuple[
         False,
         True,
         False,
-        "N/A — reconnect only; is_durable=False; not production",
+        "N/A \u2014 reconnect only; is_durable=False; not production",
     ),
     Gr10OrchestrationContinuationInventoryRow(
         "NexusWorkerRuntime.from_registry (standalone worker)",
@@ -2064,7 +2064,7 @@ GR10_ORCHESTRATION_CONTINUATION_INVENTORY: tuple[
         False,
         True,
         True,
-        "QUALIFIED — explicit production_mode; durable store enforced in production",
+        "QUALIFIED \u2014 explicit production_mode; durable store enforced in production",
     ),
     Gr10OrchestrationContinuationInventoryRow(
         "create_nexus_celery_worker_app / build_nexus_task_execution_registry",
@@ -2076,7 +2076,7 @@ GR10_ORCHESTRATION_CONTINUATION_INVENTORY: tuple[
         False,
         True,
         True,
-        "QUALIFIED — mode propagated; host_execution path reuses qualified host",
+        "QUALIFIED \u2014 mode propagated; host_execution path reuses qualified host",
     ),
     Gr10OrchestrationContinuationInventoryRow(
         "wire_optional_queue_execution (prebuilt host_execution)",
@@ -2088,7 +2088,7 @@ GR10_ORCHESTRATION_CONTINUATION_INVENTORY: tuple[
         False,
         True,
         True,
-        "QUALIFIED — no second NexusLoop; host continuation authority reused",
+        "QUALIFIED \u2014 no second NexusLoop; host continuation authority reused",
     ),
 )
 
@@ -2108,112 +2108,112 @@ GR10_ORCHESTRATION_MSE_NON_TOOL_INVENTORY: tuple[Gr10OrchestrationMseNonToolInve
         True,
         True,
         "MeaningfulSideEffectAuthorizationPort",
-        "A — consequential + canonical MSE",
+        "A \u2014 consequential + canonical MSE",
     ),
     Gr10OrchestrationMseNonToolInventoryRow(
         "RuntimeToolInvoker.invoke (side_effects=False)",
         True,
         False,
         "N/A",
-        "C — N/A",
+        "C \u2014 N/A",
     ),
     Gr10OrchestrationMseNonToolInventoryRow(
         "External Work / governed contractor host boundary",
         True,
         True,
         "MeaningfulSideEffectAuthorizationBoundary (host-composed)",
-        "A — consequential + already canonical MSE",
+        "A \u2014 consequential + already canonical MSE",
     ),
     Gr10OrchestrationMseNonToolInventoryRow(
         "OrchestrationExecutor / Nexus graph routing & state transitions",
         True,
         False,
         "CanonicalInnerExecutionGuardPort (identity) + Policy evaluation",
-        "C — N/A (non-consequential orchestration control)",
+        "C \u2014 N/A (non-consequential orchestration control)",
     ),
     Gr10OrchestrationMseNonToolInventoryRow(
         "PlanningRunner PRE_MODEL structured planning",
         True,
         False,
         "Runtime policy PRE_MODEL",
-        "D — owned by Policy evaluation GEP",
+        "D \u2014 owned by Policy evaluation GEP",
     ),
     Gr10OrchestrationMseNonToolInventoryRow(
         "Physical delegation / agent distribution mutations",
         True,
         True,
         "PhysicalDelegationGovernanceBoundary",
-        "D — owned by another canonical effect boundary",
+        "D \u2014 owned by another canonical effect boundary",
     ),
     Gr10OrchestrationMseNonToolInventoryRow(
         "Decision-governed side effect helper (GR-6)",
         True,
         True,
         "MeaningfulSideEffectAuthorizationBoundary",
-        "A — consequential + canonical MSE (non-tool caller)",
+        "A \u2014 consequential + canonical MSE (non-tool caller)",
     ),
     Gr10OrchestrationMseNonToolInventoryRow(
         "GraphExecutor nested child agent execution (ChildExecutionRunner → StrategyExecutionRouter)",
         True,
         True,
         "RuntimeToolInvoker / CatalogDeclarativeToolInvoker (ACP metadata)",
-        "A — consequential effects only via governed tool contract",
+        "A \u2014 consequential effects only via governed tool contract",
     ),
     Gr10OrchestrationMseNonToolInventoryRow(
         "GraphExecutor orchestration topology slot (production fan-out coordination)",
         True,
         True,
         "PhysicalDelegationGovernanceBoundary via MultiAgentCoordinationService",
-        "D — owned by Physical Delegation canonical boundary",
+        "D \u2014 owned by Physical Delegation canonical boundary",
     ),
     Gr10OrchestrationMseNonToolInventoryRow(
         "GraphExecutor handoff / runtime events / execution-tree checkpoint",
         True,
         False,
         "Internal orchestration bookkeeping",
-        "C — N/A (non-consequential platform control)",
+        "C \u2014 N/A (non-consequential platform control)",
     ),
     Gr10OrchestrationMseNonToolInventoryRow(
         "ContextEngine provider.collect (graph context assembly)",
         True,
         False,
         "Read-only provider collection",
-        "C — N/A (non-consequential read path)",
+        "C \u2014 N/A (non-consequential read path)",
     ),
     Gr10OrchestrationMseNonToolInventoryRow(
         "CanonicalOrchestrationTopologySubmissionPort.submit (custom slot)",
         True,
         True,
         "OrchestrationTopologySlotMsePolicy + MeaningfulSideEffectAuthorizationPort",
-        "A — consequential + canonical MSE (mandatory composition enforcement)",
+        "A \u2014 consequential + canonical MSE (mandatory composition enforcement)",
     ),
     Gr10OrchestrationMseNonToolInventoryRow(
         "CanonicalOrchestrationTopologySubmissionPort.recover_failed_slot",
         True,
         True,
         "OrchestrationTopologySlotMsePolicy + fresh MeaningfulSideEffectAuthorizationPort",
-        "A — consequential + fresh canonical MSE on recovery",
+        "A \u2014 consequential + fresh canonical MSE on recovery",
     ),
     Gr10OrchestrationMseNonToolInventoryRow(
         "CanonicalOrchestrationTopologySubmissionPort.continue_slot (custom continuation)",
         True,
         True,
         "OrchestrationTopologySlotMsePolicy + fresh MeaningfulSideEffectAuthorizationPort",
-        "A — consequential + fresh canonical MSE on continuation physical effect",
+        "A \u2014 consequential + fresh canonical MSE on continuation physical effect",
     ),
     Gr10OrchestrationMseNonToolInventoryRow(
         "build_lab_orchestration_topology_submission_port (explicit non-production)",
         False,
         False,
-        "N/A — lab/qualification only",
-        "E — non-production (build_lab_orchestration_topology_submission_port)",
+        "N/A \u2014 lab/qualification only",
+        "E \u2014 non-production (build_lab_orchestration_topology_submission_port)",
     ),
     Gr10OrchestrationMseNonToolInventoryRow(
         "Uncertified raw OrchestrationSlotExecutor bypassing canonical submission port",
         False,
         True,
-        "N/A — not canonical production topology path",
-        "E — non-production (bypasses CanonicalOrchestrationTopologySubmissionPort)",
+        "N/A \u2014 not canonical production topology path",
+        "E \u2014 non-production (bypasses CanonicalOrchestrationTopologySubmissionPort)",
     ),
 )
 
@@ -2221,13 +2221,13 @@ GR10_ORCHESTRATION_MSE_NON_TOOL_INVENTORY: tuple[Gr10OrchestrationMseNonToolInve
 GR10_PRODUCTION_INVENTORY: tuple[Gr10ProductionEntry, ...] = (
     Gr10ProductionEntry(
         "INFERENCE",
-        "No Tier-3/public production root — internal only: composition-wired "
+        "No Tier-3/public production root \u2014 internal only: composition-wired "
         "ExecutionRuntime → StrategyExecutionRouter → InferenceExecutor (MODEL C1 non-root)",
-        "NOT_APPLICABLE — no GR-3 inner-guard/MSE spine on canonical structured inference path; "
+        "NOT_APPLICABLE \u2014 no GR-3 inner-guard/MSE spine on canonical structured inference path; "
         "PRE_MODEL permission is Policy evaluation row (QUALIFIED)",
-        "NOT_APPLICABLE — structured inference is not classified MSE spine",
-        "NOT_APPLICABLE — no REQUIRE_HUMAN on inference-only ExecutionRequest",
-        "NOT_APPLICABLE — no provider mutation on InferenceExecutor structured path",
+        "NOT_APPLICABLE \u2014 structured inference is not classified MSE spine",
+        "NOT_APPLICABLE \u2014 no REQUIRE_HUMAN on inference-only ExecutionRequest",
+        "NOT_APPLICABLE \u2014 no provider mutation on InferenceExecutor structured path",
     ),
     Gr10ProductionEntry(
         "AGENTIC",
@@ -2244,7 +2244,7 @@ GR10_PRODUCTION_INVENTORY: tuple[Gr10ProductionEntry, ...] = (
         "OrchestrationExecutor / Nexus graph runners under active identity",
         "RuntimeToolInvoker (build_production_runtime_tool_invoker + inner guard) + MSE boundary where consequential",
         "GR-5 orchestration HITL + continuation port",
-        "External Work compositions — same GR-7 boundary as agentic",
+        "External Work compositions \u2014 same GR-7 boundary as agentic",
     ),
 )
 
@@ -2311,7 +2311,7 @@ GR10_FINAL_CAPABILITY_MATRIX: tuple[Gr10CapabilityCell, ...] = (
         gr10_matrix_inference_status("Governance Evidence"),
         gr10_matrix_agentic_status("Governance Evidence"),
         gr10_matrix_orchestration_status("Governance Evidence"),
-        "GR-10-A1: AGENTIC Governance Evidence PARTIAL — spine slices qualified; per-GEP facts GR-13.",
+        "GR-10-A1: AGENTIC Governance Evidence PARTIAL \u2014 spine slices qualified; per-GEP facts GR-13.",
     ),
 )
 
@@ -2368,7 +2368,7 @@ GR10_SCENARIO_CATALOG: tuple[Gr10ScenarioEvidence, ...] = (
     Gr10ScenarioEvidence(
         "INF-R5-INNER",
         "INFERENCE",
-        "Inner Governance (GR-3/MSE spine) not applicable — PRE_MODEL is Policy evaluation row",
+        "Inner Governance (GR-3/MSE spine) not applicable \u2014 PRE_MODEL is Policy evaluation row",
         (
             _nid(
                 "tests/qualification/governance/strategy/test_gr10_r5_inference_inner_governance_qualification.py",
@@ -2391,7 +2391,7 @@ GR10_SCENARIO_CATALOG: tuple[Gr10ScenarioEvidence, ...] = (
     Gr10ScenarioEvidence(
         "INF-E",
         "INFERENCE",
-        "PRE_MODEL governance evidence — mandatory composition, typed fact, verdict semantics",
+        "PRE_MODEL governance evidence \u2014 mandatory composition, typed fact, verdict semantics",
         (
             _nid(_INFERENCE_EXEC, "test_inference_pre_model_allow_invokes_provider_once"),
             _nid(_INFERENCE_EXEC, "test_inference_pre_model_deny_blocks_provider"),

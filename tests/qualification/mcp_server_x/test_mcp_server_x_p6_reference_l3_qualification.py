@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MCP-P6-02 / MCP-ACC-01 — reference qualification server on streamable HTTP L3."""
+"""MCP-P6-02 / MCP-ACC-01 - reference qualification server on streamable HTTP L3."""
 
 from __future__ import annotations
 

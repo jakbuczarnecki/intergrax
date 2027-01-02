@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-6C-R3 — trusted governance propagation and authority zero-mint."""
+"""UCA-6C-R3 - trusted governance propagation and authority zero-mint."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""PostgreSQL adapter for external_sor tables — external reality ownership only."""
+"""PostgreSQL adapter for external_sor tables - external reality ownership only."""
 
 from __future__ import annotations
 

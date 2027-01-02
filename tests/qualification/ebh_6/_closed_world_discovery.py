@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Closed-world discovery for EBH-6 — extends EBH-5 composition/sqlite patterns."""
+"""Closed-world discovery for EBH-6 - extends EBH-5 composition/sqlite patterns."""
 
 from __future__ import annotations
 
@@ -100,7 +100,7 @@ def assert_ebh6_sanctioned_composition_paths_resolvable(
 ) -> None:
     """TRACE-X sanctioned sites and composition-root hints must exist on disk @ HEAD.
 
-    ``qualification_extra_paths`` — test-only injection (EBH-6 qual); not production config.
+    ``qualification_extra_paths`` - test-only injection (EBH-6 qual); not production config.
     """
     sanctioned = discover_sanctioned_production_composition_roots() | qualification_extra_paths
     hints = discover_composition_root_paths() | qualification_extra_paths
@@ -117,7 +117,7 @@ def assert_ebh6_sanctioned_composition_paths_resolvable(
         )
 
 
-# Batch B2 — T-LAY-* package → roadmap layer mapping (PL-02).
+# Batch B2 - T-LAY-* package → roadmap layer mapping (PL-02).
 T_LAY_PACKAGE_LAYERS: Final[dict[str, tuple[str, ...]]] = {
     "T-LAY-CTR-SMC": ("contracts", "semantic_core"),
     "T-LAY-APP-CMP": ("application_services", "composition_roots"),
@@ -250,7 +250,7 @@ def discover_runtime_hosting_paths() -> frozenset[str]:
 
 
 def assert_ebh6_b2_t_lay_package_surfaces() -> None:
-    """B2 exit — each T-LAY package must resolve a non-empty closed-world census @ HEAD."""
+    """B2 exit - each T-LAY package must resolve a non-empty closed-world census @ HEAD."""
     assert discover_contracts_surface_paths(), "T-LAY-CTR-SMC contracts surface"
     assert discover_semantic_core_paths(), "T-LAY-CTR-SMC semantic_core surface"
     assert discover_sanctioned_production_composition_roots(), "T-LAY-APP-CMP TRACE-X roots"

@@ -1,4 +1,4 @@
-"""Derived search representations — retrieval-only, never source truth."""
+"""Derived search representations - retrieval-only, never source truth."""
 
 from __future__ import annotations
 
@@ -111,7 +111,7 @@ class SemanticContributingField:
 
 @dataclass(frozen=True, slots=True)
 class SemanticSearchRepresentation:
-    """Deterministic semantic text input for later embedding — no vectors here."""
+    """Deterministic semantic text input for later embedding - no vectors here."""
 
     source_ref: SourceRecordRef
     semantic_text: str

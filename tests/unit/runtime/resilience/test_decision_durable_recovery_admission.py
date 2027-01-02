@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""W3-C3 — DECISION_DURABLE recovery admission wiring."""
+"""W3-C3 - DECISION_DURABLE recovery admission wiring."""
 
 from __future__ import annotations
 

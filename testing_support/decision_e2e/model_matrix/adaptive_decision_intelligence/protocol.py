@@ -31,7 +31,7 @@ class AdaptiveDecisionContextProvider(Protocol):
 
 
 class AdaptiveReasoningProvider(Protocol):
-    """Pluggable analysis over merged context — returns insights, not actions."""
+    """Pluggable analysis over merged context - returns insights, not actions."""
 
     @property
     def provider_id(self) -> str: ...

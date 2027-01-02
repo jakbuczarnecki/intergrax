@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""G-A02 — stale worker cannot start physical effect after epoch revocation."""
+"""G-A02 - stale worker cannot start physical effect after epoch revocation."""
 
 from __future__ import annotations
 

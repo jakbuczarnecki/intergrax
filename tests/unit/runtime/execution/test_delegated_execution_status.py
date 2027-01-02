@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P2.1-S2C2 — delegated provider status read model and durable lookup."""
+"""P2.1-S2C2 - delegated provider status read model and durable lookup."""
 
 from __future__ import annotations
 

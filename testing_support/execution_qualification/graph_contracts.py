@@ -35,7 +35,7 @@ class QualificationExecutionPlanError(QualificationGraphError):
 
 @dataclass(frozen=True, slots=True)
 class QualificationGateDefinition:
-    """Aggregate or static gate — no pytest/subprocess configuration."""
+    """Aggregate or static gate - no pytest/subprocess configuration."""
 
     gate_id: str
     requires: tuple[str, ...]

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-2 — Tool domain realization handoff and availability projection."""
+"""UCA-2 - Tool domain realization handoff and availability projection."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-6C-R5 helpers — production-shaped catalog tool invocation composition."""
+"""UCA-6C-R5 helpers - production-shaped catalog tool invocation composition."""
 
 from __future__ import annotations
 

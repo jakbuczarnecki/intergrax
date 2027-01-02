@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""AW-7B integration — canonical UCA acquisition vs CodeCraft runtime lifecycle."""
+"""AW-7B integration - canonical UCA acquisition vs CodeCraft runtime lifecycle."""
 
 from __future__ import annotations
 
@@ -313,7 +313,7 @@ def _craft_context(
 
 
 def _legacy_runtime_codecraft_decision() -> WorkerCapabilityAcquisitionDecision:
-    """Runtime-only legacy AW-7B execution binding — not canonical generic acquisition."""
+    """Runtime-only legacy AW-7B execution binding - not canonical generic acquisition."""
     need = _acquisition_request(_recovery_decision()).need
     selected = WorkerCapabilityCandidate(
         candidate_id="CODECRAFT_EPHEMERAL:ephemeral:codecraft",

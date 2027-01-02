@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-FINAL-3 scenario runner — invokes existing public services only.
+"""MP-FINAL-3 scenario runner - invokes existing public services only.
 
 Owner annotations (domain → contract):
   Principal/Membership/Authority → Collaborative Work → collaborative_work
@@ -196,7 +196,7 @@ def compose_context_view_for_principal(
 
 def run_capability_wide_happy_path(host: MpFinal3Host) -> CapabilityWideScenarioResult:
     """Authorized principal walks Principal→…→Activity through public services."""
-    # Phase B — WorkItem (Collaborative Work)
+    # Phase B - WorkItem (Collaborative Work)
     work_item = host.work_service.create_work_item(
         CreateWorkItemRequest(
             tenant_id=TENANT_A,
@@ -208,7 +208,7 @@ def run_capability_wide_happy_path(host: MpFinal3Host) -> CapabilityWideScenario
         ),
     )
 
-    # Phase C — Assignment (Collaborative Work)
+    # Phase C - Assignment (Collaborative Work)
     assignment = host.work_service.create_assignment(
         CreateAssignmentRequest(
             tenant_id=TENANT_A,
@@ -222,7 +222,7 @@ def run_capability_wide_happy_path(host: MpFinal3Host) -> CapabilityWideScenario
         ),
     )
 
-    # Phase D — WorkArtifact + version (Collaborative Work; content via ArtifactContentRef)
+    # Phase D - WorkArtifact + version (Collaborative Work; content via ArtifactContentRef)
     published = host.artifact_service.create_artifact(
         CreateWorkArtifactRequest(
             tenant_id=TENANT_A,
@@ -255,7 +255,7 @@ def run_capability_wide_happy_path(host: MpFinal3Host) -> CapabilityWideScenario
         ),
     )
 
-    # Phase E — Decision binding (Multiplayer binding; DecisionProposalRef from Decision/Governance)
+    # Phase E - Decision binding (Multiplayer binding; DecisionProposalRef from Decision/Governance)
     decision_proposal = _decision_proposal()
     binding = host.decision_binding_service.create_binding(
         CreateCollaborativeDecisionBindingRequest(
@@ -269,7 +269,7 @@ def run_capability_wide_happy_path(host: MpFinal3Host) -> CapabilityWideScenario
         ),
     )
 
-    # Phase F — ContextView (eligibility/projection; CW refs only — no Memory/RAG ownership)
+    # Phase F - ContextView (eligibility/projection; CW refs only - no Memory/RAG ownership)
     outcome, context_view = compose_context_view_for_principal(
         host,
         tenant_id=TENANT_A,
@@ -280,7 +280,7 @@ def run_capability_wide_happy_path(host: MpFinal3Host) -> CapabilityWideScenario
     assert outcome is ContextViewPolicyOutcome.ALLOW
     assert context_view is not None
 
-    # Phase G — Collaborative Activity (authorized read path)
+    # Phase G - Collaborative Activity (authorized read path)
     page = read_authorized_activity_page(host)
     return CapabilityWideScenarioResult(
         work_item=work_item,

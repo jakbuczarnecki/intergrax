@@ -1,7 +1,7 @@
 # © Artur Czarnecki. All rights reserved.
 
 """
-ACP-PROD-1 acceptance — typed ACP checkpoint resume (agent_os suite).
+ACP-PROD-1 acceptance - typed ACP checkpoint resume (agent_os suite).
 
 Exercises crash-after-one-step + resume on PlanExecute harness probe (mock LLM).
 """

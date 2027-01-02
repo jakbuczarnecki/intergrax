@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Payment recovery strategy plugin — SPI, business actions, and orchestration integration."""
+"""Payment recovery strategy plugin - SPI, business actions, and orchestration integration."""
 
 from __future__ import annotations
 

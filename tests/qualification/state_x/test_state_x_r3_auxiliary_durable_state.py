@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""STATE-X-R3 — auxiliary durable state (R3-R1 budget CAS · R3-R2 idempotency/compensation)."""
+"""STATE-X-R3 - auxiliary durable state (R3-R1 budget CAS · R3-R2 idempotency/compensation)."""
 
 from __future__ import annotations
 
@@ -517,7 +517,7 @@ def test_r3_r1_q08_initial_create_race_one_winner() -> None:
                 attempt_id=attempt_id,
             )
             ledgers.append(ledger)
-        except Exception as exc:  # noqa: BLE001 — qualification race capture
+        except Exception as exc:  # noqa: BLE001 - qualification race capture
             errors.append(exc)
 
     threads = [threading.Thread(target=_creator) for _ in range(2)]

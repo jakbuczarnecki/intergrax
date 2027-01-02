@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Normative RPL-H evidence classification — independent of agent counter greenwashing."""
+"""Normative RPL-H evidence classification - independent of agent counter greenwashing."""
 
 from __future__ import annotations
 
@@ -60,7 +60,7 @@ def _classify(concern_id: str) -> NormativeRplRow:
             verified_status=RplVerifiedStatus.DEMONSTRATED,
             positive_test=node,
             negative_test=node,
-            defect="Legacy EBH-5 behavioral — maintain mutation gates",
+            defect="Legacy EBH-5 behavioral \u2014 maintain mutation gates",
             task_id="EBH7-W2-RPL-LEGACY",
             acceptance="Distinct negative + RPL-F where applicable",
         )
@@ -73,7 +73,7 @@ def _classify(concern_id: str) -> NormativeRplRow:
             verified_status=RplVerifiedStatus.INTERNAL_RATIFIED,
             positive_test=pos,
             negative_test=neg,
-            defect="EBH-7 INTERNAL ratified @ operator ADR — extensibility not claimed",
+            defect="EBH-7 INTERNAL ratified @ operator ADR \u2014 extensibility not claimed",
             task_id="EBH7-TERMINAL-INTERNAL",
             acceptance="ADR + tier ownership gate; no alternate backend",
         )
@@ -86,7 +86,7 @@ def _classify(concern_id: str) -> NormativeRplRow:
             verified_status=RplVerifiedStatus.FIXED_SUBSTRATE_RATIFIED,
             positive_test=pos,
             negative_test=neg,
-            defect="EBH-7 FIXED substrate ratified @ OD-RPL-G2 — not vendor-equivalent",
+            defect="EBH-7 FIXED substrate ratified @ OD-RPL-G2 \u2014 not vendor-equivalent",
             task_id="EBH7-TERMINAL-FIXED",
             acceptance="Fixed substrate decision record + fail-closed contract gate",
         )
@@ -114,7 +114,7 @@ def _classify(concern_id: str) -> NormativeRplRow:
             verified_status=RplVerifiedStatus.DEMONSTRATED,
             positive_test=factory_rpl_positive_node(concern_id),
             negative_test=factory_rpl_negative_node(concern_id),
-            defect="EBH-7 one-pass factory RPL — distinct pos/neg @ sanctioned contracts",
+            defect="EBH-7 one-pass factory RPL \u2014 distinct pos/neg @ sanctioned contracts",
             task_id="EBH7-ONE-PASS-FACTORY",
             acceptance="Adapter/registry/env/distributed/tool behavioral equivalence",
         )
@@ -146,7 +146,7 @@ def _classify(concern_id: str) -> NormativeRplRow:
             verified_status=RplVerifiedStatus.FACTORY_ONLY,
             positive_test=node,
             negative_test=node,
-            defect="Factory reachability — no distinct alternate backend proof"
+            defect="Factory reachability \u2014 no distinct alternate backend proof"
             if same_node
             else "Behavioral node without normative alternate",
             task_id="EBH7-W2-RPL-FACT",
@@ -217,6 +217,6 @@ def assert_ebh7_rpl_h_normative_evidence_integrity() -> None:
 
 
 def assert_ebh7_rpl_h_normative_for_b6_readiness() -> None:
-    """B6 readiness — final RPL-H semantic disposition QUALIFIED or authorized scope residual only."""
+    """B6 readiness - final RPL-H semantic disposition QUALIFIED or authorized scope residual only."""
     open_rows = normative_rpl_b6_open_concern_ids()
     assert open_rows == (), f"RPL B6 blockers (semantic not QUALIFIED): {open_rows[:12]}... ({len(open_rows)})"

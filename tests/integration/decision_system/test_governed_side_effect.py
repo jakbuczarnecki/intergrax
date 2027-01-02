@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DS-E2E-05 — governed ALLOW/DENY side effect."""
+"""DS-E2E-05 - governed ALLOW/DENY side effect."""
 
 from __future__ import annotations
 

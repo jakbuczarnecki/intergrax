@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""OBS-BUS-3 emission coverage gate — key catalog events have production emitters."""
+"""OBS-BUS-3 emission coverage gate - key catalog events have production emitters."""
 
 from __future__ import annotations
 

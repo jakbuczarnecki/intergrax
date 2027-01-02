@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""APP-EVOL-3 — capability alias intake middleware and lifecycle persist."""
+"""APP-EVOL-3 - capability alias intake middleware and lifecycle persist."""
 
 from __future__ import annotations
 

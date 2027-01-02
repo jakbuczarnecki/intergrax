@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""RunTraceStore contract — canonical observability trace backends."""
+"""RunTraceStore contract - canonical observability trace backends."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""AW-4B — goal evaluation architecture gate tests."""
+"""AW-4B - goal evaluation architecture gate tests."""
 
 from __future__ import annotations
 

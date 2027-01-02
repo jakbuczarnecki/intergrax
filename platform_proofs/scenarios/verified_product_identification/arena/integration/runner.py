@@ -1234,7 +1234,7 @@ def run_embedding_arena(
             execution_budget.screening_evidence_label
             or "MICRO-ARENA SCREENING EVIDENCE"
         )
-        warnings.append(f"{label} — not a final production quality verdict")
+        warnings.append(f"{label} \u2014 not a final production quality verdict")
         if execution_budget.include_full_build_estimate:
             warnings.append(
                 "Full-build estimates are ROUGH SCREENING PROJECTION only; "
@@ -1242,7 +1242,7 @@ def run_embedding_arena(
             )
         else:
             warnings.append(
-                "Relative throughput on nano sample only — NOT FOR SCALING DECISION"
+                "Relative throughput on nano sample only \u2014 NOT FOR SCALING DECISION"
             )
         if execution_budget.max_total_wall_time_seconds is not None:
             warnings.append(
@@ -1544,7 +1544,7 @@ def run_embedding_arena(
             if execution_budget.suppress_keep_baseline_decision
             else "larger controlled qualification required before promotion"
         )
-        rationale = f"{prefix} — {rationale}; {suffix}"
+        rationale = f"{prefix} \u2014 {rationale}; {suffix}"
     if execution_budget.screening_mode and not execution_budget.include_full_build_estimate:
         evidence_classification = ArenaEvidenceClassification.NANO_ARENA_SCREENING
     elif execution_budget.screening_mode:

@@ -177,7 +177,7 @@ class SequenceTrackingProvisioner:
 
 @dataclass
 class MinimalHashProvisioner:
-    """Second independent implementation — proves replaceability without shared base class."""
+    """Second independent implementation - proves replaceability without shared base class."""
 
     label: str
 

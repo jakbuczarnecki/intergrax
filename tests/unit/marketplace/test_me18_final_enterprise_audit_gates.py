@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ME-18 — final enterprise audit architecture and contract gates."""
+"""ME-18 - final enterprise audit architecture and contract gates."""
 
 from __future__ import annotations
 

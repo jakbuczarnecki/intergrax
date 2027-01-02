@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DIAG-FOUNDATION-2 — auditability health projection and observability integration."""
+"""DIAG-FOUNDATION-2 - auditability health projection and observability integration."""
 
 from __future__ import annotations
 

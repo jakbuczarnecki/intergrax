@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""APP-CON-DX.1 — application creation guide."""
+"""APP-CON-DX.1 - application creation guide."""
 
 from __future__ import annotations
 

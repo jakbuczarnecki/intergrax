@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DIAG-FOUNDATION-5 — destructive proof that central diagnostics cannot be removed silently."""
+"""DIAG-FOUNDATION-5 - destructive proof that central diagnostics cannot be removed silently."""
 
 from __future__ import annotations
 

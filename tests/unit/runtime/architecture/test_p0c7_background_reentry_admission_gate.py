@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P0C-7 — production workers must use canonical re-entry admission."""
+"""P0C-7 - production workers must use canonical re-entry admission."""
 
 from __future__ import annotations
 

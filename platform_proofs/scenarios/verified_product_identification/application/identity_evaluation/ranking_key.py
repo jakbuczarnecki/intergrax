@@ -1,4 +1,4 @@
-"""Lexicographic ranking key derivation — no weighted sum."""
+"""Lexicographic ranking key derivation - no weighted sum."""
 
 from __future__ import annotations
 
@@ -44,7 +44,7 @@ def compare_ranking_keys(
     left: IdentityHypothesisRankingKey,
     right: IdentityHypothesisRankingKey,
 ) -> int:
-    """Deterministic ranking comparison — negative if ``left`` ranks higher."""
+    """Deterministic ranking comparison - negative if ``left`` ranks higher."""
 
     if left.has_internal_blocking_contradiction != right.has_internal_blocking_contradiction:
         return 1 if left.has_internal_blocking_contradiction else -1

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Typed incident investigation scope — application-owned admissibility boundary."""
+"""Typed incident investigation scope - application-owned admissibility boundary."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""U3 — agent runtime governance grant materialization (declarative, no agent ctor)."""
+"""U3 - agent runtime governance grant materialization (declarative, no agent ctor)."""
 
 from __future__ import annotations
 

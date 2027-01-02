@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-6C-R6-R5.6-H1-R1 architecture gates — verified/consumption coupling."""
+"""UCA-6C-R6-R5.6-H1-R1 architecture gates - verified/consumption coupling."""
 
 from __future__ import annotations
 

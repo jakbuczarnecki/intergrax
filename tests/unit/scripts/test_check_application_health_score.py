@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""APP-OPS-3 — health score CI script."""
+"""APP-OPS-3 - health score CI script."""
 
 from __future__ import annotations
 

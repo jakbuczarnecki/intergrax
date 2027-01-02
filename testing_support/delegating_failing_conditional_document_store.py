@@ -32,7 +32,7 @@ class DelegatingFailingConditionalDocumentStore:
     Wraps a contract-compliant in-memory store with an explicit write-failure mode.
 
     Read paths always delegate. ``FAIL_WRITES`` fails ``put_if_absent`` and
-    ``replace_if_match`` deterministically — no vendor coupling, no side semantics.
+    ``replace_if_match`` deterministically - no vendor coupling, no side semantics.
     """
 
     def __init__(self, delegate: InMemoryDocumentStore | None = None) -> None:

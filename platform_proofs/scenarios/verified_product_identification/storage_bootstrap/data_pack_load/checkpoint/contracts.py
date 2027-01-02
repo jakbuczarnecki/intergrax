@@ -17,7 +17,7 @@ VPI_STORAGE_BOOTSTRAP_ORDERING_POLICY = "global_row_index_asc_v1"
 
 @dataclass(frozen=True, slots=True)
 class BootstrapRunIdentity:
-    """Content-bound bootstrap run identity — location alone is insufficient."""
+    """Content-bound bootstrap run identity - location alone is insufficient."""
 
     data_pack_content_identity: str
     data_pack_version: str

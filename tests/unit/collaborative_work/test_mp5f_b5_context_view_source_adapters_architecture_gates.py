@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-5F-B5 — architecture gates for ContextView source adapters."""
+"""MP-5F-B5 - architecture gates for ContextView source adapters."""
 
 from __future__ import annotations
 

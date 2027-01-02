@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-6C-R6-R5.7-R2 — final sequential authority closure (stale safety + terminal backend)."""
+"""UCA-6C-R6-R5.7-R2 - final sequential authority closure (stale safety + terminal backend)."""
 
 from __future__ import annotations
 

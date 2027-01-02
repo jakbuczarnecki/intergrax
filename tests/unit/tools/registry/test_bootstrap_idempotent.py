@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""CVL-LC-3 — register_default_tools idempotency when catalog is pre-populated."""
+"""CVL-LC-3 - register_default_tools idempotency when catalog is pre-populated."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PBA-FIX-C — guardrail provider configuration ownership."""
+"""PBA-FIX-C - guardrail provider configuration ownership."""
 
 from __future__ import annotations
 

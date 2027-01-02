@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PROD-Q-R1-R7-Q — fail-closed gates for revision-bound external-contractor roster."""
+"""PROD-Q-R1-R7-Q - fail-closed gates for revision-bound external-contractor roster."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""W4-A — cancellation lifecycle qualification matrix."""
+"""W4-A - cancellation lifecycle qualification matrix."""
 
 from __future__ import annotations
 

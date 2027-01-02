@@ -1,4 +1,4 @@
-"""Scenario tool declarations — canonical ToolContract registrations."""
+"""Scenario tool declarations - canonical ToolContract registrations."""
 
 from __future__ import annotations
 

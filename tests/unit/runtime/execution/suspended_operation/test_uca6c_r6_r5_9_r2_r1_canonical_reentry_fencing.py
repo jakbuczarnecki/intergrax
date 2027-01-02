@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-6C-R6-R5.9-R2-R1 — canonical reentry claim/fence authority vs terminal outcome."""
+"""UCA-6C-R6-R5.9-R2-R1 - canonical reentry claim/fence authority vs terminal outcome."""
 
 from __future__ import annotations
 

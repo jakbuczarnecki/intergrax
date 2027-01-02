@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""HARDENING-9 — ``tests/unit`` collection must stay error-free (repository quality gate)."""
+"""HARDENING-9 - ``tests/unit`` collection must stay error-free (repository quality gate)."""
 
 from __future__ import annotations
 

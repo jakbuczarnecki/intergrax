@@ -91,7 +91,7 @@ class QualityReasoningProvider:
                 reasoning_provider_id=self.provider_id,
                 reasoning_provider_version=self.provider_version,
                 reasoning_summary=(
-                    "Capability profiles are available — compare model quality "
+                    "Capability profiles are available \u2014 compare model quality "
                     "signals before committing to the same model choice."
                 ),
                 source_evidence_ids=tuple(item.evidence_id for item in capability_hits),
@@ -124,7 +124,7 @@ class PerformanceReasoningProvider:
                 reasoning_provider_id=self.provider_id,
                 reasoning_provider_version=self.provider_version,
                 reasoning_summary=(
-                    "Prior analytics cover related decisions — review throughput "
+                    "Prior analytics cover related decisions \u2014 review throughput "
                     "and outcome patterns when selecting execution paths."
                 ),
                 source_evidence_ids=tuple(item.evidence_id for item in analytics_hits),

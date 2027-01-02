@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PLATFORM-5B — application-owned tool declaration conformance."""
+"""PLATFORM-5B - application-owned tool declaration conformance."""
 
 from __future__ import annotations
 

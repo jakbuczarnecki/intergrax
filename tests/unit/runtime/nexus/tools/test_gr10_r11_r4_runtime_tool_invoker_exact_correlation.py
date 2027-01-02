@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-10-R11-R4 — RuntimeToolInvoker exact vs incomplete proposal correlation."""
+"""GR-10-R11-R4 - RuntimeToolInvoker exact vs incomplete proposal correlation."""
 
 from __future__ import annotations
 

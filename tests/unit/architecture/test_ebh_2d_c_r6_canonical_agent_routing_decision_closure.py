@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-2D-C-R6 — canonical agent routing decision closure."""
+"""EBH-2D-C-R6 - canonical agent routing decision closure."""
 
 from __future__ import annotations
 

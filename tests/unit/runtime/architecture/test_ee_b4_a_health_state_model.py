@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B4-A — health classification model."""
+"""EE-B4-A - health classification model."""
 
 from __future__ import annotations
 

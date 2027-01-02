@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""AF-E (T-IGX-076-A) — MCP server builders take the wiring posture from the host, never a default."""
+"""AF-E (T-IGX-076-A) - MCP server builders take the wiring posture from the host, never a default."""
 
 from __future__ import annotations
 

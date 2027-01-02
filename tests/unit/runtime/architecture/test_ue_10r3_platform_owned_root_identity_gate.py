@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UE-10R3 — platform-owned root identity public facade gate."""
+"""UE-10R3 - platform-owned root identity public facade gate."""
 
 from __future__ import annotations
 

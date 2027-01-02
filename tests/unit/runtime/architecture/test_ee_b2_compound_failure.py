@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B2 — compound fault scenarios (primary vs secondary authority)."""
+"""EE-B2 - compound fault scenarios (primary vs secondary authority)."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-6C-R6-R5.5-H2-R1 — typed suspended store concurrency conflict."""
+"""UCA-6C-R6-R5.5-H2-R1 - typed suspended store concurrency conflict."""
 
 from __future__ import annotations
 

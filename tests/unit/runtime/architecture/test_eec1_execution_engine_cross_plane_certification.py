@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EEC-1 — Execution Engine cross-plane certification architecture gates."""
+"""EEC-1 - Execution Engine cross-plane certification architecture gates."""
 
 from __future__ import annotations
 

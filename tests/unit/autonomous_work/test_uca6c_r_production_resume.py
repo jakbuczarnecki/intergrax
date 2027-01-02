@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-6C-R — production binding, Execution Engine adapter, resume idempotency."""
+"""UCA-6C-R - production binding, Execution Engine adapter, resume idempotency."""
 
 from __future__ import annotations
 

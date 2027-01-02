@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-5-R3 — Task / HumanPauseCoordinator canonical continuation projection."""
+"""GR-5-R3 - Task / HumanPauseCoordinator canonical continuation projection."""
 
 from __future__ import annotations
 
@@ -413,7 +413,7 @@ def test_resolve_human_response_and_apply_canonical_path() -> None:
 
 
 def test_falsey_custom_sink_preserved() -> None:
-    """Explicit ``is not None`` wiring — falsy sink objects are not replaced."""
+    """Explicit ``is not None`` wiring - falsy sink objects are not replaced."""
 
     class _ZeroSink:
         def project(

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PLUG-02 — integration entry-point admission report and isolation."""
+"""PLUG-02 - integration entry-point admission report and isolation."""
 
 from __future__ import annotations
 

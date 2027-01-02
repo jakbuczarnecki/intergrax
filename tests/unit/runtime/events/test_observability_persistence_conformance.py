@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""OBS-BUS-5 persistence conformance — shared contract across backends."""
+"""OBS-BUS-5 persistence conformance - shared contract across backends."""
 
 from __future__ import annotations
 

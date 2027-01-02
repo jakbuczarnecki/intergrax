@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UE-11C — budget vs active execution identity mismatch fail-closed proof."""
+"""UE-11C - budget vs active execution identity mismatch fail-closed proof."""
 
 from __future__ import annotations
 

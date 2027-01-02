@@ -1,4 +1,4 @@
-"""Test doubles implementing application ports — not part of the production composition path."""
+"""Test doubles implementing application ports - not part of the production composition path."""
 
 from __future__ import annotations
 

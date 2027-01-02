@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""HARDEN-3C — exporter failure, latency, recovery, and bus integration semantics."""
+"""HARDEN-3C - exporter failure, latency, recovery, and bus integration semantics."""
 
 from __future__ import annotations
 

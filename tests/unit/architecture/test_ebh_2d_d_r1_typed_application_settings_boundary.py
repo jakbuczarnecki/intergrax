@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-2D-D-R1 — typed ApplicationBuildContext.settings boundary proofs."""
+"""EBH-2D-D-R1 - typed ApplicationBuildContext.settings boundary proofs."""
 
 from __future__ import annotations
 

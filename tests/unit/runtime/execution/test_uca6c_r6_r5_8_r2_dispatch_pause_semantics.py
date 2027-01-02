@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-6C-R6-R5.8-R2 — dispatch maps governed pause to DISPATCHED correlation."""
+"""UCA-6C-R6-R5.8-R2 - dispatch maps governed pause to DISPATCHED correlation."""
 
 from __future__ import annotations
 

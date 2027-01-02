@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DS-E2E-11 — OTLP reconstruction for Decision lifecycle."""
+"""DS-E2E-11 - OTLP reconstruction for Decision lifecycle."""
 
 from __future__ import annotations
 

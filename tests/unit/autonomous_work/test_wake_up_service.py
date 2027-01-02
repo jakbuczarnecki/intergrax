@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""AW-4A — Worker wake-up admission service tests."""
+"""AW-4A - Worker wake-up admission service tests."""
 
 from __future__ import annotations
 

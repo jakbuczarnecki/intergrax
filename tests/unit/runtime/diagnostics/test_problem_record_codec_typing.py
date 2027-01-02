@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""OBS-DIAG-EC1-R10 — strong typing closure for problem persistence codec."""
+"""OBS-DIAG-EC1-R10 - strong typing closure for problem persistence codec."""
 
 from __future__ import annotations
 

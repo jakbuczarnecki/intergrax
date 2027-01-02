@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-5C/R2 — Decision coordination projection adapter tests."""
+"""NPSC-5C/R2 - Decision coordination projection adapter tests."""
 
 from __future__ import annotations
 

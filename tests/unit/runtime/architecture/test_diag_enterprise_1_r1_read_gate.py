@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Architecture gate — DiagnosticReadService must not use full-tenant Problem materialization."""
+"""Architecture gate - DiagnosticReadService must not use full-tenant Problem materialization."""
 
 from __future__ import annotations
 

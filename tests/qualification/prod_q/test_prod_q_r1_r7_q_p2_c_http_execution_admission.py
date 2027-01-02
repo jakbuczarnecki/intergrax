@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PROD-Q-R1-R7-Q-P2-C — strict HTTP → colocated execution admission continuity."""
+"""PROD-Q-R1-R7-Q-P2-C - strict HTTP → colocated execution admission continuity."""
 
 from __future__ import annotations
 

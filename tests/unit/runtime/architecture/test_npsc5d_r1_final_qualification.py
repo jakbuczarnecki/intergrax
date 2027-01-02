@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-5D/R1 Final — cross-layer governance admission qualification."""
+"""NPSC-5D/R1 Final - cross-layer governance admission qualification."""
 
 from __future__ import annotations
 

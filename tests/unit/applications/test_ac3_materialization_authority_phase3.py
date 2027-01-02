@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ADR-AGENT-006 Phase 3 — canonical production registry projection authority."""
+"""ADR-AGENT-006 Phase 3 - canonical production registry projection authority."""
 
 from __future__ import annotations
 

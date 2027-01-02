@@ -41,7 +41,7 @@ class IdentityVerificationPolicy(Protocol):
 
 
 class DeterministicIdentityVerificationPolicy:
-    """Rule-based per-hypothesis verification — no models or scores."""
+    """Rule-based per-hypothesis verification - no models or scores."""
 
     def verify_hypothesis(
         self,

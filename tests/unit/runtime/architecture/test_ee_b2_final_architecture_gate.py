@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B2-FINAL — closure architecture gates (docs, modules, chaos SSOT)."""
+"""EE-B2-FINAL - closure architecture gates (docs, modules, chaos SSOT)."""
 
 from __future__ import annotations
 

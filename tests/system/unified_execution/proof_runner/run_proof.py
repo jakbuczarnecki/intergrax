@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UE-11G-C1 — real agentic production E2E certification orchestrator."""
+"""UE-11G-C1 - real agentic production E2E certification orchestrator."""
 
 from __future__ import annotations
 
@@ -365,7 +365,7 @@ def main() -> int:
 
 
 def test_ue_11g_c1_real_agentic_production_e2e() -> None:
-    """Matrix anchor — executed by Docker proof-runner, not host pytest."""
+    """Matrix anchor - executed by Docker proof-runner, not host pytest."""
     raise RuntimeError(
         "Run UE-11G-C1 via: docker compose -f tests/system/unified_execution/docker-compose.yml "
         "up --build --exit-code-from proof-runner"

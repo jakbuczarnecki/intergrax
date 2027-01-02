@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Architecture gate — direct OpenTelemetry SDK imports are allowlisted (HARDEN-3E)."""
+"""Architecture gate - direct OpenTelemetry SDK imports are allowlisted (HARDEN-3E)."""
 
 from __future__ import annotations
 

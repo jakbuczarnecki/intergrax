@@ -9,7 +9,7 @@ from enum import StrEnum
 
 
 class ObsDiagProviderSupportStatus(StrEnum):
-    """Explicit X5 taxonomy — adapter existence ≠ qualification."""
+    """Explicit X5 taxonomy - adapter existence ≠ qualification."""
 
     SUPPORTED_QUALIFIED = "SUPPORTED + QUALIFIED"
     SUPPORTED_NOT_QUALIFIED = "SUPPORTED + NOT QUALIFIED"

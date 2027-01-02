@@ -67,13 +67,13 @@ CHECKPOINT_LOAD_MATRIX: Final[tuple[R3MatrixRow, ...]] = (
         verdict=R3RecoveryPathClass.CALLER_TENANT_VALIDATED_AGAINST_DURABLE,
         evidence=("checkpoint.tenant_id != target_tenant_id → REJECT_TENANT",),
         tenant_expression="target_tenant_id vs checkpoint.tenant_id",
-        durable_key_scope="n/a — logical binding",
+        durable_key_scope="n/a \u2014 logical binding",
     ),
     R3MatrixRow(
         row_id="task_store.get_by_token",
         surface_hint="SQLiteTaskCheckpointStore.get_by_token",
         verdict=R3RecoveryPathClass.DURABLE_TENANT_AUTHORITATIVE,
-        evidence=("SQL filters tenant_id — wrong tenant yields None",),
+        evidence=("SQL filters tenant_id \u2014 wrong tenant yields None",),
         tenant_expression="tenant_id query parameter",
         durable_key_scope="(tenant_id, task_id, resume_token)",
     ),
@@ -229,7 +229,7 @@ MISSING_DEFAULT_GLOBAL_MATRIX: Final[tuple[R3MatrixRow, ...]] = (
         row_id="checkpoint_revision_schema",
         surface_hint="decision_checkpoint lifecycle",
         verdict=R3SubstitutionClass.LEGAL_NON_TENANT,
-        evidence=("non-tenant schema versioning — no default tenant substitution",),
+        evidence=("non-tenant schema versioning \u2014 no default tenant substitution",),
     ),
 )
 

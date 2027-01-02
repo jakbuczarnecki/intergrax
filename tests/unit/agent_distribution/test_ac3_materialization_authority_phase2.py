@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ADR-AGENT-006 Phase 2 — canonical runtime materialization authority in build flow."""
+"""ADR-AGENT-006 Phase 2 - canonical runtime materialization authority in build flow."""
 
 from __future__ import annotations
 

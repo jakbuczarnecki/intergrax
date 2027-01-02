@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-10-R15 — ORCHESTRATION GEP SSOT reconciliation and strategy closure gates."""
+"""GR-10-R15 - ORCHESTRATION GEP SSOT reconciliation and strategy closure gates."""
 
 from __future__ import annotations
 
@@ -72,7 +72,7 @@ def test_gr10_r15_orchestration_capability_matrix_all_qualified() -> None:
 
 
 def test_gr10_r15_orchestration_gep_evidence_inventory_no_conflict() -> None:
-    """Deferred GEP rows use DEFERRED_TO_GR13 in inventory — not NOT_APPLICABLE (GR-10-R15-R1)."""
+    """Deferred GEP rows use DEFERRED_TO_GR13 in inventory - not NOT_APPLICABLE (GR-10-R15-R1)."""
     evidence_by_path = {row.path: row for row in GR10_ORCHESTRATION_GOVERNANCE_EVIDENCE_INVENTORY}
     deferred_gep_to_path = {
         "PRE_OUTPUT": "PRE_OUTPUT evaluation point",

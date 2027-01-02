@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B1.3 — child / fan-out failure containment compatibility gates."""
+"""EE-B1.3 - child / fan-out failure containment compatibility gates."""
 
 from __future__ import annotations
 

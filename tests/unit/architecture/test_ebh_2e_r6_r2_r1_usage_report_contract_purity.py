@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-2E-R6-R2-R1 — usage aggregation contract purity & report DTO ownership gates."""
+"""EBH-2E-R6-R2-R1 - usage aggregation contract purity & report DTO ownership gates."""
 
 from __future__ import annotations
 

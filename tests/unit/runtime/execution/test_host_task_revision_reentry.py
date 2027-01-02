@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P1.2B — fail-closed re-entry when revision binding is missing."""
+"""P1.2B - fail-closed re-entry when revision binding is missing."""
 
 from __future__ import annotations
 

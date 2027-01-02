@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ERL Phase 1 — UNKNOWN lifecycle runtime tests."""
+"""ERL Phase 1 - UNKNOWN lifecycle runtime tests."""
 
 from __future__ import annotations
 

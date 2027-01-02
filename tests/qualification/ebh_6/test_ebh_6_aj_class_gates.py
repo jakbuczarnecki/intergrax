@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""T-CLS-A..J parametrized class gates — one pytest node per applicable layer×class."""
+"""T-CLS-A..J parametrized class gates - one pytest node per applicable layer×class."""
 
 from __future__ import annotations
 

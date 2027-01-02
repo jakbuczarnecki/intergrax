@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""OBS-DIAG-X5 / X5A — sqlite-file durable persistence restart + tenant isolation."""
+"""OBS-DIAG-X5 / X5A - sqlite-file durable persistence restart + tenant isolation."""
 
 from __future__ import annotations
 

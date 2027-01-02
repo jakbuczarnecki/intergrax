@@ -33,7 +33,7 @@ _MEMORY_TYPE_PATTERN = re.compile(r"\b(DDR[345])\b", re.IGNORECASE)
 
 
 def normalize_search_text(raw_text: str) -> str:
-    """Trim and collapse internal whitespace only — no semantic rewriting."""
+    """Trim and collapse internal whitespace only - no semantic rewriting."""
     collapsed = _WHITESPACE_RUN.sub(" ", raw_text.strip())
     return collapsed
 

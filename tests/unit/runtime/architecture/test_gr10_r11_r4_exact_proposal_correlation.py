@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-10-R11-R4 — exact proposal correlation completeness & fail-closed matching."""
+"""GR-10-R11-R4 - exact proposal correlation completeness & fail-closed matching."""
 
 from __future__ import annotations
 

@@ -174,7 +174,7 @@ def write_semantic_replay_artifacts(
     md_lines = [
         "# DS-E2E-15B.1 semantic replay",
         "",
-        "Semantic reinterpretation of DS-E2E-15A.1 dataset — not a new live reliability baseline.",
+        "Semantic reinterpretation of DS-E2E-15A.1 dataset \u2014 not a new live reliability baseline.",
         "",
         f"- source dataset: `{report['source_dataset_path']}`",
         f"- source dataset SHA256: `{report['source_dataset_sha256']}`",

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-6A — architecture gates for Collaborative Activity contract boundary."""
+"""MP-6A - architecture gates for Collaborative Activity contract boundary."""
 
 from __future__ import annotations
 

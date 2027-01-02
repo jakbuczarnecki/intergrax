@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-2E-R6-R2-R2 — canonical usage stats & usage-source contract ownership gates."""
+"""EBH-2E-R6-R2-R2 - canonical usage stats & usage-source contract ownership gates."""
 
 from __future__ import annotations
 

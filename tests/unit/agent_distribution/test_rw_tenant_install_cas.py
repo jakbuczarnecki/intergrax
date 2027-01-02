@@ -1,5 +1,5 @@
 # © Artur Czarnecki. All rights reserved.
-"""T-IGX-051-A Part E: install CAS — occupied slot refusal and per-slot locking."""
+"""T-IGX-051-A Part E: install CAS - occupied slot refusal and per-slot locking."""
 
 from __future__ import annotations
 

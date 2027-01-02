@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NT-RW-DEP-01 — every core requirement has a declared owner in the DEP-4 allowlist.
+"""NT-RW-DEP-01 - every core requirement has a declared owner in the DEP-4 allowlist.
 
 RW-PLAN rows NT-ROW-003 (EQOA-A4-005), NT-ROW-059 (FRZ-DEBT-02) and NT-ROW-060
 (FRZ-DEBT-03); ticket T-IGX-051-H. The checks run in process against the

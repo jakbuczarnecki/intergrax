@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""T-IGX-043-D (PT-FC4) — Sqlite reference KV declares durability (PT-1)."""
+"""T-IGX-043-D (PT-FC4) - Sqlite reference KV declares durability (PT-1)."""
 
 from __future__ import annotations
 

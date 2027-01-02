@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Independent audit corrective findings — false PASS gates (corrected)."""
+"""Independent audit corrective findings - false PASS gates (corrected)."""
 
 from __future__ import annotations
 
@@ -129,7 +129,7 @@ EBH7_CORRECTIVE_GATE_FINDINGS: Final[tuple[GateFinding, ...]] = (
         required_strength=GateStrength.INTEGRITY,
         correction=(
             "TEST_EXECUTION_SHA = EBH7_B6_CORRECTIVE_IMPLEMENTATION_SHA; "
-            "closure SHA is ancestor only — _ebh7_p03_evidence_integrity.py"
+            "closure SHA is ancestor only \u2014 _ebh7_p03_evidence_integrity.py"
         ),
     ),
     GateFinding(
@@ -139,7 +139,7 @@ EBH7_CORRECTIVE_GATE_FINDINGS: Final[tuple[GateFinding, ...]] = (
         required_strength=GateStrength.CONTRACT,
         correction=(
             "Contract-class typing, profile/provider identity, wrong-slug fail-closed, "
-            "relational execute(SELECT 1); per-category RPL-F N/A — _dual_slug_rpl_ef_contract_evidence.py"
+            "relational execute(SELECT 1); per-category RPL-F N/A \u2014 _dual_slug_rpl_ef_contract_evidence.py"
         ),
     ),
     GateFinding(
@@ -154,7 +154,7 @@ EBH7_CORRECTIVE_GATE_FINDINGS: Final[tuple[GateFinding, ...]] = (
         prior_claim="_RESOLVED_FINDING_IDS allowlist = G09 PASS",
         actual_strength=GateStrength.STRUCTURAL,
         required_strength=GateStrength.ACCEPTANCE,
-        correction="_gate_finding_resolution.py — pytest, assert hook, or documented supersession per finding",
+        correction="_gate_finding_resolution.py \u2014 pytest, assert hook, or documented supersession per finding",
     ),
     GateFinding(
         gate_id="B6-F10-ECAP-NORMATIVE-C1-C5",
@@ -194,7 +194,7 @@ EBH7_CORRECTIVE_GATE_FINDINGS: Final[tuple[GateFinding, ...]] = (
         required_strength=GateStrength.INTEGRITY,
         correction=(
             "685 counted 447 composition paths from the gitignored docker/runtime-context copy; "
-            "wiring discovery excludes it — 238 on a clean checkout"
+            "wiring discovery excludes it \u2014 238 on a clean checkout"
         ),
     ),
     GateFinding(

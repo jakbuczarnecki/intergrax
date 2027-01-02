@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""STATE-X-R4 — TaskCheckpoint restore integrity matrix (R4-Q01..Q40)."""
+"""STATE-X-R4 - TaskCheckpoint restore integrity matrix (R4-Q01..Q40)."""
 
 from __future__ import annotations
 

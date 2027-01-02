@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""CTRL-X proof replay gates — inventory integrity without recursive replay."""
+"""CTRL-X proof replay gates - inventory integrity without recursive replay."""
 
 from __future__ import annotations
 

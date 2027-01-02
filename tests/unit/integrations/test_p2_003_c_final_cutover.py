@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P2-003-C — final explicit integration discovery cutover gates."""
+"""P2-003-C - final explicit integration discovery cutover gates."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-6C-R2 — canonical ExecutionRuntime adoption and zero-bypass gates."""
+"""UCA-6C-R2 - canonical ExecutionRuntime adoption and zero-bypass gates."""
 
 from __future__ import annotations
 

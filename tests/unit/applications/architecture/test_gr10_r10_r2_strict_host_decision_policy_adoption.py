@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-10-R10-R2 — strict production host DecisionRequirementPolicy adoption gates."""
+"""GR-10-R10-R2 - strict production host DecisionRequirementPolicy adoption gates."""
 
 from __future__ import annotations
 

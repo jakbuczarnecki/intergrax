@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""W3-C2 — decision event compare-and-append and snapshot revision CAS."""
+"""W3-C2 - decision event compare-and-append and snapshot revision CAS."""
 
 from __future__ import annotations
 

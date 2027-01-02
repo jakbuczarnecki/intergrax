@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""COMPAT-X inventory SSOT — one record per discovered compatibility surface."""
+"""COMPAT-X inventory SSOT - one record per discovered compatibility surface."""
 
 from __future__ import annotations
 
@@ -262,7 +262,7 @@ def _record_from_surface(surface: DiscoveredCompatSurface) -> CompatSurfaceRecor
         compatibility_policy_owner=_policy_owner(surface),
         migration_owner_path=surface.owner_module_path
         if surface.discovery_kind.startswith("migration")
-        else "UNOWNED — COMPAT-X-R2",
+        else "UNOWNED \u2014 COMPAT-X-R2",
         deprecation_owner_path=(
             "docs/project/capabilities/architecture/COMPAT_X_CONTRACT_SCHEMA_EVOLUTION.md"
         ),

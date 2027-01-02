@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B3-C — AC-03 child authority escalation abuse."""
+"""EE-B3-C - AC-03 child authority escalation abuse."""
 
 from __future__ import annotations
 

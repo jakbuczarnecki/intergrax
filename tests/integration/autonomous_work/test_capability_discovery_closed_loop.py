@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""CAPABILITY-CATALOG-1 Stage 14 — governed autonomous discovery closed-loop proof."""
+"""CAPABILITY-CATALOG-1 Stage 14 - governed autonomous discovery closed-loop proof."""
 
 from __future__ import annotations
 

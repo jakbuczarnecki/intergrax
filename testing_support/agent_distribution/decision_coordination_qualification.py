@@ -78,7 +78,7 @@ from testing_support.agent_distribution.task_scoped_agent_qualification_harness 
 
 
 class FailingTaskCapabilityResolver:
-    """Resolver that fails when invoked — proves pre-resolved decision capabilities."""
+    """Resolver that fails when invoked - proves pre-resolved decision capabilities."""
 
     def __init__(self) -> None:
         self.call_count = 0

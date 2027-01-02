@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-6H — final enterprise certification evidence gates."""
+"""MP-6H - final enterprise certification evidence gates."""
 
 from __future__ import annotations
 
@@ -27,8 +27,8 @@ _STATUS_DOCS = {
 
 _REQUIRED_MARKERS = (
     "MP-6H",
-    "MP-6 — ENTERPRISE CERTIFIED / CLOSED",
-    "MP-6H — CLOSED / CERTIFIED",
+    "MP-6 \u2014 ENTERPRISE CERTIFIED / CLOSED",
+    "MP-6H \u2014 CLOSED / CERTIFIED",
     "audited_sha",
     _AUDITED_SHA,
     "qualification_sha",

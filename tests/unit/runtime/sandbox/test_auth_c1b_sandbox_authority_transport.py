@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""TR-01-RQ-C1B — typed sandbox isolation authority transport."""
+"""TR-01-RQ-C1B - typed sandbox isolation authority transport."""
 
 from __future__ import annotations
 

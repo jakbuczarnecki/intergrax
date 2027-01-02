@@ -133,7 +133,7 @@ def build_r4_families() -> tuple[R4FamilyRow, ...]:
             family_id="F.trace_diagnostics",
             family_label="trace / diagnostics",
             binding=trace_binding,
-            authoritative_tenant_source="observational compare — no tenant mint on attribution path",
+            authoritative_tenant_source="observational compare \u2014 no tenant mint on attribution path",
             evidence=trace_ev,
             notes="ILLEGAL_AUTHORITY count must remain 0",
         ),

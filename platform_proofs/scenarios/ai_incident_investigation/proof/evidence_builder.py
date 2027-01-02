@@ -64,8 +64,8 @@ REPORT_UNRESOLVED_FILENAME = "report-unresolved.html"
 _SCENARIO_METADATA: dict[ScenarioVariant, dict[str, str]] = {
     ScenarioVariant.RESOLVED: {
         "scenario_id": "resolved_full_evidence_world",
-        "scenario_title": "RESOLVED FULL — H1/H2/H3 evidence world",
-        "proof_title": "AI Incident Investigation — RESOLVED evidence path",
+        "scenario_title": "RESOLVED FULL \u2014 H1/H2/H3 evidence world",
+        "proof_title": "AI Incident Investigation \u2014 RESOLVED evidence path",
         "expected_behavior": (
             "Reject H1 overload; resolve H2 staffing conflict; gather comparison and "
             "telemetry; accept bounded H3 diagnosis"
@@ -77,8 +77,8 @@ _SCENARIO_METADATA: dict[ScenarioVariant, dict[str, str]] = {
     },
     ScenarioVariant.UNRESOLVED: {
         "scenario_id": "unresolved_full_evidence_world",
-        "scenario_title": "UNRESOLVED FULL — telemetry unavailable evidence world",
-        "proof_title": "AI Incident Investigation — UNRESOLVED evidence path",
+        "scenario_title": "UNRESOLVED FULL \u2014 telemetry unavailable evidence world",
+        "proof_title": "AI Incident Investigation \u2014 UNRESOLVED evidence path",
         "expected_behavior": (
             "Reject H1 overload; resolve H2 staffing conflict; gather comparison; "
             "accept epistemic UNRESOLVED when telemetry is unavailable for incident window"

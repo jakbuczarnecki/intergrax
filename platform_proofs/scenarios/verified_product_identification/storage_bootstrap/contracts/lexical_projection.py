@@ -1,4 +1,4 @@
-"""Typed lexical index projection contracts — derived retrieval state only."""
+"""Typed lexical index projection contracts - derived retrieval state only."""
 
 from __future__ import annotations
 

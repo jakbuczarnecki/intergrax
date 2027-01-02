@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Current-HEAD VBN replay failures — seven artifacts + mechanical register (B6-05)."""
+"""Current-HEAD VBN replay failures - seven artifacts + mechanical register (B6-05)."""
 
 from __future__ import annotations
 

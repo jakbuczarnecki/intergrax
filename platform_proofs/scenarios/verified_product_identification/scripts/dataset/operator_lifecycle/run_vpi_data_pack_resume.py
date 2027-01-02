@@ -134,7 +134,7 @@ def print_operator_banner(
     resume_label = str(resume_shard) if resume_shard is not None else "complete"
     boundary_label = str(boundary_shard) if boundary_shard is not None else "none"
     print("=" * 60)
-    print("VPI DATA PACK — RESUME")
+    print("VPI DATA PACK \u2014 RESUME")
     print("=" * 60)
     print(f"artifact: {plan.output_root}")
     print(f"ready shards: {ready_shards} / {total_shards}")

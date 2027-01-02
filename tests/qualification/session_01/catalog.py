@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""SESSION-01 Q1..Q20 reproducible evidence catalog (import/map only — no duplicate proofs)."""
+"""SESSION-01 Q1..Q20 reproducible evidence catalog (import/map only - no duplicate proofs)."""
 
 from __future__ import annotations
 

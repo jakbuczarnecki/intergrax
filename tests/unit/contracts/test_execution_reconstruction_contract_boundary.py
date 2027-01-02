@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""OBS-CONTRACT-BOUNDARY-1 — execution reconstruction contract ownership gates."""
+"""OBS-CONTRACT-BOUNDARY-1 - execution reconstruction contract ownership gates."""
 
 from __future__ import annotations
 

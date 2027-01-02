@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""W5-C — pluggable downstream event export sink pipeline qualification."""
+"""W5-C - pluggable downstream event export sink pipeline qualification."""
 
 from __future__ import annotations
 

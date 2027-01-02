@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MCP-RC MRC-1 — fail-closed MCP identity (R-P8-01, R-P7-06, G-ID-01..09)."""
+"""MCP-RC MRC-1 - fail-closed MCP identity (R-P8-01, R-P7-06, G-ID-01..09)."""
 
 from __future__ import annotations
 

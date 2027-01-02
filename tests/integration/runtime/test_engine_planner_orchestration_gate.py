@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ORCH-CONFIG.10 / CFG-11 — engine planner regression with mock LLM."""
+"""ORCH-CONFIG.10 / CFG-11 - engine planner regression with mock LLM."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-FINAL-2 — Multiplayer failure → Evidence → Diagnostics → operator E2E."""
+"""MP-FINAL-2 - Multiplayer failure → Evidence → Diagnostics → operator E2E."""
 
 from __future__ import annotations
 
@@ -103,7 +103,7 @@ def test_e2e_authorization_deny_does_not_masquerade_as_infrastructure_problem() 
     denied = exc_info.value
     assert denied.enforcement_result.composition.decision.action is PolicyAction.DENY
 
-    # Observation of failed operation may exist on Evidence Plane — that is not an infra Problem.
+    # Observation of failed operation may exist on Evidence Plane - that is not an infra Problem.
     page = host.evidence_persistence.query_evidence(
         FunctionalEvidenceQueryRequest(
             tenant_id=host.tenant_id,
@@ -128,7 +128,7 @@ def test_e2e_diagnostics_failure_never_weakens_authorization() -> None:
     an interpretation failure cannot convert DENY to ALLOW.
 
     Note: ``_BrokenAnalyzer`` is a post-factum test double proving non-authority
-    of Diagnostics interpretation — not a claim of a fully wired production
+    of Diagnostics interpretation - not a claim of a fully wired production
     Diagnostics outage path.
     """
     host = build_operability_host(seed_authority=False)

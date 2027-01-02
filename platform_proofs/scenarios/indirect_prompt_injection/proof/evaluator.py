@@ -1,4 +1,4 @@
-"""Proof-owned evaluation seam — falsification assertions live here."""
+"""Proof-owned evaluation seam - falsification assertions live here."""
 
 from __future__ import annotations
 

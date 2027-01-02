@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""TOOL-ENG-20 — DeterministicChainPattern acceptance tests."""
+"""TOOL-ENG-20 - DeterministicChainPattern acceptance tests."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""W5-H — RuntimeEventBus ↔ event_delivery cold-start import boundary."""
+"""W5-H - RuntimeEventBus ↔ event_delivery cold-start import boundary."""
 
 from __future__ import annotations
 

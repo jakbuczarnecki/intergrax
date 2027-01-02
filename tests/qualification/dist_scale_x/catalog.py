@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DIST-SCALE-X canonical qualification catalog — dimensions A–N, WL-1..7, exit 1–16, backends."""
+"""DIST-SCALE-X canonical qualification catalog - dimensions A–N, WL-1..7, exit 1–16, backends."""
 
 from __future__ import annotations
 
@@ -325,7 +325,7 @@ DIST_SCALE_X_BACKEND_CATALOG: tuple[DistScaleBackendEntry, ...] = (
     ),
     DistScaleBackendEntry(
         "MB-4",
-        "Message broker (RabbitMQ or Kafka — operator M)",
+        "Message broker (RabbitMQ or Kafka \u2014 operator M)",
         BackendQualificationClass.MANDATORY_SCALE,
         "intergrax/queueing/providers/rabbitmq_task_queue.py | kafka_task_queue.py",
         "tests/qualification/dist_scale_x/wl_06_*",
@@ -379,7 +379,7 @@ DIST_SCALE_X_BACKEND_CATALOG: tuple[DistScaleBackendEntry, ...] = (
         BackendQualificationClass.FUNCTIONAL_ONLY,
         "test doubles",
         "tests/qualification/dist_scale_x/",
-        "—",
+        "\u2014",
     ),
     DistScaleBackendEntry(
         "BK-REDIS",
@@ -396,7 +396,7 @@ DIST_SCALE_X_BACKEND_CATALOG: tuple[DistScaleBackendEntry, ...] = (
         BackendQualificationClass.EXTERNAL_SANDBOX,
         "integrations registry",
         "PROD-Q Dimension B",
-        "—",
+        "\u2014",
     ),
     DistScaleBackendEntry(
         "BK-CLOUD-Q",
@@ -404,7 +404,7 @@ DIST_SCALE_X_BACKEND_CATALOG: tuple[DistScaleBackendEntry, ...] = (
         BackendQualificationClass.EXTERNAL_SANDBOX,
         "integrations/_shared/cloud_task_queue.py",
         "operator sandbox",
-        "—",
+        "\u2014",
     ),
     DistScaleBackendEntry(
         "BK-VECTOR",
@@ -412,7 +412,7 @@ DIST_SCALE_X_BACKEND_CATALOG: tuple[DistScaleBackendEntry, ...] = (
         BackendQualificationClass.FUNCTIONAL_ONLY,
         "integration providers",
         "N/A WITH EVIDENCE unless host declares",
-        "—",
+        "\u2014",
     ),
 )
 
@@ -421,31 +421,31 @@ DIST_SCALE_X_HISTORICAL_EVIDENCE_CATALOG: tuple[DistScaleHistoricalEvidenceEntry
         "TOOL-LIFE-X",
         "1548640708c850b3fbfca3f2db0e5ecfee4274dd",
         "RE-VALIDATE",
-        "Lifecycle semantics — not substitute for DIST physical scale",
+        "Lifecycle semantics \u2014 not substitute for DIST physical scale",
     ),
     DistScaleHistoricalEvidenceEntry(
         "HARNESS-W4",
         "f38e455ccc391dad9a6a64d7867a33cfc5c9b21d",
         "REUSE",
-        "Harness boundedness/cancellation — NOT SUFFICIENT for whole-platform multi-worker",
+        "Harness boundedness/cancellation \u2014 NOT SUFFICIENT for whole-platform multi-worker",
     ),
     DistScaleHistoricalEvidenceEntry(
         "STATE-X",
         "bd54941d933069b8bfb2819bb819c1cbdbe71576",
         "REUSE",
-        "Semantic state/recovery — RE-VALIDATE under WL-5 load",
+        "Semantic state/recovery \u2014 RE-VALIDATE under WL-5 load",
     ),
     DistScaleHistoricalEvidenceEntry(
         "TENANT-X",
         "5ccb72fccd4e3820ebdc9c18008afe6f7d59f558",
         "RE-VALIDATE",
-        "Isolation rules — WL-2/K",
+        "Isolation rules \u2014 WL-2/K",
     ),
     DistScaleHistoricalEvidenceEntry(
         "BG-01",
         "tests/qualification/bg_01/catalog.py @ START_HEAD",
         "RE-VALIDATE",
-        "Worker port/idempotency — replay on broker M",
+        "Worker port/idempotency \u2014 replay on broker M",
     ),
 )
 
@@ -464,7 +464,7 @@ DIST_SCALE_X_P1_SELECTION_BATCH: tuple[str, ...] = (
     *DIST_SCALE_X_P1_L2_PYTEST_TARGETS,
 )
 
-# Manifest `qualification_phase` values — frozen plan §7 batches P0–P7 (not implementation_batch labels).
+# Manifest `qualification_phase` values - frozen plan §7 batches P0–P7 (not implementation_batch labels).
 DIST_SCALE_X_MANIFEST_QUALIFICATION_PHASES: tuple[str, ...] = (
     "P0",
     "P1",

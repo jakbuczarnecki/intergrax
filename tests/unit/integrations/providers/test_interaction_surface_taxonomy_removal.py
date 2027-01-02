@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""lab_json / slash_command are runtime adapters — not provider taxonomy entries."""
+"""lab_json / slash_command are runtime adapters - not provider taxonomy entries."""
 
 from __future__ import annotations
 

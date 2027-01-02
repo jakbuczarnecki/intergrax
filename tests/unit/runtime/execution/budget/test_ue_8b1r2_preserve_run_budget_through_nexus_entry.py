@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UE-8B1R2 — preserve active per-Run budget ledger through Nexus entry."""
+"""UE-8B1R2 - preserve active per-Run budget ledger through Nexus entry."""
 
 from __future__ import annotations
 

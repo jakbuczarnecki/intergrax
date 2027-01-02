@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Durable restart worker — write then reload F01/F03/F07/F09 (P4 H)."""
+"""Durable restart worker - write then reload F01/F03/F07/F09 (P4 H)."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B1.3 — concurrent work contract and architecture doc presence."""
+"""EE-B1.3 - concurrent work contract and architecture doc presence."""
 
 from __future__ import annotations
 

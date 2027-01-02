@@ -23,7 +23,7 @@ class AdaptationApplyOutcome:
 
 
 class EnterpriseAdaptationProvider(Protocol):
-    """Pluggable adaptation mechanism — new strategy = new provider, no engine edits."""
+    """Pluggable adaptation mechanism - new strategy = new provider, no engine edits."""
 
     @property
     def provider_id(self) -> str: ...

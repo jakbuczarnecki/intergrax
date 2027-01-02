@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""S1 scale subprocess worker — multi-process writer/reader qualification."""
+"""S1 scale subprocess worker - multi-process writer/reader qualification."""
 
 from __future__ import annotations
 

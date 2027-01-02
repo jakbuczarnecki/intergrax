@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""SKILL-X Batch D — BC-F02 trust boundary and adversarial replay qualification."""
+"""SKILL-X Batch D - BC-F02 trust boundary and adversarial replay qualification."""
 
 from __future__ import annotations
 

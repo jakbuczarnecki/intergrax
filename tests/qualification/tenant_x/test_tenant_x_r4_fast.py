@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""TENANT-X-R4 fast gates — context/evidence/async tenant continuity (no full P0 scan)."""
+"""TENANT-X-R4 fast gates - context/evidence/async tenant continuity (no full P0 scan)."""
 
 from __future__ import annotations
 

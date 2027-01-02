@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-4 — qualification service, registry, and policies."""
+"""UCA-4 - qualification service, registry, and policies."""
 
 from __future__ import annotations
 

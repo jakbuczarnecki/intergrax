@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""SCENARIO-1-P0-B — single platform Decision System authority gates."""
+"""SCENARIO-1-P0-B - single platform Decision System authority gates."""
 
 from __future__ import annotations
 

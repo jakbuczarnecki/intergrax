@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""TOOL-LIFE-X L3-R6 — tenant-scoped store + certified-loss contract negatives."""
+"""TOOL-LIFE-X L3-R6 - tenant-scoped store + certified-loss contract negatives."""
 
 from __future__ import annotations
 
@@ -187,7 +187,7 @@ def test_l3r6_legacy_record_without_tenant_rejected() -> None:
         updated_at=now,
         revision=1,
     )
-    store._records[(_TENANT_A, _OP)] = legacy  # noqa: SLF001 — adversarial inject
+    store._records[(_TENANT_A, _OP)] = legacy  # noqa: SLF001 - adversarial inject
     with pytest.raises(ExternalOperationLegacyTenantBindingError):
         store.load(_TENANT_A, _OP)
 
@@ -426,7 +426,7 @@ def test_l3r6_concurrent_staging_one_wins(
     def attempt(evidence_id: str) -> None:
         try:
             _stage(store, running, owner, evidence_id=evidence_id)
-        except BaseException as exc:  # noqa: BLE001 — adversarial concurrency
+        except BaseException as exc:  # noqa: BLE001 - adversarial concurrency
             errors.append(exc)
 
     t1 = threading.Thread(target=attempt, args=("ev-a",))
@@ -650,7 +650,7 @@ def test_l3r6_concurrent_apply_one_consumes_evidence(
                     evidence_id="ev-authorized",
                 ),
             )
-        except BaseException as exc:  # noqa: BLE001 — adversarial concurrency
+        except BaseException as exc:  # noqa: BLE001 - adversarial concurrency
             errors.append(exc)
 
     t1 = threading.Thread(target=attempt)

@@ -1,4 +1,4 @@
-"""Typed vector hit identity decoder — storage payload parity at provider boundary."""
+"""Typed vector hit identity decoder - storage payload parity at provider boundary."""
 
 from __future__ import annotations
 

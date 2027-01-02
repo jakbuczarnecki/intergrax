@@ -1,6 +1,6 @@
 """PostgreSQL reference adapters for catalog search ports.
 
-LEGACY / REFERENCE ONLY — not canonical production retrieval.
+LEGACY / REFERENCE ONLY - not canonical production retrieval.
 
 The lexical implementation in this module uses ``record_json ILIKE`` and a
 rank-derived fake ``bm25_score``. Production VPI lexical retrieval uses the

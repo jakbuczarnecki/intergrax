@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-7 audit remediation — normative integrity, mutation, L3 profile, B6 prep gates."""
+"""EBH-7 audit remediation - normative integrity, mutation, L3 profile, B6 prep gates."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""E01/E02 — strengthened T2 evidence for confirmed audit finding gaps (behavioral, not register-only)."""
+"""E01/E02 - strengthened T2 evidence for confirmed audit finding gaps (behavioral, not register-only)."""
 
 from __future__ import annotations
 

@@ -17,7 +17,7 @@ pytestmark = pytest.mark.unit
 
 
 class _QueryOverlapReranker(BaseReranker):
-    """Deterministic lexical overlap — hermetic unit qualification only."""
+    """Deterministic lexical overlap - hermetic unit qualification only."""
 
     def name(self) -> str:
         return "query_overlap"

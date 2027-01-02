@@ -23,7 +23,7 @@ def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
                 else:
                     item.add_marker(pytest.mark.ent_semantic_matrix)
             elif any(m.name == "ent_launcher" for m in item.iter_markers()):
-                # C063 launcher suite — qualified via -m ent_launcher, not L2 gate.
+                # C063 launcher suite - qualified via -m ent_launcher, not L2 gate.
                 continue
             else:
                 item.add_marker(pytest.mark.ent_l2)

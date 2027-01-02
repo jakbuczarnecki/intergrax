@@ -39,7 +39,7 @@ def build_certified_internal_test_host_task_execution(
     root_authority_admission: RootExecutionAuthorityAdmissionPort | None = None,
     admit_root_governance_identity: Callable[[Task], AdmittedRootGovernanceIdentity] | None = None,
 ) -> HostTaskExecution:
-    """Test/lab composition — explicit certified-internal harness identity admission."""
+    """Test/lab composition - explicit certified-internal harness identity admission."""
     return build_host_task_execution(
         nexus_loop,
         orchestration_triggers=orchestration_triggers or frozenset(),

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UE-10R2 — single canonical root ExecutionId architecture gate."""
+"""UE-10R2 - single canonical root ExecutionId architecture gate."""
 
 from __future__ import annotations
 

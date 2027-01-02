@@ -1,4 +1,4 @@
-"""Application-layer failure model — no ERL or reconciliation failures at this stage."""
+"""Application-layer failure model - no ERL or reconciliation failures at this stage."""
 
 from __future__ import annotations
 

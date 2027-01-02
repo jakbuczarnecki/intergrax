@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DIAG R3 — multi-agent failure localization qualification (R3-A1–A7)."""
+"""DIAG R3 - multi-agent failure localization qualification (R3-A1–A7)."""
 
 from __future__ import annotations
 

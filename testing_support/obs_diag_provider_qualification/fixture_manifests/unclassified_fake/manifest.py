@@ -12,5 +12,5 @@ MANIFEST = IntegrationManifest(
     categories=(IntegrationCategory.DOCUMENT_STORE,),
     status=IntegrationStatus.BETA,
     env_prefix="INTERGRAX_X5A_UNCLASSIFIED_FAKE",
-    description="X5A anti-drift fixture — must fail classification gate when discovered",
+    description="X5A anti-drift fixture \u2014 must fail classification gate when discovered",
 )

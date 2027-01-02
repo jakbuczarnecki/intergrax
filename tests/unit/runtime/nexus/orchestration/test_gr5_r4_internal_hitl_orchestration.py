@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-5-R4 — internal orchestration canonical HITL alignment."""
+"""GR-5-R4 - internal orchestration canonical HITL alignment."""
 
 from __future__ import annotations
 

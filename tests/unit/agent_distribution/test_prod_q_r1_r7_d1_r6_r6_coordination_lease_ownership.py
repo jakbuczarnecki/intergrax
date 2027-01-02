@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PROD-Q-R1-R7-D1-R6-R6 — operation-owned SQLite lease & compensation-before-unlock."""
+"""PROD-Q-R1-R7-D1-R6-R6 - operation-owned SQLite lease & compensation-before-unlock."""
 
 from __future__ import annotations
 
@@ -167,7 +167,7 @@ def test_s8_compensation_failure_chains_publish_error_and_blocks_swap_until_rele
                 request,
                 unit_admission_open=port,
             )
-        except BaseException as exc:  # noqa: BLE001 — qualification capture
+        except BaseException as exc:  # noqa: BLE001 - qualification capture
             errors.append(exc)
 
     with (

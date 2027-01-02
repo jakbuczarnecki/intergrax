@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""TR-01-RQ-C1C — capability evidence completeness and authority/governance separation."""
+"""TR-01-RQ-C1C - capability evidence completeness and authority/governance separation."""
 
 from __future__ import annotations
 

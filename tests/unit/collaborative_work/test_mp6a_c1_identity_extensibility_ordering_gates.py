@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-6A-C1 — identity, extensibility, and timeline semantics architecture gates."""
+"""MP-6A-C1 - identity, extensibility, and timeline semantics architecture gates."""
 
 from __future__ import annotations
 

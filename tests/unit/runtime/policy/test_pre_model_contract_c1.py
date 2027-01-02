@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-10-R2-C1 — PRE_MODEL public contract gates."""
+"""GR-10-R2-C1 - PRE_MODEL public contract gates."""
 
 from __future__ import annotations
 

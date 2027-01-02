@@ -1,11 +1,11 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""R7-Q §C dimension 14 — stale durable serving must not grant authority after physical-unit loss.
+"""R7-Q §C dimension 14 - stale durable serving must not grant authority after physical-unit loss.
 
 Physical-loss models (qualification, not subprocess crash recovery):
-- **STOPPED / invalidated** — same ``VenvBundleColocatedRuntimeDeploymentAdapter`` instance;
+- **STOPPED / invalidated** - same ``VenvBundleColocatedRuntimeDeploymentAdapter`` instance;
   ``stop()`` invalidates runtime resources and marks the unit STOPPED (unit table entry remains).
-- **Unknown unit** — adapter instance with no matching unit (DIM14-06 / DIM13-04 slice); distinct from STOPPED.
+- **Unknown unit** - adapter instance with no matching unit (DIM14-06 / DIM13-04 slice); distinct from STOPPED.
 
 Durable SQLite serving state is intentionally preserved across physical loss; reconciliation and
 strict session open must fail closed. Grant/reopen cannot resurrect stopped or unknown units.
@@ -143,7 +143,7 @@ def test_c_dim14_01_valid_physical_baseline(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    """DIM14-01 — D4 baseline: durable ACTIVE, attestation, handoff, authorized HTTP."""
+    """DIM14-01 - D4 baseline: durable ACTIVE, attestation, handoff, authorized HTTP."""
     d4, err = load_d4_launcher_module()
     assert err is None, f"integration import blocked: {err}"
     _install_strict_http_wiring(monkeypatch, d4, tmp_path)
@@ -187,7 +187,7 @@ def test_c_dim14_01_valid_physical_baseline(
 def test_c_dim14_02_physical_unit_stopped_durable_serving_unchanged(
     tmp_path: Path,
 ) -> None:
-    """DIM14-02 — ``stop()`` on same adapter; durable traffic-serving row unchanged; attestation denied."""
+    """DIM14-02 - ``stop()`` on same adapter; durable traffic-serving row unchanged; attestation denied."""
     d4, err = load_d4_launcher_module()
     assert err is None, f"integration import blocked: {err}"
     environment = d4._ac3_environment()
@@ -230,7 +230,7 @@ def test_c_dim14_02_physical_unit_stopped_durable_serving_unchanged(
 def test_c_dim14_03_strict_startup_fails_after_physical_loss(
     tmp_path: Path,
 ) -> None:
-    """DIM14-03 — reopen strict session against stale durable state after physical stop."""
+    """DIM14-03 - reopen strict session against stale durable state after physical stop."""
     d4, err = load_d4_launcher_module()
     assert err is None, f"integration import blocked: {err}"
     environment = d4._ac3_environment()
@@ -286,7 +286,7 @@ def test_c_dim14_04_stale_asgi_cannot_admit_new_execution(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    """DIM14-04 — HTTP on pre-built strict ASGI after physical stop; no inner execution."""
+    """DIM14-04 - HTTP on pre-built strict ASGI after physical stop; no inner execution."""
     d4, err = load_d4_launcher_module()
     assert err is None, f"integration import blocked: {err}"
     _install_strict_http_wiring(monkeypatch, d4, tmp_path)
@@ -334,7 +334,7 @@ def test_c_dim14_04_stale_asgi_cannot_admit_new_execution(
 def test_c_dim14_05_repeated_restart_attempts_remain_fail_closed(
     tmp_path: Path,
 ) -> None:
-    """DIM14-05 — repeated strict open attempts do not recreate units or advance pointers."""
+    """DIM14-05 - repeated strict open attempts do not recreate units or advance pointers."""
     d4, err = load_d4_launcher_module()
     assert err is None, f"integration import blocked: {err}"
     environment = d4._ac3_environment()
@@ -386,7 +386,7 @@ def test_c_dim14_05_repeated_restart_attempts_remain_fail_closed(
 def test_c_dim14_06_fresh_adapter_cannot_attest_durable_active(
     tmp_path: Path,
 ) -> None:
-    """DIM14-06 — DIM13-04 slice: unknown unit on fresh adapter; durable ACTIVE unchanged."""
+    """DIM14-06 - DIM13-04 slice: unknown unit on fresh adapter; durable ACTIVE unchanged."""
     d4, err = load_d4_launcher_module()
     assert err is None, f"integration import blocked: {err}"
     environment = d4._ac3_environment()

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B4-B — readiness/liveness mapping during shutdown (EE-B4-A reuse)."""
+"""EE-B4-B - readiness/liveness mapping during shutdown (EE-B4-A reuse)."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Authorization and policy composition E2E — public boundary behavior."""
+"""Authorization and policy composition E2E - public boundary behavior."""
 
 from __future__ import annotations
 

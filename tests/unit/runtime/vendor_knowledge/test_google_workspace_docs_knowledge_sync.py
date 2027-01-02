@@ -677,7 +677,7 @@ async def test_google_docs_facade_coordinator_restart_update_and_structured_cont
         content_revision=_CONTENT_REVISION_V1,
     )
 
-    # Phase A — initial durable reconciliation
+    # Phase A - initial durable reconciliation
     runtime_a = _build_runtime(
         scenario=scenario,
         document_store=document_store,
@@ -769,7 +769,7 @@ async def test_google_docs_facade_coordinator_restart_update_and_structured_cont
     delivery_id_v1 = phase_a.delivery_id
     assert len(sink.durable_delivery_ids) == 1
 
-    # Phase B — completed-run runtime replay
+    # Phase B - completed-run runtime replay
     docs_calls_after_a = len(scenario.docs_calls)
     sink_calls_after_a = len(sink.calls)
     runtime_b = _build_runtime(
@@ -810,7 +810,7 @@ async def test_google_docs_facade_coordinator_restart_update_and_structured_cont
     )
     assert state_b == state_a
 
-    # Phase C — new reconciliation after content change
+    # Phase C - new reconciliation after content change
     payload_v2 = _representative_payload(body_text=_BODY_TEXT_V2)
     scenario.queue_descriptor_content_pair(
         payload_v2,
@@ -880,7 +880,7 @@ async def test_google_docs_facade_coordinator_restart_update_and_structured_cont
     assert envelope_1.descriptor.provenance.remote_id == envelope_2.descriptor.provenance.remote_id  # type: ignore[union-attr]
     assert envelope_1.descriptor.item_type == envelope_2.descriptor.item_type  # type: ignore[union-attr]
 
-    # Phase D — incremental capability boundary
+    # Phase D - incremental capability boundary
     docs_calls_before_d = len(scenario.docs_calls)
     sink_calls_before_d = len(sink.calls)
     checkpoint_before_d = checkpoint_c

@@ -1,4 +1,4 @@
-"""Artifact input validation for storage bootstrap — no embedding provider dependency."""
+"""Artifact input validation for storage bootstrap - no embedding provider dependency."""
 
 from __future__ import annotations
 

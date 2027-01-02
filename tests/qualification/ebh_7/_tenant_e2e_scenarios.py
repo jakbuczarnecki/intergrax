@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Annex E — platform tenant E2E scenarios with explicit qualification state."""
+"""Annex E - platform tenant E2E scenarios with explicit qualification state."""
 
 from __future__ import annotations
 

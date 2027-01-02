@@ -147,7 +147,7 @@ GR12_A4_RESIDUAL_INVENTORY: tuple[Gr12A4ResidualInventoryRow, ...] = (
         existing_contract=GR12_MEMORY_EVALUATION_REQUEST_CONTRACT,
         coverage=Gr12CoverageStatus.NOT_APPLICABLE,
         cla04_reuse_blocker=(
-            "Production paths are execution/background domain writes — GR-12 NOT_APPLICABLE; "
+            "Production paths are execution/background domain writes \u2014 GR-12 NOT_APPLICABLE; "
             "future live operator API must use single authority (not dual ALLOW)"
         ),
         operator_exposure=Gr12OperatorApiExposure.NOT_CURRENTLY_EXPOSED,

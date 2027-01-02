@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PT-WF / Campaign B E3 — LangChain bridge tenant binding (A8-020)."""
+"""PT-WF / Campaign B E3 - LangChain bridge tenant binding (A8-020)."""
 
 from __future__ import annotations
 

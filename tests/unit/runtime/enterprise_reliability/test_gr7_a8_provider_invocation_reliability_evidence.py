@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-7-A8 — provider invocation reliability evidence chain (provider-neutral)."""
+"""GR-7-A8 - provider invocation reliability evidence chain (provider-neutral)."""
 
 from __future__ import annotations
 

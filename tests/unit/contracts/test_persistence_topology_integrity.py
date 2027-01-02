@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PCM-PERSISTENCE-TOPOLOGY-INTEGRITY — topology qualification tests (R3-A)."""
+"""PCM-PERSISTENCE-TOPOLOGY-INTEGRITY - topology qualification tests (R3-A)."""
 
 from __future__ import annotations
 

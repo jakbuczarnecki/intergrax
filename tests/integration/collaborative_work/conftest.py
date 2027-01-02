@@ -22,7 +22,7 @@ from intergrax.integrations.providers.relational_store.postgresql.config import 
 DSN_ENV = "INTERGRAX_COLLABORATIVE_WORK_POSTGRESQL_DSN"
 SCHEMA_PREFIX = "collaborative_work_test_"
 
-# Run (PostgreSQL must be reachable — e.g. infra/docker/postgresql/docker-compose.yml):
+# Run (PostgreSQL must be reachable - e.g. infra/docker/postgresql/docker-compose.yml):
 #   docker compose -f infra/docker/postgresql/docker-compose.yml up -d
 #   set INTERGRAX_COLLABORATIVE_WORK_POSTGRESQL_DSN=postgresql://intergrax:intergrax@localhost:5434/intergrax
 #   uv run pytest tests/integration/collaborative_work/test_postgresql_repository.py -m "integration and network" -q

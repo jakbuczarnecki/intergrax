@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P1B-R3-R1 — bounded delivery completion semantics."""
+"""P1B-R3-R1 - bounded delivery completion semantics."""
 
 from __future__ import annotations
 

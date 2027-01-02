@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P0-SAFETY-1C — dynamic ToolScopePolicy plan filtering."""
+"""P0-SAFETY-1C - dynamic ToolScopePolicy plan filtering."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P1.9 — context provider lifecycle, provenance, and execution pinning."""
+"""P1.9 - context provider lifecycle, provenance, and execution pinning."""
 
 from __future__ import annotations
 

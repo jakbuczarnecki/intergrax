@@ -37,7 +37,7 @@ def test_ebh6_scope_dossier_content_controls() -> None:
     prod = _REPO / "docs/project/maintainers/qualification/EBH_6_FINAL_PRODUCTION_CODE_AUDIT_DOSSIER.md"
     assert prod.is_file()
     prod_text = prod.read_text(encoding="utf-8")
-    assert "PARTIAL / EXACT BLOCKERS" in prod_text or "EBH-6 — CLOSED" in prod_text
+    assert "PARTIAL / EXACT BLOCKERS" in prod_text or "EBH-6 \u2014 CLOSED" in prod_text
     assert _ROADMAP.is_file()
     roadmap_head = _ROADMAP.read_text(encoding="utf-8")[:120000]
     assert "EBH" in roadmap_head and "3.0.8" in roadmap_head
@@ -68,7 +68,7 @@ def test_ebh6_tier_audit_optional_session_artifact() -> None:
 
 
 def test_ebh6_l9a_matrix_parity_with_layer_evidence() -> None:
-    """T-NORM-01 — L9-A table @ EBH_6_FINAL_L9_EVIDENCE_COMPLETION_PLAN.md vs _layer_evidence."""
+    """T-NORM-01 - L9-A table @ EBH_6_FINAL_L9_EVIDENCE_COMPLETION_PLAN.md vs _layer_evidence."""
     from tests.qualification.ebh_6._closed_world_discovery import EBH6_AUDIT_LAYERS
     from tests.qualification.ebh_6._l3_aj_group_reconciliation import (
         AjControlOutcome,

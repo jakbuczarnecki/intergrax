@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-3B — in-memory WorkArtifact repository semantic tests."""
+"""MP-3B - in-memory WorkArtifact repository semantic tests."""
 
 from __future__ import annotations
 

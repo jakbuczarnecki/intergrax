@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-5D — ContextView source composition port contract tests."""
+"""MP-5D - ContextView source composition port contract tests."""
 
 from __future__ import annotations
 

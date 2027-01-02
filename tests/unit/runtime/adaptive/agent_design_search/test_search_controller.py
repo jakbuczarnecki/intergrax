@@ -56,7 +56,7 @@ from tests.unit.runtime.adaptive.agent_design_search.lab_eval import (
 
 
 class AdasLabBudgetLedger:
-    """Minimal ledger for ADAS LAB qualification — admits and records consumption."""
+    """Minimal ledger for ADAS LAB qualification - admits and records consumption."""
 
     def snapshot_root_available(self) -> RunBudget:
         return RunBudget(max_total_tokens=1_000_000)

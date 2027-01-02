@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-FINAL-ARCH — single orchestration / scheduler ownership (Nexus)."""
+"""EE-FINAL-ARCH - single orchestration / scheduler ownership (Nexus)."""
 
 from __future__ import annotations
 

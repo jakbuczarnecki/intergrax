@@ -370,7 +370,7 @@ def test_first_seen_preserved_and_last_seen_advances() -> None:
 
 
 def test_out_of_order_new_subject_lowers_first_seen_at() -> None:
-    """Create at 10:00, later new subject at 09:00 — first_seen retreats."""
+    """Create at 10:00, later new subject at 09:00 - first_seen retreats."""
     first_input, second_input = _assess_retry_pair()
     third_input, _ = _assess_retry_pair()
     lifecycle = _lifecycle_engine()

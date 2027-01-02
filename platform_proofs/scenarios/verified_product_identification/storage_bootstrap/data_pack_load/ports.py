@@ -35,7 +35,7 @@ class PairedDataPackRecord:
 
 
 class DataPackBootstrapReaderPort(Protocol):
-    """Scenario-owned streaming reader — bounded memory per shard/batch."""
+    """Scenario-owned streaming reader - bounded memory per shard/batch."""
 
     def read_manifest(self) -> DataPackManifest: ...
 
@@ -45,7 +45,7 @@ class DataPackBootstrapReaderPort(Protocol):
 
 
 class RelationalStorageLoadPort(Protocol):
-    """Relational backend adapter — upsert or insert-if-absent semantics."""
+    """Relational backend adapter - upsert or insert-if-absent semantics."""
 
     def write_batch(self, batch: RelationalBatch) -> StorageLoadBatchResult: ...
 
@@ -53,7 +53,7 @@ class RelationalStorageLoadPort(Protocol):
 
 
 class VectorStorageLoadPort(Protocol):
-    """Vector backend adapter — consumes pre-materialized dense embeddings only."""
+    """Vector backend adapter - consumes pre-materialized dense embeddings only."""
 
     def write_batch(self, batch: VectorBatch) -> StorageLoadBatchResult: ...
 

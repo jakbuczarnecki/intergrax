@@ -1,4 +1,4 @@
-"""Identity hypothesis evaluation failures — distinct from hypothesis formation."""
+"""Identity hypothesis evaluation failures - distinct from hypothesis formation."""
 
 from __future__ import annotations
 

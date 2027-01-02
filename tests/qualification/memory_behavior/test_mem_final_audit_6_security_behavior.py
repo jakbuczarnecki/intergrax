@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MEM-FINAL-AUDIT-6 — identity and isolation hard gates."""
+"""MEM-FINAL-AUDIT-6 - identity and isolation hard gates."""
 
 from __future__ import annotations
 

@@ -80,5 +80,5 @@ def reopen_multiplayer_e2e_context(
     *,
     clock: Callable[[], datetime],
 ) -> MultiplayerE2EContext:
-    """Independent bundle/connection — durability proof, not same-object reopen."""
+    """Independent bundle/connection - durability proof, not same-object reopen."""
     return open_multiplayer_e2e_context(profile, runtime_policy, clock=clock)

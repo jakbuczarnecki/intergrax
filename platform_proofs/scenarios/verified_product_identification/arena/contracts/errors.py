@@ -1,4 +1,4 @@
-"""Typed arena evaluation errors — fail-closed semantics."""
+"""Typed arena evaluation errors - fail-closed semantics."""
 
 from __future__ import annotations
 

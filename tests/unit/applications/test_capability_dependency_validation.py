@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P1.3 — capability dependency validation."""
+"""P1.3 - capability dependency validation."""
 
 from __future__ import annotations
 
@@ -474,7 +474,7 @@ def test_validate_capability_dependencies_for_environment_raises_on_required_mis
 
 
 def test_one_hop_scope_no_transitive_cycle_traversal() -> None:
-    """P1.3 validates declared edges only — no recursive graph walk."""
+    """P1.3 validates declared edges only - no recursive graph walk."""
     declarations = (
         CapabilityDependency(
             owner=CapabilityRef(kind=CapabilityDependencyKind.SKILL, capability_id="skill.a"),

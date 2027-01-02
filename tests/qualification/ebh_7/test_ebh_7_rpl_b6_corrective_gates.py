@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""B6 corrective — RPL semantic gates and negative mutations."""
+"""B6 corrective - RPL semantic gates and negative mutations."""
 
 from __future__ import annotations
 
@@ -60,7 +60,7 @@ def test_ebh7_b6_mutation_dual_slug_partial_cannot_pass_readiness(monkeypatch: p
                         verified_status=RplVerifiedStatus.DEMONSTRATED,
                         positive_test=row.positive_test,
                         negative_test=row.negative_test,
-                        defect="mutation — dual slug cannot use DEMONSTRATED without QUALIFIED",
+                        defect="mutation \u2014 dual slug cannot use DEMONSTRATED without QUALIFIED",
                         task_id=row.task_id,
                         acceptance=row.acceptance,
                     )

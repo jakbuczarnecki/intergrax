@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""TOOL-LIFE-X L3-PHYSICAL — real Docker PostgreSQL adapter qualification (TL3/TL10/TL13)."""
+"""TOOL-LIFE-X L3-PHYSICAL - real Docker PostgreSQL adapter qualification (TL3/TL10/TL13)."""
 
 from __future__ import annotations
 

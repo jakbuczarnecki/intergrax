@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Qualification harness errors — E2B credential boundary."""
+"""Qualification harness errors - E2B credential boundary."""
 
 from __future__ import annotations
 

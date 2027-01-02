@@ -13,7 +13,7 @@ from intergrax.utils.attribute_access import optional
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 
-# Closed-world production boundary (operator inventory — no repo-wide scan).
+# Closed-world production boundary (operator inventory - no repo-wide scan).
 BOUNDARY_MODULE_RELPATHS: Final[tuple[str, ...]] = (
     "applications/governed_contractor_application/host/main.py",
     "applications/governed_contractor_application/host/package_b_strict_production_serving_command.py",

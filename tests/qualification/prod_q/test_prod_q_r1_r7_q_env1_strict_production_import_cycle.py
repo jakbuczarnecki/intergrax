@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PROD-Q-R1-R7-Q-P2-ENV-1 — strict production import-cycle corrective evidence."""
+"""PROD-Q-R1-R7-Q-P2-ENV-1 - strict production import-cycle corrective evidence."""
 
 from __future__ import annotations
 
@@ -72,7 +72,7 @@ def test_env1_g04_no_alternate_projection_store_authority() -> None:
 
 
 def test_env1_historic_cycle_documented_not_active() -> None:
-    """Prior P2 probe failure mode — preserved for audit traceability."""
+    """Prior P2 probe failure mode - preserved for audit traceability."""
     probe = subprocess.run(
         [sys.executable, "-c", STRICT_LAUNCHER_IMPORT_PROBE],
         cwd=repo_root(),

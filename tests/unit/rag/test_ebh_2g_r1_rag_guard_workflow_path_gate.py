@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-2G-R1 — rag-guard PR path triggers cover canonical RAG integration backends."""
+"""EBH-2G-R1 - rag-guard PR path triggers cover canonical RAG integration backends."""
 
 from __future__ import annotations
 

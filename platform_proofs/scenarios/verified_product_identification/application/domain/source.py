@@ -1,4 +1,4 @@
-"""Immutable source-truth models — verification authority, not search representation."""
+"""Immutable source-truth models - verification authority, not search representation."""
 
 from __future__ import annotations
 
@@ -49,7 +49,7 @@ def source_ref_sort_key(source_ref: SourceRecordRef) -> tuple[str, str, str]:
 
 @dataclass(frozen=True, slots=True)
 class ProductSourceRecord:
-    """Immutable source-truth offer record — never a search index projection."""
+    """Immutable source-truth offer record - never a search index projection."""
 
     offer_id: ProductOfferId
     record_payload_ref: str

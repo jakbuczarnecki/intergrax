@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-10-R7 — AGENTIC & ORCHESTRATION residual strategy matrix requalification."""
+"""GR-10-R7 - AGENTIC & ORCHESTRATION residual strategy matrix requalification."""
 
 from __future__ import annotations
 

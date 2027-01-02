@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-6C — publication / ingestion boundary gates."""
+"""MP-6C - publication / ingestion boundary gates."""
 
 from __future__ import annotations
 
@@ -200,7 +200,7 @@ def _direct_publisher_context(
     owned_namespace: str | None = None,
     allowed_workspace_ids: tuple[str, ...] = (),
 ) -> CollaborativeActivityPublisherContext:
-    """Test-only policy fixture — not a trusted production boundary."""
+    """Test-only policy fixture - not a trusted production boundary."""
     return CollaborativeActivityPublisherContext(
         tenant_id=tenant_id,
         producer_principal_id=producer_principal_id,

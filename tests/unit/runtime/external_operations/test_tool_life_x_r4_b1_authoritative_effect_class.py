@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""R4 B1 — authoritative trusted-contract redrive effect class (G-A02)."""
+"""R4 B1 - authoritative trusted-contract redrive effect class (G-A02)."""
 
 from __future__ import annotations
 

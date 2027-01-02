@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-4-R1 — Execution Engine exclusive Nexus ownership gates."""
+"""EBH-4-R1 - Execution Engine exclusive Nexus ownership gates."""
 
 from __future__ import annotations
 

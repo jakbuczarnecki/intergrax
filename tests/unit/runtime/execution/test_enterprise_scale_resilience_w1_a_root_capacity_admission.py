@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Enterprise Scale & Resilience W1-A — root execution capacity admission lifecycle."""
+"""Enterprise Scale & Resilience W1-A - root execution capacity admission lifecycle."""
 
 from __future__ import annotations
 

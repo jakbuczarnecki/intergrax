@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B1.2 — architecture gates (single owner, no bypass, no vendor coupling)."""
+"""EE-B1.2 - architecture gates (single owner, no bypass, no vendor coupling)."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""NT-TYP-05-2 — string-keyed dispatch metrics are enforced by the canonical typ ratchet gate."""
+"""NT-TYP-05-2 - string-keyed dispatch metrics are enforced by the canonical typ ratchet gate."""
 
 from __future__ import annotations
 

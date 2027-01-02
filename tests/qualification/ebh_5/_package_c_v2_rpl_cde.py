@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Package C v2 — RPL-C/D/E operational equivalence (independent of registry-only resolve)."""
+"""Package C v2 - RPL-C/D/E operational equivalence (independent of registry-only resolve)."""
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ from tests.qualification.ebh_5._package_c_v2_primitives import (
 
 
 def _assert_rpl_d_lifecycle_parity(inst_a: object, inst_b: object) -> None:
-    """RPL-D — both backends expose symmetric lifecycle surface (connect/close or neither)."""
+    """RPL-D - both backends expose symmetric lifecycle surface (connect/close or neither)."""
     for inst in (inst_a, inst_b):
         exercise_connect_close_if_supported(inst)
     connect_a = callable(optional(inst_a, "connect", None))
@@ -35,7 +35,7 @@ def _assert_rpl_d_lifecycle_parity(inst_a: object, inst_b: object) -> None:
 
 
 def _assert_rpl_e_failure_isolation(entry: IntegrationDualSlugCatalogEntry, *, tmp_path: Path | None) -> None:
-    """RPL-E — unregistered catalog fail-closed; registered slug still resolves after negative attempt."""
+    """RPL-E - unregistered catalog fail-closed; registered slug still resolves after negative attempt."""
     clear_catalog()
     with pytest.raises((UnknownIntegrationError, IntegrationConfigurationError)):
         resolve_from_profile(IntegrationProfile(), entry.category)
@@ -55,7 +55,7 @@ def run_package_c_v2_dual_slug_rpl_cde_equivalence(
 ) -> None:
     if entry.category.value == "relational_store":
         assert tmp_path is not None
-    # RPL-C — profile-driven selection yields two distinct catalog providers @ resolve_from_profile.
+    # RPL-C - profile-driven selection yields two distinct catalog providers @ resolve_from_profile.
     inst_a, inst_b = run_dual_slug_resolve_from_profile(
         category=entry.category,
         slug_a=entry.slug_a,

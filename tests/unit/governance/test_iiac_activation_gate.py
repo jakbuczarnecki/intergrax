@@ -157,7 +157,7 @@ def _build_repo(tmp: Path, *, with_baseline: bool = False) -> dict[str, str]:
         "test_matrix_digest": _sha256(matrix),
         "findings_digest": _sha256(findings_raw),
         "verdict": "PASS",
-        "limitations": ["synthetic fixture — not production certification"],
+        "limitations": ["synthetic fixture \u2014 not production certification"],
         "certification_publication_sha": certification,
         "assurance_level": "process_enforced",
         "handoff_record_path": "evidence/handoff.md",

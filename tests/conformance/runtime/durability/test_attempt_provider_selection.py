@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P0C-8C — independent attempt lifecycle provider selection at composition."""
+"""P0C-8C - independent attempt lifecycle provider selection at composition."""
 
 from __future__ import annotations
 

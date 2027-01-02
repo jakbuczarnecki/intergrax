@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""CONFIG-6 — regression guard against legacy generation model-selection env names."""
+"""CONFIG-6 - regression guard against legacy generation model-selection env names."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PDC-D6 F-D6-05 (binding part) — provenance is bound to the attested distribution.
+"""PDC-D6 F-D6-05 (binding part) - provenance is bound to the attested distribution.
 
 ``PluginProvenanceAdmission`` finds the attestation by the operator's mapping key. An attestation of
 another distribution stored under the key of the entry point's distribution used to admit that entry

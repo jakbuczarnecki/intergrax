@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-5E — default ContextView composer tests."""
+"""MP-5E - default ContextView composer tests."""
 
 from __future__ import annotations
 

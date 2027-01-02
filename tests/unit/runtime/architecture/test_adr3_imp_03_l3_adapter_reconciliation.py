@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ADR3-IMP-03 — L3 declarative adapter reconciliation (M4 gates)."""
+"""ADR3-IMP-03 - L3 declarative adapter reconciliation (M4 gates)."""
 
 from __future__ import annotations
 

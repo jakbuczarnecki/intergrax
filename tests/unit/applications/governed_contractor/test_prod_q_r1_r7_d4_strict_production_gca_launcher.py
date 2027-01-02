@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PROD-Q-R1-R7-D4 — strict production GCA launcher, handoff, ASGI lifecycle."""
+"""PROD-Q-R1-R7-D4 - strict production GCA launcher, handoff, ASGI lifecycle."""
 
 from __future__ import annotations
 

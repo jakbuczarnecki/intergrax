@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""HARDENING-9 — Docker runtime-context must not block canonical application syntax gates."""
+"""HARDENING-9 - Docker runtime-context must not block canonical application syntax gates."""
 
 from __future__ import annotations
 

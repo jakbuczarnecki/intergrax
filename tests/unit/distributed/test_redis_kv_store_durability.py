@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""T-IGX-043-D (PT-FC4) — Redis KV durability only through a typed attestation (NT-14, PT-2).
+"""T-IGX-043-D (PT-FC4) - Redis KV durability only through a typed attestation (NT-14, PT-2).
 
 No live Redis is used; a placeholder client object stands in. The attestation is declared, not probed.
 """

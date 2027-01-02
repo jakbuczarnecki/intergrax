@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Test-only external ERL grouping strategy — groups by correlation_id (ERL-DIAG-001C-H)."""
+"""Test-only external ERL grouping strategy - groups by correlation_id (ERL-DIAG-001C-H)."""
 
 from __future__ import annotations
 

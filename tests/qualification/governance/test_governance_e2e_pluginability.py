@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GOV-FINAL-4 — contract-first pluginability via composition (no monkeypatch)."""
+"""GOV-FINAL-4 - contract-first pluginability via composition (no monkeypatch)."""
 
 from __future__ import annotations
 

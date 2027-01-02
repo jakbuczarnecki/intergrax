@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-10-R13-R4 — resolved production port Governance→Reliability E2E (no rebuilt port, no fake MSE)."""
+"""GR-10-R13-R4 - resolved production port Governance→Reliability E2E (no rebuilt port, no fake MSE)."""
 
 from __future__ import annotations
 

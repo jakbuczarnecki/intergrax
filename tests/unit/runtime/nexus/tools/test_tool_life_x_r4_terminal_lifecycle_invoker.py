@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""R4 E1/E3 — RuntimeToolInvoker durable terminal recording on physical success."""
+"""R4 E1/E3 - RuntimeToolInvoker durable terminal recording on physical success."""
 
 from __future__ import annotations
 
@@ -91,14 +91,14 @@ def test_no_dependency_boundary_success_records_succeeded_before_return() -> Non
         input=_In(value=7),
     )
     with canonical_governed_execution_scope(_RUN_ID):
-        out = invoker._execute_once(  # noqa: SLF001 — E1 durable terminal path under test
+        out = invoker._execute_once(  # noqa: SLF001 - E1 durable terminal path under test
             _InvokeState(),
             "agent",
             contract,
             request,
         )
     assert out.value == 7
-    records = list(store._records.values())  # noqa: SLF001 — qualification inspects durable store
+    records = list(store._records.values())  # noqa: SLF001 - qualification inspects durable store
     assert len(records) == 1
     record = next(iter(records))
     assert record.physical_state is ExternalOperationPhysicalState.SUCCEEDED

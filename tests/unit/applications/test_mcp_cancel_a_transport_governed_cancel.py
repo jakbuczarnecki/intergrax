@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""TLX-TL11 CANCEL-A — MCP transport cancel → governed cooperative cancel."""
+"""TLX-TL11 CANCEL-A - MCP transport cancel → governed cooperative cancel."""
 
 from __future__ import annotations
 
@@ -602,7 +602,7 @@ async def test_cancel_a_l3_physical_http_client_abandon_admits_governed_cancel()
 
 @pytest.mark.asyncio
 async def test_own_a2_refused_handoff_raises_not_silent_transport_release() -> None:
-    """OWN-FINAL-01: shutdown refuses admission — no live execution without accountable owner."""
+    """OWN-FINAL-01: shutdown refuses admission - no live execution without accountable owner."""
     supervision = _transport_supervision()
     await supervision.shutdown_supervised_work(timeout_s=0.01)
     task = Task(tenant_id=_TENANT, user_id="u", message="m")

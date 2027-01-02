@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ERL evidence evaluation — contract tests."""
+"""ERL evidence evaluation - contract tests."""
 
 from __future__ import annotations
 

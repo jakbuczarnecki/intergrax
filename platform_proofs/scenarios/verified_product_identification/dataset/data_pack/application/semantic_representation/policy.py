@@ -48,7 +48,7 @@ class RepresentationPolicyProfile:
 
 
 def bounded_policy_v1() -> SemanticRepresentationPolicy:
-    """Default bounded policy — 8000 characters and 2000 estimated tokens."""
+    """Default bounded policy - 8000 characters and 2000 estimated tokens."""
     return SemanticRepresentationPolicy(
         max_characters=BOUNDED_POLICY_V1_CHARACTERS,
         max_tokens=BOUNDED_POLICY_V1_TOKENS,
@@ -58,7 +58,7 @@ def bounded_policy_v1() -> SemanticRepresentationPolicy:
 
 
 def bounded_policy_compact() -> SemanticRepresentationPolicy:
-    """Aggressive bounded policy — 4000 characters with shared token ceiling."""
+    """Aggressive bounded policy - 4000 characters with shared token ceiling."""
     return SemanticRepresentationPolicy(
         max_characters=BOUNDED_POLICY_COMPACT_CHARACTERS,
         max_tokens=BOUNDED_POLICY_V1_TOKENS,

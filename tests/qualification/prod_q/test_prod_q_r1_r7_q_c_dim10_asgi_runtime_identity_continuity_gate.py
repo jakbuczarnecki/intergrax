@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""R7-Q §C dimension 10 — ASGI runtime resolver identity continuity (strict production HTTP chain).
+"""R7-Q §C dimension 10 - ASGI runtime resolver identity continuity (strict production HTTP chain).
 
 D4 lifecycle closure and P2-C HTTP admission identity proofs remain separate, top-level
 qualification modules; DIM10 does not replay them via nested pytest subprocesses.
@@ -544,7 +544,7 @@ def test_c_dim10_close_01_http_after_explicit_session_close_denied(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path,
 ) -> None:
-    """DIM10-CLOSE-01 — close then request."""
+    """DIM10-CLOSE-01 - close then request."""
     with _dim10_http_fixture(
         monkeypatch,
         tmp_path,
@@ -577,7 +577,7 @@ def test_c_dim10_close_02_repeated_http_after_session_close_stays_denied(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path,
 ) -> None:
-    """DIM10-CLOSE-02 — repeated request after close."""
+    """DIM10-CLOSE-02 - repeated request after close."""
     with _dim10_http_fixture(
         monkeypatch,
         tmp_path,
@@ -602,7 +602,7 @@ def test_c_dim10_close_03_shutdown_during_in_flight_then_post_close_denied(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path,
 ) -> None:
-    """DIM10-CLOSE-03 — shutdown/admission ordering."""
+    """DIM10-CLOSE-03 - shutdown/admission ordering."""
     with _dim10_http_fixture(
         monkeypatch,
         tmp_path,
@@ -647,7 +647,7 @@ def test_c_dim10_close_04_scope_single_bound_unit_only(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path,
 ) -> None:
-    """DIM10-CLOSE-04 — strict production is one session / one bound unit per process slot."""
+    """DIM10-CLOSE-04 - strict production is one session / one bound unit per process slot."""
     with _dim10_http_fixture(
         monkeypatch,
         tmp_path,

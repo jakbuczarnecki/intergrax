@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-2D-C — remaining Application contract ownership gate."""
+"""EBH-2D-C - remaining Application contract ownership gate."""
 
 from __future__ import annotations
 

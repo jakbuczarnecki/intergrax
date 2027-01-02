@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-6B-C1 — policy-resolved durability and validated append intent boundary gates."""
+"""MP-6B-C1 - policy-resolved durability and validated append intent boundary gates."""
 
 from __future__ import annotations
 
@@ -122,7 +122,7 @@ def _intent(
 
 
 class _ContractFakeCollaborativeActivityAppendStore:
-    """Test-only store — materializes effective durability from intent only."""
+    """Test-only store - materializes effective durability from intent only."""
 
     def __init__(self, *, recorded_at: datetime = _RECORDED) -> None:
         self._recorded_at = recorded_at

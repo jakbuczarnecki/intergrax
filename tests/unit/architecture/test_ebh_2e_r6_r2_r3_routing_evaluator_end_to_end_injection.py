@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-2E-R6-R2-R3 — routing evaluator end-to-end injection through resolver composition."""
+"""EBH-2E-R6-R2-R3 - routing evaluator end-to-end injection through resolver composition."""
 
 from __future__ import annotations
 
@@ -35,7 +35,7 @@ _APPLICATION_RESOLVER = _REPO_ROOT / "intergrax/applications/_shared/llm_resolve
 
 
 class _SequentialRoutingEvaluator:
-    """Stateful external evaluator — no platform evaluator inheritance."""
+    """Stateful external evaluator - no platform evaluator inheritance."""
 
     def __init__(
         self,

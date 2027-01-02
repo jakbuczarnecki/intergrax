@@ -1,4 +1,4 @@
-"""Outbound integration contract — response visible to the commerce application."""
+"""Outbound integration contract - response visible to the commerce application."""
 
 from __future__ import annotations
 

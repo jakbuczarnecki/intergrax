@@ -152,7 +152,7 @@ class _FixedTargetResolver:
 
 
 class _TestAdaptationTargetSource:
-    """Independent per-key revision map — default ``rev-1`` for adaptation unit tests."""
+    """Independent per-key revision map - default ``rev-1`` for adaptation unit tests."""
 
     def __init__(
         self,

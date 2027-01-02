@@ -538,7 +538,7 @@ async def test_google_drive_facade_coordinator_restart_inventory_incremental_and
 
     run_results: list[KnowledgeSyncRunResult] = []
 
-    # Runtime A — first inventory page
+    # Runtime A - first inventory page
     runtime_a = _build_runtime(
         scenario=scenario,
         document_store=document_store,
@@ -588,7 +588,7 @@ async def test_google_drive_facade_coordinator_restart_inventory_incremental_and
         assert state is not None
         assert state.status is KnowledgeRemoteItemStatus.ACTIVE
 
-    # Runtime B — inventory continuation
+    # Runtime B - inventory continuation
     runtime_b = _build_runtime(
         scenario=scenario,
         document_store=document_store,
@@ -647,7 +647,7 @@ async def test_google_drive_facade_coordinator_restart_inventory_incremental_and
     assert len(delivery_ids_after_b) == 2
     assert len(delivery_ids_after_b) == len(sink.durable_delivery_ids)
 
-    # Runtime C — incremental sync
+    # Runtime C - incremental sync
     runtime_c = _build_runtime(
         scenario=scenario,
         document_store=document_store,

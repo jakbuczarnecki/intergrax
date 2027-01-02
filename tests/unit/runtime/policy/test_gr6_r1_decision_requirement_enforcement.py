@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-6-R1 — Decision requirement enforcement at canonical side-effect boundary."""
+"""GR-6-R1 - Decision requirement enforcement at canonical side-effect boundary."""
 
 from __future__ import annotations
 

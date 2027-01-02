@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Enterprise Scale & Resilience W1 — bounded concurrent work and global deadline."""
+"""Enterprise Scale & Resilience W1 - bounded concurrent work and global deadline."""
 
 from __future__ import annotations
 

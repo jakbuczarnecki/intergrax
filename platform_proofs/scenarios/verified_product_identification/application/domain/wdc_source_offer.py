@@ -1,4 +1,4 @@
-"""Typed WDC source offer — provider-neutral source payload boundary."""
+"""Typed WDC source offer - provider-neutral source payload boundary."""
 
 from __future__ import annotations
 

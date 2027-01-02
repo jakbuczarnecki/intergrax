@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""TENANT-X-FINAL fast gates — cross-wave adversarial reconciliation."""
+"""TENANT-X-FINAL fast gates - cross-wave adversarial reconciliation."""
 
 from __future__ import annotations
 

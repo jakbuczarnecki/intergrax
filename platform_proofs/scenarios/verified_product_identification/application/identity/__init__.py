@@ -1,4 +1,4 @@
-"""Product identity hypothesis layer — propositions with evidence, not verified truth."""
+"""Product identity hypothesis layer - propositions with evidence, not verified truth."""
 
 from platform_proofs.scenarios.verified_product_identification.application.identity.composition import (
     build_product_identity_hypothesis_service,

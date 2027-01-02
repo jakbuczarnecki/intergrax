@@ -107,7 +107,7 @@ def _catalog_service(*records: MarketplaceListingRecord) -> MarketplaceCatalogSe
 
 
 class _CustomMarketplaceDiagnosticSink:
-    """Structural plugin — no subclass of platform defaults."""
+    """Structural plugin - no subclass of platform defaults."""
 
     def __init__(self) -> None:
         self.events: list[MarketplaceDiagnosticEvent] = []

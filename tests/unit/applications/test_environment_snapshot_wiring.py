@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""APP-EVOL-1 — EnvironmentSnapshot capture on task intake."""
+"""APP-EVOL-1 - EnvironmentSnapshot capture on task intake."""
 
 from __future__ import annotations
 

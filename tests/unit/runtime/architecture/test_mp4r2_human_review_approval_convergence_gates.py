@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-4R2 — single canonical human judgment; legacy Approval authority retired."""
+"""MP-4R2 - single canonical human judgment; legacy Approval authority retired."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""Thin scenario proof runner — configure, invoke application, evaluate, write artifacts."""
+"""Thin scenario proof runner - configure, invoke application, evaluate, write artifacts."""
 
 from __future__ import annotations
 

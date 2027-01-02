@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""W4-F07 — the REAL IIAC activation gate and EVOL-X preflight in fresh clones of this repository.
+"""W4-F07 - the REAL IIAC activation gate and EVOL-X preflight in fresh clones of this repository.
 
 The RA-B4-01 fresh-checkout tests in ``tests/unit/qualification/test_evol_x_closure_preflight_b4.py`` build synthetic
 repositories with their own activation record, so they cannot see a defect in the committed activation record

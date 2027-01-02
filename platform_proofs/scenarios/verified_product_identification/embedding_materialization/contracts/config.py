@@ -1,4 +1,4 @@
-"""Embedding materialization configuration — scenario-owned, provider-neutral."""
+"""Embedding materialization configuration - scenario-owned, provider-neutral."""
 
 from __future__ import annotations
 

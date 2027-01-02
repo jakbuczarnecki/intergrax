@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DS-MIG-05 — retired Critic policy surface must not exist in active production."""
+"""DS-MIG-05 - retired Critic policy surface must not exist in active production."""
 
 from __future__ import annotations
 

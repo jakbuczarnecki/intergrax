@@ -3,7 +3,7 @@
 """Composition-only fixture: exercise canonical harness-host MSE wiring (MP-7C).
 
 Private Collaborative Work and host-wiring imports stay in this module.
-The Tier-3 consumer never imports this graph — it receives only the public Protocol.
+The Tier-3 consumer never imports this graph - it receives only the public Protocol.
 """
 
 from __future__ import annotations
@@ -117,7 +117,7 @@ def strict_host_environment() -> ApplicationEnvironmentProfile:
 
 
 def non_strict_host_environment() -> ApplicationEnvironmentProfile:
-    """Non-strict host — canonical wiring returns authorization_port=None."""
+    """Non-strict host - canonical wiring returns authorization_port=None."""
     base = ApplicationEnvironmentProfile()
     return base.model_copy(
         update={
@@ -405,7 +405,7 @@ def compose_host_materialized_default_wiring(
     collaborative_work_integration_profile: IntegrationProfile | None = None,
     runtime_policy_evaluator: MeaningfulSideEffectPolicyEvaluator | None = None,
 ) -> HarnessMeaningfulSideEffectAuthorizationWiring:
-    """Strict host without injected repos — resolver materializes via provider selection."""
+    """Strict host without injected repos - resolver materializes via provider selection."""
     with patch(
         "intergrax.applications._shared.harness_meaningful_side_effect_authorization_wiring.resolve_collaborative_work_repositories",
         side_effect=resolve_repositories,

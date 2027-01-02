@@ -232,7 +232,7 @@ def run_startup_health() -> DockerSystemScenarioResult:
         provider = production_decision_integration_composition_provider()
         engine = DecisionSystemIntegrationFactory.create_engine(provider)
         result = engine.integrate_lifecycle(_reference_source("docker-startup-001"))
-    except Exception as exc:  # noqa: BLE001 — qualification boundary
+    except Exception as exc:  # noqa: BLE001 - qualification boundary
         return _fail(scenario_id, f"composition startup failed: {exc}")
 
     if result.status is not DecisionIntegrationStatus.SUCCESS:

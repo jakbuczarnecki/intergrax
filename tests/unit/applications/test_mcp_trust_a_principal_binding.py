@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""TLX-TL11 TRUST-A — MCP harness principal binding and adversarial negatives."""
+"""TLX-TL11 TRUST-A - MCP harness principal binding and adversarial negatives."""
 
 from __future__ import annotations
 

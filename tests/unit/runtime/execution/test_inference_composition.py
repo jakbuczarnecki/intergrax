@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-10-R6-R1 — governed inference composition contract proofs."""
+"""GR-10-R6-R1 - governed inference composition contract proofs."""
 
 from __future__ import annotations
 

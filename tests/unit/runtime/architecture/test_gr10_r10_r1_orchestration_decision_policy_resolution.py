@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-10-R10-R1 — production DecisionRequirementPolicy resolution fail-closed proofs."""
+"""GR-10-R10-R1 - production DecisionRequirementPolicy resolution fail-closed proofs."""
 
 from __future__ import annotations
 

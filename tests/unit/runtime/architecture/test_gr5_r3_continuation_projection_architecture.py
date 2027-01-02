@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-5-R3 architecture gates — projection contract and coordinator boundaries."""
+"""GR-5-R3 architecture gates - projection contract and coordinator boundaries."""
 
 from __future__ import annotations
 

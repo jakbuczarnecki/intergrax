@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B4-B — cancellation during drain releases capacity."""
+"""EE-B4-B - cancellation during drain releases capacity."""
 
 from __future__ import annotations
 

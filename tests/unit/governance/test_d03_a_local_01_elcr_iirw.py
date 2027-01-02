@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""D03-A-LOCAL-01 — local ELCR-IIRW continuity, fail-closed and isolated."""
+"""D03-A-LOCAL-01 - local ELCR-IIRW continuity, fail-closed and isolated."""
 
 from __future__ import annotations
 

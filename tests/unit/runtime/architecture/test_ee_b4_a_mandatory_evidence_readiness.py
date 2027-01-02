@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B4-A — mandatory evidence persistence vs readiness."""
+"""EE-B4-A - mandatory evidence persistence vs readiness."""
 
 from __future__ import annotations
 

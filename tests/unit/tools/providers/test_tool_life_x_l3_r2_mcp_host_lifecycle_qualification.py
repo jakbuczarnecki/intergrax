@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""TOOL-LIFE-X L3-R2 — canonical MCP host lifecycle + full subprocess adversarial matrix."""
+"""TOOL-LIFE-X L3-R2 - canonical MCP host lifecycle + full subprocess adversarial matrix."""
 
 from __future__ import annotations
 
@@ -47,7 +47,7 @@ def _completed_result(answer: str = "host-ok") -> TaskResult:
 
 @pytest.mark.asyncio
 async def test_l3r2_host_run_agent_delegates_to_host_task_execution_port() -> None:
-    """Contract test — MCP ``run_agent`` maps intake and calls HostTaskExecutionPort (not ToolRuntime E2E)."""
+    """Contract test - MCP ``run_agent`` maps intake and calls HostTaskExecutionPort (not ToolRuntime E2E)."""
     port = AsyncMock(spec=HostTaskExecutionPort)
     port.execute = AsyncMock(return_value=_completed_result("delegated"))
     registry = AgentRegistry()

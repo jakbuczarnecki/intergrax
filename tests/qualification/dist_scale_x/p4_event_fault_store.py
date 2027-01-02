@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Qualification-only DocumentStore wrapper — denies runtime-event partitions (F-EVENT)."""
+"""Qualification-only DocumentStore wrapper - denies runtime-event partitions (F-EVENT)."""
 
 from __future__ import annotations
 

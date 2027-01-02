@@ -1,4 +1,4 @@
-"""Identity hypothesis evidence evaluation — reranking and contradiction state."""
+"""Identity hypothesis evidence evaluation - reranking and contradiction state."""
 
 from platform_proofs.scenarios.verified_product_identification.application.identity_evaluation.composition import (
     build_identity_hypothesis_evaluation_service,

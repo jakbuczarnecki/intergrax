@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DIAG-1P1 causal evidence persistence conformance — shared contract across backends."""
+"""DIAG-1P1 causal evidence persistence conformance - shared contract across backends."""
 
 from __future__ import annotations
 

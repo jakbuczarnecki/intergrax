@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-10-R13-R1 — fail-safe orchestration reliability outcome classification."""
+"""GR-10-R13-R1 - fail-safe orchestration reliability outcome classification."""
 
 from __future__ import annotations
 

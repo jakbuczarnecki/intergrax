@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B2 — recovery interruption (stale writer / no sealed reopen)."""
+"""EE-B2 - recovery interruption (stale writer / no sealed reopen)."""
 
 from __future__ import annotations
 

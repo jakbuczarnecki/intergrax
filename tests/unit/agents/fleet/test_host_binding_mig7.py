@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ACP-MIG-7 — post-fleet-migration host binding smoke for key Tier-3 manifests."""
+"""ACP-MIG-7 - post-fleet-migration host binding smoke for key Tier-3 manifests."""
 
 from __future__ import annotations
 

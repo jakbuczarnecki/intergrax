@@ -451,7 +451,7 @@ def test_bg_q7_terminal_redelivery_safe_disposition() -> None:
 
 
 class _FakeTaskQueue(TaskQueue):
-    """Plugin queue — synchronous dispatch for qualification only."""
+    """Plugin queue - synchronous dispatch for qualification only."""
 
     def __init__(self, worker: Callable[[TaskRequest], bytes]) -> None:
         self._worker = worker

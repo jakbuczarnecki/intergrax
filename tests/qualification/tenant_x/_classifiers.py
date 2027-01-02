@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""TENANT-X surface classifiers — bounded positive evidence; fail-closed UNKNOWN default."""
+"""TENANT-X surface classifiers - bounded positive evidence; fail-closed UNKNOWN default."""
 
 from __future__ import annotations
 
@@ -364,12 +364,12 @@ def _classify_optional_tenant(
 ) -> TenantSurfaceRecord:
     semantics = OptionalTenantSemantics.UNKNOWN
     blocker = TenantBlockerClass.TRACKED_FREEZE_DEBT
-    note = "Optional tenant field — semantics require admission/conversion evidence"
+    note = "Optional tenant field \u2014 semantics require admission/conversion evidence"
 
     if candidate.module_path.endswith("agent_runtime_io.py"):
         semantics = OptionalTenantSemantics.SAFE_INGRESS_REQUIRES_LATER
         blocker = TenantBlockerClass.NONE
-        note = "RuntimeRequest optional tenant_id evaluated at envelope conversion — not automatic debt"
+        note = "RuntimeRequest optional tenant_id evaluated at envelope conversion \u2014 not automatic debt"
     elif candidate.module_path.startswith("applications/"):
         semantics = OptionalTenantSemantics.LEGACY_COMPATIBILITY_SEAM
         note = "Application-local optional tenant seam"
@@ -579,7 +579,7 @@ def classify_candidate(candidate: TenantDiscoveryCandidate) -> TenantSurfaceReco
                 cross_tenant_contract=None,
                 evidence_refs=("TENANT-X-P0:validator_marker_only",),
                 blocker_class=TenantBlockerClass.NONE,
-                blocker_note="Validator marker — semantic VALIDATOR; not mint/rewrite authority",
+                blocker_note="Validator marker \u2014 semantic VALIDATOR; not mint/rewrite authority",
             ),
             candidate,
         )
@@ -643,7 +643,7 @@ def classify_candidate(candidate: TenantDiscoveryCandidate) -> TenantSurfaceReco
             propagation = TenantPropagationRole.IDENTITY_DERIVATION
             identity = TenantIdentitySource.UNKNOWN
             ev = ("TENANT-X-P0:mint:literal_rewrite_kwarg",)
-            note = "Independent literal tenant kwarg — mint/rewrite candidate"
+            note = "Independent literal tenant kwarg \u2014 mint/rewrite candidate"
         elif TenantAstEvidenceKind.TENANT_KWARG_DERIVED_FROM_PARENT.value in kinds:
             ev = ("TENANT-X-P0:provenance:current_head:derive_same",)
         return finalize_surface_record(

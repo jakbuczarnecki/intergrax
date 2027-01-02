@@ -1,4 +1,4 @@
-"""Proof harness — provider control, application execution, and observation."""
+"""Proof harness - provider control, application execution, and observation."""
 
 from __future__ import annotations
 

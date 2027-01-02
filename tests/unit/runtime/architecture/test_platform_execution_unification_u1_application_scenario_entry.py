@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""U1 — supported application and scenario production entries resolve through canonical host execution."""
+"""U1 - supported application and scenario production entries resolve through canonical host execution."""
 
 from __future__ import annotations
 

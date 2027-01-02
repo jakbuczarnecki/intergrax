@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DS-E2E-12 — deterministic tests for typed planner action-context transport."""
+"""DS-E2E-12 - deterministic tests for typed planner action-context transport."""
 
 from __future__ import annotations
 

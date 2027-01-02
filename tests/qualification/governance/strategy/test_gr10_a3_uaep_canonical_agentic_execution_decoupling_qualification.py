@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-10-A3 — checkpoint persistence decoupled from acp.session.v1 execution branch."""
+"""GR-10-A3 - checkpoint persistence decoupled from acp.session.v1 execution branch."""
 
 from __future__ import annotations
 

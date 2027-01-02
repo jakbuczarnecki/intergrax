@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PDC-D6 F-D6-12 — no provider text in the credential-unavailable error chain."""
+"""PDC-D6 F-D6-12 - no provider text in the credential-unavailable error chain."""
 
 from __future__ import annotations
 

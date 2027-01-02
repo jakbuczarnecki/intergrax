@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NT-REG-09-1 — completeness of the banned vendor SDK list enforced by NT-REG-09-2."""
+"""NT-REG-09-1 - completeness of the banned vendor SDK list enforced by NT-REG-09-2."""
 
 from __future__ import annotations
 

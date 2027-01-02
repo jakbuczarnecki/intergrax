@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-5E/R2-H2-Q1 — mandatory frozen regression closure qualification."""
+"""NPSC-5E/R2-H2-Q1 - mandatory frozen regression closure qualification."""
 
 from __future__ import annotations
 

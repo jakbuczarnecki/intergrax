@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UE-9BR2 — production event runtime must not retain legacy spine compatibility."""
+"""UE-9BR2 - production event runtime must not retain legacy spine compatibility."""
 
 from __future__ import annotations
 

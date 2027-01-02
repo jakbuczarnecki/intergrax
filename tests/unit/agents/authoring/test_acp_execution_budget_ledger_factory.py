@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ACP execution budget — ExecutionBudgetLedgerFactory injection (HARDENING-9.2A)."""
+"""ACP execution budget - ExecutionBudgetLedgerFactory injection (HARDENING-9.2A)."""
 
 from __future__ import annotations
 

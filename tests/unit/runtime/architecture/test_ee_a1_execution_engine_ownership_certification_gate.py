@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-A1 — Execution Engine ownership & boundary certification gate."""
+"""EE-A1 - Execution Engine ownership & boundary certification gate."""
 
 from __future__ import annotations
 

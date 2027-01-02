@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-10-R14 — orchestration Governance Evidence enterprise proofs."""
+"""GR-10-R14 - orchestration Governance Evidence enterprise proofs."""
 
 from __future__ import annotations
 

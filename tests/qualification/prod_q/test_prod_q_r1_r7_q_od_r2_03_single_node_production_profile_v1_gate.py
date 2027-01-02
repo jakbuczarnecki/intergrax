@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PROD-Q OD-R2-03 — single-node Linux VM production profile v1 (CONFIGURED / REPO-TESTED gates)."""
+"""PROD-Q OD-R2-03 - single-node Linux VM production profile v1 (CONFIGURED / REPO-TESTED gates)."""
 
 from __future__ import annotations
 

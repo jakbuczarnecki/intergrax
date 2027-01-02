@@ -1,4 +1,4 @@
-"""Provisioning lifecycle coordinator — enforces phase order without vendor coupling."""
+"""Provisioning lifecycle coordinator - enforces phase order without vendor coupling."""
 
 from __future__ import annotations
 

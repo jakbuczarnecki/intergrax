@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B3-A — identity spoofing and mint authority gate."""
+"""EE-B3-A - identity spoofing and mint authority gate."""
 
 from __future__ import annotations
 

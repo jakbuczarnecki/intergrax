@@ -234,7 +234,7 @@ def query_all_problems_for_tenant(
     *,
     page_limit: int = 500,
 ) -> tuple[Problem, ...]:
-    """Conformance/test helper — paginated tenant materialization (not production API)."""
+    """Conformance/test helper - paginated tenant materialization (not production API)."""
     problems: list[Problem] = []
     cursor: str | None = None
     while True:

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-2D-B — Environment/Profile contract ownership gate."""
+"""EBH-2D-B - Environment/Profile contract ownership gate."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""QUAL-X-P4 — determinism, environment classification & reproducibility (Q09, Q10)."""
+"""QUAL-X-P4 - determinism, environment classification & reproducibility (Q09, Q10)."""
 
 from __future__ import annotations
 
@@ -110,7 +110,7 @@ class QualXP4CleanCheckoutStep:
 
 @dataclass(frozen=True, slots=True)
 class QualXP4CleanCheckoutProcedure:
-    """Local-only P4 verification recipe — not full FRZ-REG-07 platform certification."""
+    """Local-only P4 verification recipe - not full FRZ-REG-07 platform certification."""
 
     code_revision_command: str
     required_env_defaults: tuple[tuple[str, str], ...]
@@ -153,7 +153,7 @@ QUAL_X_P4_CLEAN_CHECKOUT_PROCEDURE: QualXP4CleanCheckoutProcedure = QualXP4Clean
         "R1-SQLITE disposition record fields from P4 gates (no secrets)",
     ),
     verification_status=(
-        "PARTIAL — P4 batch demonstrated on implementation worktree; "
+        "PARTIAL \u2014 P4 batch demonstrated on implementation worktree; "
         "not independent clean-checkout FRZ-REG-07 closure"
     ),
     steps=(

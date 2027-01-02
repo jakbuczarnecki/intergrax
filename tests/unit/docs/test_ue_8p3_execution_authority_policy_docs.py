@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UE-8P3 — canonical docs freeze pluggable ExecutionAuthorityPolicy semantics."""
+"""UE-8P3 - canonical docs freeze pluggable ExecutionAuthorityPolicy semantics."""
 
 from __future__ import annotations
 

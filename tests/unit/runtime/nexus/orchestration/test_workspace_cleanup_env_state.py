@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""APP-CON-8 — clear isolation refs from task env state after cleanup."""
+"""APP-CON-8 - clear isolation refs from task env state after cleanup."""
 
 from __future__ import annotations
 

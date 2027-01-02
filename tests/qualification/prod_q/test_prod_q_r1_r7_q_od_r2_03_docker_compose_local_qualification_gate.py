@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PROD-Q OD-R2-03 — Docker Compose local qualification (CONFIGURED / REPO-TESTED gates)."""
+"""PROD-Q OD-R2-03 - Docker Compose local qualification (CONFIGURED / REPO-TESTED gates)."""
 
 from __future__ import annotations
 
@@ -59,7 +59,7 @@ def test_dcq_02_qualification_surface_preserves_sanctioned_startup_seam() -> Non
     assert "single_node_profile_v1_admission_gate" in entry
     assert "INTERGRAX_GCA_STRICT_SERVE_EXEC" in entry
     assert "open_gca_strict_production_serving_session_from_single_node_production_profile_v1" in entry
-    assert "BLOCKED — PACKAGE B OPERATOR SERVE CONFIGURATION REQUIRED" in entry
+    assert "BLOCKED - PACKAGE B OPERATOR SERVE CONFIGURATION REQUIRED" in entry
     linux = _LINUX_ENTRYPOINT.read_text(encoding="utf-8")
     assert "single_node_profile_v1_admission_gate" in linux
 

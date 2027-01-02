@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""OBS L3→L4 depth gate — unified journal, spine wiring, payload registry, export."""
+"""OBS L3→L4 depth gate - unified journal, spine wiring, payload registry, export."""
 
 from __future__ import annotations
 

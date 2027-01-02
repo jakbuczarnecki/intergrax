@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NT-DEBT-04-1 — PDC debt register PARTIAL rows (Table B) carry one owner and one disposition."""
+"""NT-DEBT-04-1 - PDC debt register PARTIAL rows (Table B) carry one owner and one disposition."""
 
 from __future__ import annotations
 

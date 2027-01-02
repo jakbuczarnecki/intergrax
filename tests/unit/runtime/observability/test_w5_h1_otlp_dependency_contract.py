@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""W5-H1 — OTLP optional capability dependency & qualification profile contract."""
+"""W5-H1 - OTLP optional capability dependency & qualification profile contract."""
 
 from __future__ import annotations
 

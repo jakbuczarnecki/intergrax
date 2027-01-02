@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""SKILL-X — resolver store precedence when KV and document backends coexist."""
+"""SKILL-X - resolver store precedence when KV and document backends coexist."""
 
 from __future__ import annotations
 

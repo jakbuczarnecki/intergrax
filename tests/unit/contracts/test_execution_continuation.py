@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-5-R1 — ExecutionContinuationPort contract, state machine, and pluginability."""
+"""GR-5-R1 - ExecutionContinuationPort contract, state machine, and pluginability."""
 
 from __future__ import annotations
 
@@ -122,7 +122,7 @@ def _resolution_command(
 
 
 class _DictExecutionContinuationPort:
-    """Test double A — dict keyed by continuation_id."""
+    """Test double A - dict keyed by continuation_id."""
 
     def __init__(self) -> None:
         self._store: dict[str, PendingExecutionContinuation] = {}
@@ -218,7 +218,7 @@ class _DictExecutionContinuationPort:
 
 
 class _ListExecutionContinuationPort:
-    """Test double B — linear store (different structure, same semantics)."""
+    """Test double B - linear store (different structure, same semantics)."""
 
     def __init__(self) -> None:
         self._entries: list[PendingExecutionContinuation] = []

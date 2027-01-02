@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B3-C — shared deterministic abuse-case fixtures (test-only)."""
+"""EE-B3-C - shared deterministic abuse-case fixtures (test-only)."""
 
 from __future__ import annotations
 

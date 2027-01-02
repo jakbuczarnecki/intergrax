@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MCP-RC MRC-4 — dedicated MCP invocation correlation id (R-P7-01 / REQ-MCP-OBS-01, OD-MCP-RC-01 D-5)."""
+"""MCP-RC MRC-4 - dedicated MCP invocation correlation id (R-P7-01 / REQ-MCP-OBS-01, OD-MCP-RC-01 D-5)."""
 
 from __future__ import annotations
 

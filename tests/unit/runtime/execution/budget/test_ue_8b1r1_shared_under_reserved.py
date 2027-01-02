@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UE-8B1R1 — shared-under-reserved immediate backing debit proofs."""
+"""UE-8B1R1 - shared-under-reserved immediate backing debit proofs."""
 
 from __future__ import annotations
 

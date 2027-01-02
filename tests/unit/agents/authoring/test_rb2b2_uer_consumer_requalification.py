@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""RB-2B2 — behavioral re-proof for historical EXECUTION_RUNTIME-01…06 consumer/kernel gaps."""
+"""RB-2B2 - behavioral re-proof for historical EXECUTION_RUNTIME-01…06 consumer/kernel gaps."""
 
 from __future__ import annotations
 

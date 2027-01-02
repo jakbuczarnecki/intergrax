@@ -1,4 +1,4 @@
-"""Scenario-owned embedding configuration — swappable via ``VPI_EMBEDDING_*`` env."""
+"""Scenario-owned embedding configuration - swappable via ``VPI_EMBEDDING_*`` env."""
 
 from __future__ import annotations
 

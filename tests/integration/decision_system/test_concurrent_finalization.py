@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DS-E2E-07 — concurrent finalization race (multiprocess)."""
+"""DS-E2E-07 - concurrent finalization race (multiprocess)."""
 
 from __future__ import annotations
 

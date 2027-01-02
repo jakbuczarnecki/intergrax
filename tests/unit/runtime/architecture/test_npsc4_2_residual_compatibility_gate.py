@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-4.2 — residual compatibility and legacy seam retirement gates."""
+"""NPSC-4.2 - residual compatibility and legacy seam retirement gates."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""HARNESS-02-R2 — canonical wall-time authority vs legacy BudgetEnforcer (Q15)."""
+"""HARNESS-02-R2 - canonical wall-time authority vs legacy BudgetEnforcer (Q15)."""
 
 from __future__ import annotations
 

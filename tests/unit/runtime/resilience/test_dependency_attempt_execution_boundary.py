@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""W2-B2 — DependencyAttemptExecutionBoundary behavioral tests."""
+"""W2-B2 - DependencyAttemptExecutionBoundary behavioral tests."""
 
 from __future__ import annotations
 

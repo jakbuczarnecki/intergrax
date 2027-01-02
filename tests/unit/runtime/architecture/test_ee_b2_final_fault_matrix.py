@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B2-FINAL — fault matrix F-01..F-12 coverage registry."""
+"""EE-B2-FINAL - fault matrix F-01..F-12 coverage registry."""
 
 from __future__ import annotations
 

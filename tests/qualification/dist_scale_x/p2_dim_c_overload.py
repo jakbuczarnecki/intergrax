@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Dimension C overload step — rate-controlled offered load vs N=2 baseline."""
+"""Dimension C overload step - rate-controlled offered load vs N=2 baseline."""
 
 from __future__ import annotations
 
@@ -110,5 +110,5 @@ def assert_overload_acceptance(accounting: OverloadStepAccounting) -> None:
     )
     if not backlog_observed:
         raise AssertionError(
-            "required overload did not produce backlog or incomplete work — queue behavior not confirmed",
+            "required overload did not produce backlog or incomplete work \u2014 queue behavior not confirmed",
         )

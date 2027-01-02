@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""OBS-DIAG-X5A — qualification evidence integrity, anti-drift, and lifecycle gates."""
+"""OBS-DIAG-X5A - qualification evidence integrity, anti-drift, and lifecycle gates."""
 
 from __future__ import annotations
 

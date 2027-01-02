@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""OBS-DIAG-X4 — real cross-process Kafka async and HITL recovery spine E2E."""
+"""OBS-DIAG-X4 - real cross-process Kafka async and HITL recovery spine E2E."""
 
 from __future__ import annotations
 

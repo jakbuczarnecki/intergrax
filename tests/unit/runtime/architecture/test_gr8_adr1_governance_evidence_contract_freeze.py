@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-8-ADR1 — frozen Governance Evidence public contract regression gates."""
+"""GR-8-ADR1 - frozen Governance Evidence public contract regression gates."""
 
 from __future__ import annotations
 

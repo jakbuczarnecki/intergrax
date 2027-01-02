@@ -369,7 +369,7 @@ def test_repository_conflict() -> None:
 
 
 class _CustomSelector:
-    """Structural plugin — does not inherit from default selector."""
+    """Structural plugin - does not inherit from default selector."""
 
     def select(
         self,

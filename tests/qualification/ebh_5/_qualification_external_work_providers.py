@@ -17,7 +17,7 @@ from tests.unit.integrations.test_external_work_integration import (
 
 
 class QualExternalWorkAlphaIntegration(_InMemoryExternalWorkIntegration):
-    """Sanctioned qualification provider A — distinct type and descriptor identity."""
+    """Sanctioned qualification provider A - distinct type and descriptor identity."""
 
     def discover(self) -> ExternalWorkProviderDescriptor:
         base = super().discover()
@@ -35,7 +35,7 @@ class QualExternalWorkAlphaIntegration(_InMemoryExternalWorkIntegration):
 
 
 class QualExternalWorkBetaIntegration(_InMemoryExternalWorkIntegration):
-    """Sanctioned qualification provider B — distinct type and descriptor identity."""
+    """Sanctioned qualification provider B - distinct type and descriptor identity."""
 
     def discover(self) -> ExternalWorkProviderDescriptor:
         base = super().discover()

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P0 — execution certification parallelization inventory static gates."""
+"""P0 - execution certification parallelization inventory static gates."""
 
 from __future__ import annotations
 

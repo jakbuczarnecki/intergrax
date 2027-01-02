@@ -200,7 +200,7 @@ async def _run_all_scenarios(
         if isinstance(item, PersistedIndexedEvidenceV2)
     )
     scenario_1 = _scenario_checks(
-        name="01 REALITY — current blocker changes the decision",
+        name="01 REALITY \u2014 current blocker changes the decision",
         expected=SemanticDecisionV1.NO,
         observed=decision_1,
         http_reads=http_1,
@@ -235,7 +235,7 @@ async def _run_all_scenarios(
     run_2, http_2, llm_2 = await _run_ask(harness, run_id=scenario_2_run_id)
     decision_2 = normalize_decision(answer=run_2.answer, status=run_2.status)
     scenario_2 = _scenario_checks(
-        name="02 FRESHNESS — reality changes, policy does not",
+        name="02 FRESHNESS \u2014 reality changes, policy does not",
         expected=SemanticDecisionV1.YES,
         observed=decision_2,
         http_reads=http_2,
@@ -276,7 +276,7 @@ async def _run_all_scenarios(
         None,
     )
     scenario_3 = _scenario_checks(
-        name="03 AUTHORITY — revoked means physically not called",
+        name="03 AUTHORITY \u2014 revoked means physically not called",
         expected=SemanticDecisionV1.CANNOT_DETERMINE,
         observed=decision_3,
         http_reads=http_3,
@@ -356,7 +356,7 @@ async def _run_all_scenarios(
         ]
     )
     scenario_4 = FlagshipProofScenarioResultV1(
-        name="04 HISTORY — why was NO valid then?",
+        name="04 HISTORY \u2014 why was NO valid then?",
         passed=history_ok,
         expected=SemanticDecisionV1.NO,
         observed=normalize_decision(
@@ -418,7 +418,7 @@ def run_flagship_proof(
 
 def _print_terminal(result: FlagshipProofResultV1) -> None:
     print(_BANNER)
-    print("INTERGRAX — GOVERNED HYBRID KNOWLEDGE PROOF")
+    print("INTERGRAX \u2014 GOVERNED HYBRID KNOWLEDGE PROOF")
     print(_BANNER)
     print()
     for scenario in (

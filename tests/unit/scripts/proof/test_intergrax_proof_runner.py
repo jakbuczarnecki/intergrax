@@ -190,7 +190,7 @@ def test_child_subprocess_inherits_proof_environment(
     assert captured_env.get("INTERGRAX_TEST_ENV_VALUE") == "from-dotenv"
 
 
-# Deliberately fake secret-shaped values — not real credentials; avoid live token formats
+# Deliberately fake secret-shaped values - not real credentials; avoid live token formats
 # so push protection does not block commits while still proving no child output is persisted.
 _SECRET_CANARY = "SECRET_CANARY_do_not_persist_this_value_7f3a9b"
 _FAKE_XAPP = "FAKE_SLACK_XAPP_TOKEN_NOT_REAL_7f3a9b"

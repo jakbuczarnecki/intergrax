@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DG-001D R2 — supervisor pre-engine failure producer tests."""
+"""DG-001D R2 - supervisor pre-engine failure producer tests."""
 
 from __future__ import annotations
 

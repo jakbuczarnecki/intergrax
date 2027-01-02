@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PROD-Q-R1-R7-D3-R1 — mandatory recovery coverage and projection cache integrity."""
+"""PROD-Q-R1-R7-D3-R1 - mandatory recovery coverage and projection cache integrity."""
 
 from __future__ import annotations
 

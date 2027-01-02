@@ -18,7 +18,7 @@ from intergrax.runtime.external_operations.worker_execution_ownership_revocation
 
 @dataclass(frozen=True, slots=True)
 class QualificationWorkerExecutionCommitAuthorityLossPolicy:
-    """Test-only policy — never use in production composition."""
+    """Test-only policy - never use in production composition."""
 
     def require_commit_authority_loss_admitted(
         self,

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PROD-Q-R1-DUR-01 — ADR-02-R3 NEG-SEAL qualification (focused slice)."""
+"""PROD-Q-R1-DUR-01 - ADR-02-R3 NEG-SEAL qualification (focused slice)."""
 
 from __future__ import annotations
 
@@ -439,5 +439,5 @@ def test_reload_after_reconciliation(state_path: Path) -> None:
     store.close()
 
 
-# Deferred: NEG-SEAL-02 (OS new-process restart), NEG-SEAL-03 (corrupt file — existing UCA-6C),
+# Deferred: NEG-SEAL-02 (OS new-process restart), NEG-SEAL-03 (corrupt file - existing UCA-6C),
 # NEG-SEAL-05 (composition gate), NEG-SEAL-06, NEG-SEAL-07, NEG-SEAL-10, NEG-SEAL-11

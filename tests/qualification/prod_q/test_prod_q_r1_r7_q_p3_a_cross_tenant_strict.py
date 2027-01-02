@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PROD-Q-R1-R7-Q-P3-A — cross-tenant strict production activation and HTTP admission."""
+"""PROD-Q-R1-R7-Q-P3-A - cross-tenant strict production activation and HTTP admission."""
 
 from __future__ import annotations
 

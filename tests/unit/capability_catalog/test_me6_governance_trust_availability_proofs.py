@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ME-6 — governance / trust / availability narrowing qualification proofs."""
+"""ME-6 - governance / trust / availability narrowing qualification proofs."""
 
 from __future__ import annotations
 
@@ -353,7 +353,7 @@ def test_custom_governance_evaluator_plugs_in_without_core_changes() -> None:
 
 
 class _CustomTrustProjectionEvaluator:
-    """Plugin trust evidence — structural CapabilityGovernanceEvaluator, not a core subclass."""
+    """Plugin trust evidence - structural CapabilityGovernanceEvaluator, not a core subclass."""
 
     @property
     def evaluator_id(self) -> str:

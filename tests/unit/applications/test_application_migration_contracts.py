@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""APP-EVOL-2/2b — ApplicationMigration and typed sub-migration contracts."""
+"""APP-EVOL-2/2b - ApplicationMigration and typed sub-migration contracts."""
 
 from __future__ import annotations
 

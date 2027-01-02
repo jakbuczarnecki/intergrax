@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""TOOL-ENG-16 — ToolInvocationPattern protocol conformance."""
+"""TOOL-ENG-16 - ToolInvocationPattern protocol conformance."""
 
 from __future__ import annotations
 

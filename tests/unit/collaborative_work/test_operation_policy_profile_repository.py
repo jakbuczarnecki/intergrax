@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""COLLAB-WORK-1G — operation policy profile repository tests."""
+"""COLLAB-WORK-1G - operation policy profile repository tests."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ERL — compensation strategy orchestration tests."""
+"""ERL - compensation strategy orchestration tests."""
 
 from __future__ import annotations
 

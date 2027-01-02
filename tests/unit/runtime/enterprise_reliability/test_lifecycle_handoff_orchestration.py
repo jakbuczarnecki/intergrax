@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ERL — recovery lifecycle execution handoff foundation tests."""
+"""ERL - recovery lifecycle execution handoff foundation tests."""
 
 from __future__ import annotations
 

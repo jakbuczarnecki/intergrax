@@ -1,7 +1,7 @@
 # © Artur Czarnecki. All rights reserved.
 
 """
-ACP-12 — cognitive pattern acceptance via Agent OS (NexusLoop + typed ACP session).
+ACP-12 - cognitive pattern acceptance via Agent OS (NexusLoop + typed ACP session).
 
 One harness probe per pattern; mock LLM stub inside reference probes (no network).
 """

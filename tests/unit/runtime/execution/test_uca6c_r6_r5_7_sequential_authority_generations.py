@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-6C-R6-R5.7 — Agent → Declarative → MSE sequential authority generations."""
+"""UCA-6C-R6-R5.7 - Agent → Declarative → MSE sequential authority generations."""
 
 from __future__ import annotations
 

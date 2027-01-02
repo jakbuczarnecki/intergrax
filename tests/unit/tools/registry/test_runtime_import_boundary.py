@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-6C-R6-CERT — ToolRegistry runtime leaf import must not load composition graph."""
+"""UCA-6C-R6-CERT - ToolRegistry runtime leaf import must not load composition graph."""
 
 from __future__ import annotations
 

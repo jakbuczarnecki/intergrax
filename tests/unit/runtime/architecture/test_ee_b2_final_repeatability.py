@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B2-FINAL — deterministic chaos repeatability (3x identical outcomes)."""
+"""EE-B2-FINAL - deterministic chaos repeatability (3x identical outcomes)."""
 
 from __future__ import annotations
 

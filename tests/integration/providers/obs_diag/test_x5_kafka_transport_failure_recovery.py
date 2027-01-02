@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""OBS-DIAG-X5 / X5A — Kafka transport failure, recovery, and public consumer lifecycle."""
+"""OBS-DIAG-X5 / X5A - Kafka transport failure, recovery, and public consumer lifecycle."""
 
 from __future__ import annotations
 

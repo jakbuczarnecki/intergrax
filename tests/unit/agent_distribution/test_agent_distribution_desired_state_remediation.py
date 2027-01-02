@@ -793,7 +793,7 @@ def test_ads29_policy_governance_regression_still_green() -> None:
 
 
 def test_ads30_build_consumer_implemented_in_ad_build() -> None:
-    """AD-BUILD governs build_application_revision — see ADB remediation suite."""
+    """AD-BUILD governs build_application_revision - see ADB remediation suite."""
     from tests.unit.agent_distribution import test_agent_distribution_build_remediation
 
     assert test_agent_distribution_build_remediation is not None

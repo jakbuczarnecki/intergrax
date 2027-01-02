@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""W5-E — OTLP transport adapter qualification."""
+"""W5-E - OTLP transport adapter qualification."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B4-A — policy/security denials do not mark system unhealthy."""
+"""EE-B4-A - policy/security denials do not mark system unhealthy."""
 
 from __future__ import annotations
 

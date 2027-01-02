@@ -1,4 +1,4 @@
-"""LEGACY / REFERENCE ONLY — not canonical production retrieval.
+"""LEGACY / REFERENCE ONLY - not canonical production retrieval.
 
 Canonical path: ``integrations/search_store/qdrant_vector_candidate_search_adapter.py``
 Composition: ``retrieval/composition.py`` → ``build_vector_candidate_search``

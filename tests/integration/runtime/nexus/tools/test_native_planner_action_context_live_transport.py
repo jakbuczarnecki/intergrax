@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DS-E2E-12 — live typed planner annotation transport qualification (gated)."""
+"""DS-E2E-12 - live typed planner annotation transport qualification (gated)."""
 
 from __future__ import annotations
 

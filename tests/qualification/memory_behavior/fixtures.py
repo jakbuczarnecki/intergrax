@@ -56,7 +56,7 @@ class FailingDeleteLtmVectorProjection(UserProfileLtmVectorProjection):
         context: UserProfileMemoryProjectionContext,
         entry_ids: Sequence[str],
     ) -> None:
-        raise TimeoutError("projection delete failed — stale vector retained")
+        raise TimeoutError("projection delete failed \u2014 stale vector retained")
 
 
 class FixedEmbeddingManager:

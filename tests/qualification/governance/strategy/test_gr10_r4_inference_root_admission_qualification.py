@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-10-R4 — INFERENCE root admission enterprise qualification (architecture truth)."""
+"""GR-10-R4 - INFERENCE root admission enterprise qualification (architecture truth)."""
 
 from __future__ import annotations
 

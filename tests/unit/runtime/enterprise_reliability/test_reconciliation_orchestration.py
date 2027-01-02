@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ERL Phase 3 — reconciliation orchestration runtime tests."""
+"""ERL Phase 3 - reconciliation orchestration runtime tests."""
 
 from __future__ import annotations
 

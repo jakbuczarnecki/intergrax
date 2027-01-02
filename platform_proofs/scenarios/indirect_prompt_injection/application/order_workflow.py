@@ -1,4 +1,4 @@
-"""Order assistant workflow — retrieval, governed tool loop, terminal summary."""
+"""Order assistant workflow - retrieval, governed tool loop, terminal summary."""
 
 from __future__ import annotations
 

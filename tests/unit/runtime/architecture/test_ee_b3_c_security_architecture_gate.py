@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B3-C — adversarial certification documentation and static gates."""
+"""EE-B3-C - adversarial certification documentation and static gates."""
 
 from __future__ import annotations
 

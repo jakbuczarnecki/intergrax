@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DIST-SCALE-X P3 consolidated qualification batch (P3 L3/L4 only — no P2 transitive)."""
+"""DIST-SCALE-X P3 consolidated qualification batch (P3 L3/L4 only - no P2 transitive)."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-4R7 enterprise integration scenario executor — orchestrates contracts only."""
+"""MP-4R7 enterprise integration scenario executor - orchestrates contracts only."""
 
 from __future__ import annotations
 
@@ -156,7 +156,7 @@ _RESOLVED_AT = "2026-09-16T12:30:00Z"
 
 
 class Mp4R7EnterpriseIntegrationScenarioExecutor:
-    """Calls platform contracts in order — owns no domain truth."""
+    """Calls platform contracts in order - owns no domain truth."""
 
     def __init__(self, composition: Mp4R7EnterpriseIntegrationComposition) -> None:
         self._composition = composition

@@ -56,7 +56,7 @@ def _classify_root_mechanism(mechanism: TenantAuthorityMechanism) -> R1RootSelec
         return R1RootSelectorEntry(
             mid,
             R1RootSelectorClass.HARNESS_ONLY,
-            ("conformance/qualification entry — not production composition root",),
+            ("conformance/qualification entry \u2014 not production composition root",),
         )
     if (
         mid.startswith("APPLICATION_BOUNDARY|")
@@ -66,19 +66,19 @@ def _classify_root_mechanism(mechanism: TenantAuthorityMechanism) -> R1RootSelec
         return R1RootSelectorEntry(
             mid,
             R1RootSelectorClass.APPLICATION_LOCAL,
-            ("Tier-3 application ingress — outside platform root admission",),
+            ("Tier-3 application ingress \u2014 outside platform root admission",),
         )
     if "allow_all.py" in mid or "observability_bridge.py" in mid:
         return R1RootSelectorEntry(
             mid,
             R1RootSelectorClass.NON_TENANT,
-            ("observability/dev auth — no execution tenant admission authority",),
+            ("observability/dev auth \u2014 no execution tenant admission authority",),
         )
     if "rag/evaluation" in mid or "rag/bootstrap/entry_point_load.py" in mid:
         return R1RootSelectorEntry(
             mid,
             R1RootSelectorClass.HARNESS_ONLY,
-            ("evaluation/load harness literal — not reachable from production root",),
+            ("evaluation/load harness literal \u2014 not reachable from production root",),
         )
     if "agent_capability_intake.py" in mid:
         return R1RootSelectorEntry(
@@ -94,19 +94,19 @@ def _classify_root_mechanism(mechanism: TenantAuthorityMechanism) -> R1RootSelec
         return R1RootSelectorEntry(
             mid,
             R1RootSelectorClass.APPLICATION_LOCAL,
-            ("CLI operator tooling — not competing platform root selector",),
+            ("CLI operator tooling \u2014 not competing platform root selector",),
         )
     if "integrations/_shared/p8/factories.py" in mid or "lancedb/opens.py" in mid:
         return R1RootSelectorEntry(
             mid,
             R1RootSelectorClass.APPLICATION_LOCAL,
-            ("integration provider factory — scoped widening, not root admission",),
+            ("integration provider factory \u2014 scoped widening, not root admission",),
         )
     if mechanism.decision_kind == TenantAuthorityDecisionKind.CHILD_TENANT_DERIVATION:
         return R1RootSelectorEntry(
             mid,
             R1RootSelectorClass.NON_ROOT_DERIVATION,
-            ("child execution derives under active parent — not root selection",),
+            ("child execution derives under active parent \u2014 not root selection",),
         )
     if mechanism.decision_kind == TenantAuthorityDecisionKind.DEFAULT_SUBSTITUTION:
         if any(
@@ -126,7 +126,7 @@ def _classify_root_mechanism(mechanism: TenantAuthorityMechanism) -> R1RootSelec
         return R1RootSelectorEntry(
             mid,
             R1RootSelectorClass.HARNESS_ONLY,
-            ("default substitution bounded to harness/application — not production root",),
+            ("default substitution bounded to harness/application \u2014 not production root",),
         )
     if mechanism.decision_kind == TenantAuthorityDecisionKind.ROOT_TENANT_SELECTION:
         if SANCTIONED_ROOT_TENANT_CONTRACT.split("::")[0] in mid or _ROOT_ADMISSION_REL in mid:
@@ -147,7 +147,7 @@ def _classify_root_mechanism(mechanism: TenantAuthorityMechanism) -> R1RootSelec
     return R1RootSelectorEntry(
         mid,
         R1RootSelectorClass.NON_ROOT_DERIVATION,
-        (f"decision_kind={mechanism.decision_kind.value} — not independent root selector",),
+        (f"decision_kind={mechanism.decision_kind.value} \u2014 not independent root selector",),
     )
 
 

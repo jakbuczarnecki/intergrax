@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""TOOL-LIFE-X L3-R8 — SQLite durable revocation + shared external-operation store."""
+"""TOOL-LIFE-X L3-R8 - SQLite durable revocation + shared external-operation store."""
 
 from __future__ import annotations
 

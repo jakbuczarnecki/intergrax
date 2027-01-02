@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-6C-R6-R5.6-H1 — reentry boundary, APPLIED timing, durable reject."""
+"""UCA-6C-R6-R5.6-H1 - reentry boundary, APPLIED timing, durable reject."""
 
 from __future__ import annotations
 

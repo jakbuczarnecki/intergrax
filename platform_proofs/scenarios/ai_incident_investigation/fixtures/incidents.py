@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Synthetic manufacturing fixture — observable surface vs private evaluator truth."""
+"""Synthetic manufacturing fixture - observable surface vs private evaluator truth."""
 
 from __future__ import annotations
 
@@ -36,7 +36,7 @@ class ScenarioVariant(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class _PrivateFixtureTruth:
-    """Evaluator-only ground truth — never model-visible."""
+    """Evaluator-only ground truth - never model-visible."""
 
     initiating_factor_code: str
     station_id: str
@@ -223,7 +223,7 @@ def build_unresolved_fixture() -> IncidentFixture:
 
 
 def build_skeleton_fixture() -> IncidentFixture:
-    """Backward-compatible alias — full RESOLVED fixture replaces minimal skeleton slice."""
+    """Backward-compatible alias - full RESOLVED fixture replaces minimal skeleton slice."""
     return build_resolved_fixture()
 
 

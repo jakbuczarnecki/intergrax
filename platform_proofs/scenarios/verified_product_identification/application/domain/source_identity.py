@@ -1,4 +1,4 @@
-"""Canonical source-reference identity encoding — domain-level, provider-neutral."""
+"""Canonical source-reference identity encoding - domain-level, provider-neutral."""
 
 from __future__ import annotations
 
@@ -47,7 +47,7 @@ def encode_source_ref_identity_from_ref(source_ref: SourceRecordRef) -> bytes:
 
 
 def source_ref_set_sha256(source_refs: tuple[SourceRecordRef, ...]) -> str:
-    """Deterministic digest over a sorted member set — used for hypothesis IDs."""
+    """Deterministic digest over a sorted member set - used for hypothesis IDs."""
 
     if not source_refs:
         raise ValueError("source_refs must be non-empty")

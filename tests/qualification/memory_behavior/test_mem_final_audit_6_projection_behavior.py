@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MEM-FINAL-AUDIT-6 — projection lifecycle and canonical authority gates."""
+"""MEM-FINAL-AUDIT-6 - projection lifecycle and canonical authority gates."""
 
 from __future__ import annotations
 

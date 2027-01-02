@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-6A — CodeCraft gap synthesis acquisition strategy and seam."""
+"""UCA-6A - CodeCraft gap synthesis acquisition strategy and seam."""
 
 from __future__ import annotations
 

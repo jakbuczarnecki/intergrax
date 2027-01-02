@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-5F/R4 — ownership-scoped historical reconstruction production drift classification (qualification only)."""
+"""NPSC-5F/R4 - ownership-scoped historical reconstruction production drift classification (qualification only)."""
 
 from __future__ import annotations
 
@@ -10,10 +10,10 @@ from pathlib import Path
 
 R4_IMPLEMENTATION_SHA = "37fb051c7f164d705f628760436b8ea10ee0289f"
 
-# Post-qualified baseline: W5-H1 on GitHub — remote-reachable replacement for orphan ``8879dc8``.
+# Post-qualified baseline: W5-H1 on GitHub - remote-reachable replacement for orphan ``8879dc8``.
 # Re-baselined @ INTEGRAx-QUALIFICATION-CANONICAL-FAIL-DIAGNOSTICS (SSOT regression matrix, commit 1dc93afab).
 # Prior R4 post-qualified baseline: ``dffe2ae52a6938e0620ae4a3cc5e4be760e7f2f7``.
-# OBS-RECONSTRUCTION-1: qualified relocation — diagnostics factual surface → observability/reconstruction.
+# OBS-RECONSTRUCTION-1: qualified relocation - diagnostics factual surface → observability/reconstruction.
 # OBS-ASOF-REBASE-R1: historical service wiring for optional ExecutionLineageAsOfReader (read-only).
 R4_POST_QUALIFIED_BASELINE_SHA = "52b9dc41ed7dd83e5516d852f1ef7295cc0b10af"
 

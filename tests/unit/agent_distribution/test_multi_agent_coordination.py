@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-5A — multi-agent coordination contract tests."""
+"""NPSC-5A - multi-agent coordination contract tests."""
 
 from __future__ import annotations
 

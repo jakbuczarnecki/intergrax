@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-5C/R3 — Decision → NPSC → Execution cross-system E2E qualification."""
+"""NPSC-5C/R3 - Decision → NPSC → Execution cross-system E2E qualification."""
 
 from __future__ import annotations
 

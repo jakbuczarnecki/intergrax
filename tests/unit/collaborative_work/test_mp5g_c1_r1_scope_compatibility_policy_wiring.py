@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-5G-C1-R1 — pluggable ContextViewScopeCompatibilityPolicy runtime wiring."""
+"""MP-5G-C1-R1 - pluggable ContextViewScopeCompatibilityPolicy runtime wiring."""
 
 from __future__ import annotations
 

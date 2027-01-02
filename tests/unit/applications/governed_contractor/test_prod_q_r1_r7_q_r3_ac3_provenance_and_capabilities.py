@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""IMPL-01-R3 — AC3 provenance, provider capabilities, typed durability (behavioral gates)."""
+"""IMPL-01-R3 - AC3 provenance, provider capabilities, typed durability (behavioral gates)."""
 
 from __future__ import annotations
 

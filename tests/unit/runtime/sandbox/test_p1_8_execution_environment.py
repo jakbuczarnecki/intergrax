@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P1.8 — effective execution environment convergence proofs."""
+"""P1.8 - effective execution environment convergence proofs."""
 
 from __future__ import annotations
 

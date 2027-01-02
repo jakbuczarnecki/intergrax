@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-5F/R2 Final — journal completeness & run-local ordering qualification and freeze."""
+"""NPSC-5F/R2 Final - journal completeness & run-local ordering qualification and freeze."""
 
 from __future__ import annotations
 

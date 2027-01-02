@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NT-G02-02 — STATE-X canonical citation targets and witness node identifiers exist."""
+"""NT-G02-02 - STATE-X canonical citation targets and witness node identifiers exist."""
 
 from __future__ import annotations
 

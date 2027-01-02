@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-10-R9 / ADR1 / R9-R1 — ORCHESTRATION MSE qualification honesty."""
+"""GR-10-R9 / ADR1 / R9-R1 - ORCHESTRATION MSE qualification honesty."""
 
 from __future__ import annotations
 
@@ -83,7 +83,7 @@ def test_gr10_r9_r1_next_remediation_is_graph_mse_follow_up() -> None:
 def test_gr10_r9_r2_inventory_zero_b_gap() -> None:
     assert GR10_ORCHESTRATION_MSE_NON_TOOL_INVENTORY
     for row in GR10_ORCHESTRATION_MSE_NON_TOOL_INVENTORY:
-        assert "B —" not in row.classification
+        assert "B \u2014" not in row.classification
 
 
 def test_gr10_r9_r2_next_remediation_is_decision_bound() -> None:

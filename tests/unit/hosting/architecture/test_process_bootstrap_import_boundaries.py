@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Architecture gate — guarded process bootstrap must stay hosting-only (DG-001B R2)."""
+"""Architecture gate - guarded process bootstrap must stay hosting-only (DG-001B R2)."""
 
 from __future__ import annotations
 

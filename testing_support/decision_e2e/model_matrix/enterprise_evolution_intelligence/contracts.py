@@ -42,7 +42,7 @@ class EvolutionRecommendationKind(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class EvolutionGovernanceReference:
-    """Read-only governance trace — not an approval or change command."""
+    """Read-only governance trace - not an approval or change command."""
 
     governance_decision_reference: str
     governance_status: SelfImprovementGovernanceStatus
@@ -68,7 +68,7 @@ class EvolutionIntelligenceDataSourceRef:
 
 @dataclass(frozen=True, slots=True)
 class EvolutionIntelligenceContext:
-    """Read-only analysis input — no runtime or execution engine references."""
+    """Read-only analysis input - no runtime or execution engine references."""
 
     adaptation_id: str
     version: str

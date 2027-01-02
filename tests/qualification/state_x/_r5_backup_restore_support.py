@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""STATE-X-R5 — backup/restore responsibility and recovery consistency support."""
+"""STATE-X-R5 - backup/restore responsibility and recovery consistency support."""
 
 from __future__ import annotations
 
@@ -26,8 +26,8 @@ STATE_X_R4_ACCEPTED_CLOSURE_SHA: Final[str] = "61faf8f317125b996526ceceaf5754b9c
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 
-_PLATFORM_VALIDATION_OWNER: Final[str] = "Integrax — family contract load validators + cross-family recovery gates"
-_OPERATOR_PHYSICAL_OWNER: Final[str] = "Backend/operator — physical snapshot/restore transport"
+_PLATFORM_VALIDATION_OWNER: Final[str] = "Integrax \u2014 family contract load validators + cross-family recovery gates"
+_OPERATOR_PHYSICAL_OWNER: Final[str] = "Backend/operator \u2014 physical snapshot/restore transport"
 
 _FORBIDDEN_RESPONSIBILITY_TOKENS: Final[frozenset[str]] = frozenset(
     {"UNKNOWN", "TBD", "BEST EFFORT", "BEST_EFFORT"},
@@ -162,7 +162,7 @@ _R5_FAMILY_EXTENSION: Final[dict[str, tuple[str, tuple[str, ...], str, str, str,
         ("inventory restore_consumers", "R5-Q25"),
     ),
     "SX-F08": (
-        "N/A — separate trace SQLite file in runtime bundle (non-authoritative for execution recovery)",
+        "N/A \u2014 separate trace SQLite file in runtime bundle (non-authoritative for execution recovery)",
         (),
         "Loss-tolerant trace projection; automatic reconstruction NOT certified by R5; "
         "must not alter checkpoint/terminal/idempotency truth",
@@ -175,7 +175,7 @@ _R5_FAMILY_EXTENSION: Final[dict[str, tuple[str, tuple[str, ...], str, str, str,
     "SX-F09": (
         "KV/DocumentStore budget persistence partition",
         ("SX-F01",),
-        "Reload persisted ledger snapshot — not configured reset",
+        "Reload persisted ledger snapshot \u2014 not configured reset",
         "Budget missing with checkpoint → policy-defined FAIL CLOSED on enforcement hosts",
         "RunBudgetPersistenceError on corrupt snapshots",
         "Tenant partition on durable backends",
@@ -233,7 +233,7 @@ _R5_FAMILY_EXTENSION: Final[dict[str, tuple[str, tuple[str, ...], str, str, str,
         ("R3-R5 agent checkpoint", "R5-Q24"),
     ),
     "SX-F15": (
-        "N/A — coordination only; no independent durable store",
+        "N/A \u2014 coordination only; no independent durable store",
         ("SX-F01", "SX-F05", "SX-F10", "SX-F11"),
         "Coordinates underlying family validators; no standalone backup unit",
         "Cross-family mismatch → FAIL CLOSED per family gates (not heuristic repair)",
@@ -347,7 +347,7 @@ PHYSICAL_BACKUP_UNIT_MATRIX: Final[tuple[PhysicalBackupUnitRecord, ...]] = (
     PhysicalBackupUnitRecord(
         "SQLiteRuntimePersistenceBundle (multi-file)",
         "Independent DB paths: trace, runtime_events, task_checkpoints, human_decisions, "
-        "idempotency, … — NOT one atomic cross-file unit",
+        "idempotency, … \u2014 NOT one atomic cross-file unit",
         ("SX-F07", "SX-F08", "SX-F10", "SX-F12"),
         _OPERATOR_PHYSICAL_OWNER,
         "Integrax defines fail-closed semantics when files restored inconsistently",
@@ -413,7 +413,7 @@ SEMANTIC_RECOVERY_FLOW_MATRIX: Final[tuple[SemanticRecoveryFlowRecord, ...]] = (
         ("SX-F01", "SX-F10"),
         ("SX-F07",),
         "AttemptLifecycleService + terminal admission",
-        "FAIL CLOSED — FRZ-REC-05 fork semantics not closed in R5",
+        "FAIL CLOSED \u2014 FRZ-REC-05 fork semantics not closed in R5",
     ),
     SemanticRecoveryFlowRecord(
         "effect_replay",
@@ -421,7 +421,7 @@ SEMANTIC_RECOVERY_FLOW_MATRIX: Final[tuple[SemanticRecoveryFlowRecord, ...]] = (
         ("SX-F01",),
         ("SX-F07",),
         "IdempotencyPreEffectCoordinator + compensation wiring",
-        "UNCERTAIN/RETRYABLE — no duplicate external effect",
+        "UNCERTAIN/RETRYABLE \u2014 no duplicate external effect",
     ),
     SemanticRecoveryFlowRecord(
         "compensation_recovery",
@@ -452,7 +452,7 @@ SEMANTIC_RECOVERY_FLOW_MATRIX: Final[tuple[SemanticRecoveryFlowRecord, ...]] = (
         ("SX-F01", "SX-F05", "SX-F10", "SX-F11"),
         (),
         ("SX-F07",),
-        "SX-F15 coordination — underlying store validators",
+        "SX-F15 coordination \u2014 underlying store validators",
         "FAIL CLOSED on cross-family effect mismatch",
     ),
 )
@@ -487,7 +487,7 @@ def assert_state_x_current_backup_restore_completeness() -> None:
         assert row.tenant_behavior.strip()
         if _is_durable_responsibility(row.responsibility):
             assert row.physical_backup_unit.strip()
-            assert not row.physical_backup_unit.startswith("N/A — rebuildable")
+            assert not row.physical_backup_unit.startswith("N/A \u2014 rebuildable")
     for flow in SEMANTIC_RECOVERY_FLOW_MATRIX:
         assert flow.recovery_flow.strip()
         assert flow.validation_owner.strip()

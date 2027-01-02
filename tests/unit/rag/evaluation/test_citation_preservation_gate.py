@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""IDEAL-14.2 — citation preservation contract test."""
+"""IDEAL-14.2 - citation preservation contract test."""
 
 from __future__ import annotations
 

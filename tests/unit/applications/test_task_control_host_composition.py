@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""TASK-CPM-1B — canonical host boundary composition proofs (TASKCPM-H1–H8)."""
+"""TASK-CPM-1B - canonical host boundary composition proofs (TASKCPM-H1–H8)."""
 
 from __future__ import annotations
 

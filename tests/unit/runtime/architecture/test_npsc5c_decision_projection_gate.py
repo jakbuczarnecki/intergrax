@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-5C/R2 — decision coordination projection architecture gates."""
+"""NPSC-5C/R2 - decision coordination projection architecture gates."""
 
 from __future__ import annotations
 

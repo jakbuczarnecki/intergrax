@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""R4 B2-A — isolated HTTP server idempotent POST physical qual (G-A02 Class B path)."""
+"""R4 B2-A - isolated HTTP server idempotent POST physical qual (G-A02 Class B path)."""
 
 from __future__ import annotations
 

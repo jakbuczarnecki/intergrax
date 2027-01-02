@@ -30,7 +30,7 @@ _STATUS_BY_OPERATION: dict[EvolutionOperationType, EvolutionOperationStatus] = {
 
 @dataclass
 class DefaultEnterpriseEvolutionOperationsProvider:
-    """Default operational plugin — tracks status transitions, no adaptation creation."""
+    """Default operational plugin - tracks status transitions, no adaptation creation."""
 
     _status_by_adaptation: dict[str, EvolutionOperationStatus] = field(
         default_factory=dict

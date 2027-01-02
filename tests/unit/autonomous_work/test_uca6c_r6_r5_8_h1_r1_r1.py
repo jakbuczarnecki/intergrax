@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-6C-R6-R5.8-H1-R1-R1 — dispatched execution correlation fail-closed gate."""
+"""UCA-6C-R6-R5.8-H1-R1-R1 - dispatched execution correlation fail-closed gate."""
 
 from __future__ import annotations
 

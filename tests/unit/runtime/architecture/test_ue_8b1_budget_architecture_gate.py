@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UE-8B1 — budget ledger ownership and architecture gates."""
+"""UE-8B1 - budget ledger ownership and architecture gates."""
 
 from __future__ import annotations
 

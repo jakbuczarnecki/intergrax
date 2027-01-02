@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ME-15 fixture materializer — registers resolved package into host skill registry."""
+"""ME-15 fixture materializer - registers resolved package into host skill registry."""
 
 from __future__ import annotations
 

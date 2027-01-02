@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DG-001D R3 — supervisor pre-engine failure HOST-DIAG-3 conformance tests."""
+"""DG-001D R3 - supervisor pre-engine failure HOST-DIAG-3 conformance tests."""
 
 from __future__ import annotations
 

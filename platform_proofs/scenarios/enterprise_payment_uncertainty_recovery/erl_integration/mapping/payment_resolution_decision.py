@@ -1,4 +1,4 @@
-"""Payment-domain resolution rules — outputs only platform ``ResolutionDecision``."""
+"""Payment-domain resolution rules - outputs only platform ``ResolutionDecision``."""
 
 from __future__ import annotations
 
@@ -35,7 +35,7 @@ def decide_payment_resolution(
     """
     Map evaluated payment evidence and reconciliation probe verdict to platform resolution.
 
-    Driven by evidence content — never by scenario variant identifiers.
+    Driven by evidence content - never by scenario variant identifiers.
     """
     if evidence.confidence is not ExternalEffectEvidenceConfidence.DEFINITIVE:
         return ResolutionDecision(

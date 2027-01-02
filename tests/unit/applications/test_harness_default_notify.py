@@ -1,7 +1,7 @@
 # © Artur Czarnecki. All rights reserved.
 # Intergrax framework – proprietary and confidential.
 
-"""Harness M.11 — default notify_channel from lab wiring without explicit task field."""
+"""Harness M.11 - default notify_channel from lab wiring without explicit task field."""
 
 from __future__ import annotations
 

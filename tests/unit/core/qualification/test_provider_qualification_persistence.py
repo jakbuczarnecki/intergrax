@@ -189,7 +189,7 @@ def test_mongodb_fake_collection_adapter_reopen_over_shared_backing_object() -> 
     MongoDB adapter contract only: store A and store B share one in-memory fake collection.
 
     This proves adapter reconstruction over caller-owned shared backing storage.
-    It is NOT a durable persistence proof — see integration test
+    It is NOT a durable persistence proof - see integration test
     ``test_provider_qualification_run_survives_real_document_store_reopen``.
     """
     from intergrax.integrations.providers.document_store.mongodb.bundle import (

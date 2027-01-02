@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-7-A8-R3 — explicit reliability-aware dispatch composition (no hidden cast)."""
+"""GR-7-A8-R3 - explicit reliability-aware dispatch composition (no hidden cast)."""
 
 from __future__ import annotations
 

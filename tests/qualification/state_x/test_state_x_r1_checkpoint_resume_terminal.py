@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""STATE-X-R1 — checkpoint resume, terminal composition, snapshot authority closure."""
+"""STATE-X-R1 - checkpoint resume, terminal composition, snapshot authority closure."""
 
 from __future__ import annotations
 

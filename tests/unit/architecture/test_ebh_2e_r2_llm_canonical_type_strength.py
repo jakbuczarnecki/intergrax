@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-2E-R2 — canonical LLM configuration/execution type strength gate."""
+"""EBH-2E-R2 - canonical LLM configuration/execution type strength gate."""
 
 from __future__ import annotations
 

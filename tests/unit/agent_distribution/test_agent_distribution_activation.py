@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""AP-9 activation orchestration tests — PREPARE, READY, COMMIT, DRAIN, projection."""
+"""AP-9 activation orchestration tests - PREPARE, READY, COMMIT, DRAIN, projection."""
 
 from __future__ import annotations
 
@@ -473,7 +473,7 @@ def test_commit_idempotent_when_already_active() -> None:
 
 
 def test_no_live_mutation_boundaries_enforced_by_orchestration_only() -> None:
-    """AP-9 orchestrates immutable revisions — no roster/install/binding mutation APIs."""
+    """AP-9 orchestrates immutable revisions - no roster/install/binding mutation APIs."""
     harness = ActivationHarness()
     harness.seed_validated("rev-1")
     harness.prepare("rev-1")

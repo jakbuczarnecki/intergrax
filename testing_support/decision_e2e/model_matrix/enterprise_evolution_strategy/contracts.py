@@ -48,7 +48,7 @@ class EvolutionStrategyDataSourceRef:
 
 @dataclass(frozen=True, slots=True)
 class EvolutionCapabilityObservation:
-    """Read-only capability trend observation — not a change directive."""
+    """Read-only capability trend observation - not a change directive."""
 
     observation_id: str
     capability_name: str
@@ -59,7 +59,7 @@ class EvolutionCapabilityObservation:
 
 @dataclass(frozen=True, slots=True)
 class EvolutionStrategicConstraint:
-    """Boundary for strategic analysis — does not enforce runtime policy."""
+    """Boundary for strategic analysis - does not enforce runtime policy."""
 
     constraint_id: str
     constraint_kind: str
@@ -68,7 +68,7 @@ class EvolutionStrategicConstraint:
 
 @dataclass(frozen=True, slots=True)
 class EvolutionStrategyContext:
-    """Read-only strategic analysis input — no runtime or execution engine references."""
+    """Read-only strategic analysis input - no runtime or execution engine references."""
 
     scope_id: str
     version: str
@@ -105,7 +105,7 @@ class EvolutionFutureScenario:
 
 @dataclass(frozen=True, slots=True)
 class EvolutionScenarioImpactAssessment:
-    """Per-scenario impact dimensions — not a single winning strategy score."""
+    """Per-scenario impact dimensions - not a single winning strategy score."""
 
     assessment_id: str
     scenario_id: str

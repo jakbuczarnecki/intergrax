@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-5-R2-R1 — query purity, explicit lifecycle driver, canonical progress binding."""
+"""GR-5-R2-R1 - query purity, explicit lifecycle driver, canonical progress binding."""
 
 from __future__ import annotations
 

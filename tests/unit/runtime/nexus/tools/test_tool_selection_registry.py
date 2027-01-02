@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""TOOL-ENG-26 / TOOL-ENG-31 — selection strategy plugin and override tests."""
+"""TOOL-ENG-26 / TOOL-ENG-31 - selection strategy plugin and override tests."""
 
 from __future__ import annotations
 

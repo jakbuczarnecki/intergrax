@@ -57,7 +57,7 @@ class EvolutionAssuranceLifecycleStage(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class EvolutionAssuranceContext:
-    """Read-only evolution lifecycle snapshot for quality assurance — no runtime handles."""
+    """Read-only evolution lifecycle snapshot for quality assurance - no runtime handles."""
 
     scope_id: str
     version: str

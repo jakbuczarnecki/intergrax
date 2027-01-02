@@ -18,7 +18,7 @@ from tests.qualification.ebh_6._evidence_manifest import evidence_git_head_sha
 
 EBH6_CONFIG_X_RECONCILIATION_NOTE: Final[str] = (
     "Historical FRZ-CFG PASS preserved @ fac9a43f…; EBH-6 records current-HEAD structural "
-    "obligations via EBH-5 VBN inventory + CORE_HARDCODING_FINDINGS_REGISTER — not PASS upgrade."
+    "obligations via EBH-5 VBN inventory + CORE_HARDCODING_FINDINGS_REGISTER \u2014 not PASS upgrade."
 )
 
 

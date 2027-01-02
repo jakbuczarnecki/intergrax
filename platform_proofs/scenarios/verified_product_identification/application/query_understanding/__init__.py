@@ -1,4 +1,4 @@
-"""VPI query understanding — raw user input to ProductIdentificationQuery."""
+"""VPI query understanding - raw user input to ProductIdentificationQuery."""
 
 from platform_proofs.scenarios.verified_product_identification.application.query_understanding.composition import (
     build_product_identification_query_understanding_service,

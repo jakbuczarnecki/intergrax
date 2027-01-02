@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Regression guards — non-observability integrations must not hide legacy runtime delegates."""
+"""Regression guards - non-observability integrations must not hide legacy runtime delegates."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DS-EXEC-02 — Decision checkpoint persistence capability hosted by canonical ExecutionRuntime."""
+"""DS-EXEC-02 - Decision checkpoint persistence capability hosted by canonical ExecutionRuntime."""
 
 from __future__ import annotations
 

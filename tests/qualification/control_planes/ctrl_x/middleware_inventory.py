@@ -35,7 +35,7 @@ class MiddlewareInventoryEntry:
     exposure: MiddlewareExposure
 
 
-# SSOT classification — must cover every discovered production RuntimeMiddleware subclass.
+# SSOT classification - must cover every discovered production RuntimeMiddleware subclass.
 MIDDLEWARE_INVENTORY: Final[tuple[MiddlewareInventoryEntry, ...]] = (
     MiddlewareInventoryEntry(
         "intergrax/applications/_shared/application_security_wiring.py",

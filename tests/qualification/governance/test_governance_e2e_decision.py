@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GOV-FINAL-4 — Decision material and Governance interaction scenarios."""
+"""GOV-FINAL-4 - Decision material and Governance interaction scenarios."""
 
 from __future__ import annotations
 

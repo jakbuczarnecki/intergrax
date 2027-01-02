@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UE-8B1 — ChildExecutionRunner budget allocation checkpoint tests."""
+"""UE-8B1 - ChildExecutionRunner budget allocation checkpoint tests."""
 
 from __future__ import annotations
 

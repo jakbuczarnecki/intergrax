@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""HOST-DIAG-3 — HostedApplication failure → central diagnostic integration tests."""
+"""HOST-DIAG-3 - HostedApplication failure → central diagnostic integration tests."""
 
 from __future__ import annotations
 

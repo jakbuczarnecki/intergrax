@@ -16,7 +16,7 @@ from intergrax.contracts.execution_identity import require_active_execution_id
 
 @dataclass
 class RecordingCodeCraftBoundCapabilityExecution:
-    """Deterministic port — proves runtime invocation under active EE identity."""
+    """Deterministic port - proves runtime invocation under active EE identity."""
 
     runtime_execution_calls: int = 0
     forced_outcome: CodeCraftBoundCapabilityExecutionOutcome = (

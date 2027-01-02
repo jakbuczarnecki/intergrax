@@ -17,7 +17,7 @@ from testing_support.decision_e2e.model_matrix.enterprise_evolution_governance_f
 
 
 class EnterpriseEvolutionGovernanceProvider(Protocol):
-    """Coordinates governance metadata evaluation — never approves or mutates evolution."""
+    """Coordinates governance metadata evaluation - never approves or mutates evolution."""
 
     @property
     def provider_id(self) -> str: ...
@@ -34,7 +34,7 @@ class EnterpriseEvolutionGovernanceProvider(Protocol):
 
 
 class EvolutionLifecycleGovernanceProvider(Protocol):
-    """Checks lifecycle stage completeness — does not decide approval."""
+    """Checks lifecycle stage completeness - does not decide approval."""
 
     @property
     def provider_id(self) -> str: ...
@@ -54,7 +54,7 @@ class EvolutionLifecycleGovernanceProvider(Protocol):
 
 
 class EvolutionGovernancePolicyProvider(Protocol):
-    """Pluggable governance policy check — new policy equals new plugin."""
+    """Pluggable governance policy check - new policy equals new plugin."""
 
     @property
     def provider_id(self) -> str: ...
@@ -69,7 +69,7 @@ class EvolutionGovernancePolicyProvider(Protocol):
 
 
 class EvolutionGovernanceControlProvider(Protocol):
-    """Technical process consistency checks — not business approval."""
+    """Technical process consistency checks - not business approval."""
 
     @property
     def provider_id(self) -> str: ...

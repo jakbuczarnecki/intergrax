@@ -32,7 +32,7 @@ def load_variant_document(dataset_package_root: Path, variant_id: str) -> dict:
 
 
 class PersistedExternalRealityLookup(InMemoryExternalRealityLookup):
-    """Seeds reconciliation lookup from capture persistence — facts, not variant labels."""
+    """Seeds reconciliation lookup from capture persistence - facts, not variant labels."""
 
     def __init__(self, store: InMemoryExternalRealityStore) -> None:
         super().__init__()

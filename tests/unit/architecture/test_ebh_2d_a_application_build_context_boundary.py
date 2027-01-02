@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-2D-A / EBH-2D-A-R2 — ApplicationBuildContext + factory dependency boundary gate."""
+"""EBH-2D-A / EBH-2D-A-R2 - ApplicationBuildContext + factory dependency boundary gate."""
 
 from __future__ import annotations
 

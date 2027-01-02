@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PDC-X F-35 — the evidence-plane security audit trail is a classified COMPAT-X persistence site.
+"""PDC-X F-35 - the evidence-plane security audit trail is a classified COMPAT-X persistence site.
 
 ``EvidencePlaneSecurityAuditTrail.append`` builds a fresh canonical ``RuntimeEvent`` from live
 arguments and appends it through the injected ``EvidencePersistencePort`` (the canonical

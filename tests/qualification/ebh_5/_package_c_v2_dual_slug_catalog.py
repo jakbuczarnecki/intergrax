@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""RPL-B1–B3 integration dual-slug catalog — sanctioned catalog providers only."""
+"""RPL-B1–B3 integration dual-slug catalog - sanctioned catalog providers only."""
 
 from __future__ import annotations
 

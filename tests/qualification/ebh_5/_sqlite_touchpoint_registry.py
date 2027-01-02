@@ -13,9 +13,9 @@ from tests.qualification.ebh_5._closed_world_discovery import discover_sqlite_co
 
 
 class SqliteTouchpointClassification(StrEnum):
-    SANCTIONED_ADAPTER = "ALLOWED — PROVIDER ADAPTER BOUNDARY"
-    FIXED_SUBSTRATE = "ALLOWED — EXPLICITLY RATIFIED FIXED SUBSTRATE"
-    INTERNAL = "ALLOWED — INTERNAL NON-EXTENSIBLE MECHANISM"
+    SANCTIONED_ADAPTER = "ALLOWED \u2014 PROVIDER ADAPTER BOUNDARY"
+    FIXED_SUBSTRATE = "ALLOWED \u2014 EXPLICITLY RATIFIED FIXED SUBSTRATE"
+    INTERNAL = "ALLOWED \u2014 INTERNAL NON-EXTENSIBLE MECHANISM"
     REQUIRES_EXPLANATION = "REQUIRES ARCHITECTURE DECISION"
 
 
@@ -38,7 +38,7 @@ _SQLITE_TOUCHPOINTS: Final[tuple[SqliteTouchpointRecord, ...]] = (
         "intergrax/integrations/providers/relational_store/sqlite/human_decision_legacy.py",
         SqliteTouchpointClassification.INTERNAL,
         None,
-        "Legacy migration helper — not production selection authority",
+        "Legacy migration helper \u2014 not production selection authority",
     ),
     SqliteTouchpointRecord(
         "intergrax/runtime/long_running/store.py",
@@ -152,7 +152,7 @@ _SQLITE_TOUCHPOINTS: Final[tuple[SqliteTouchpointRecord, ...]] = (
         "intergrax/runtime/adaptive/signal_store.py",
         SqliteTouchpointClassification.INTERNAL,
         "lab.adaptive.signal_proposal_stores",
-        "Lab/debug adaptive — production-effective only via lab factory",
+        "Lab/debug adaptive \u2014 production-effective only via lab factory",
     ),
     SqliteTouchpointRecord(
         "intergrax/runtime/adaptive/proposal_store.py",
@@ -164,7 +164,7 @@ _SQLITE_TOUCHPOINTS: Final[tuple[SqliteTouchpointRecord, ...]] = (
         "intergrax/runtime/adaptive/bandit_state_store.py",
         SqliteTouchpointClassification.INTERNAL,
         None,
-        "Adaptive research stores — not extensibility-claimed",
+        "Adaptive research stores \u2014 not extensibility-claimed",
     ),
     SqliteTouchpointRecord(
         "intergrax/runtime/adaptive/loop_apply_block_store.py",
@@ -194,7 +194,7 @@ _SQLITE_TOUCHPOINTS: Final[tuple[SqliteTouchpointRecord, ...]] = (
         "intergrax/runtime/adaptive/agent_design_search/sqlite_archive.py",
         SqliteTouchpointClassification.INTERNAL,
         None,
-        "ADAS W1 LAB candidate archive — no production persistence authority",
+        "ADAS W1 LAB candidate archive \u2014 no production persistence authority",
     ),
     SqliteTouchpointRecord(
         "intergrax/runtime/adaptive/agent_design_search/w2_store.py",
@@ -290,7 +290,7 @@ _SQLITE_TOUCHPOINTS: Final[tuple[SqliteTouchpointRecord, ...]] = (
         "intergrax/applications/_shared/sqlite_async_task_index.py",
         SqliteTouchpointClassification.INTERNAL,
         None,
-        "Async task index — composition-scoped",
+        "Async task index \u2014 composition-scoped",
     ),
     SqliteTouchpointRecord(
         "intergrax/collaborative_work/sqlite_repository.py",
@@ -302,7 +302,7 @@ _SQLITE_TOUCHPOINTS: Final[tuple[SqliteTouchpointRecord, ...]] = (
         "intergrax/experiments/store.py",
         SqliteTouchpointClassification.INTERNAL,
         None,
-        "Debug experiments — not production extensibility claim",
+        "Debug experiments \u2014 not production extensibility claim",
     ),
     SqliteTouchpointRecord(
         "intergrax/runtime/context_lifecycle/sqlite_repository.py",

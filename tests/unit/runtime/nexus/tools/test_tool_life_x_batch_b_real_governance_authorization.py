@@ -1,5 +1,5 @@
 # © Artur Czarnecki. All rights reserved.
-"""TOOL-LIFE-X Batch B — real ``require_meaningful_side_effect_authorization`` evidence."""
+"""TOOL-LIFE-X Batch B - real ``require_meaningful_side_effect_authorization`` evidence."""
 
 from __future__ import annotations
 

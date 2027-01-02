@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ROADMAP-REPLAY-X L2 + PRE-ENT L3 — scoped production delta dispositions."""
+"""ROADMAP-REPLAY-X L2 + PRE-ENT L3 - scoped production delta dispositions."""
 
 from __future__ import annotations
 

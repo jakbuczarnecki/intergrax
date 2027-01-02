@@ -20,7 +20,7 @@ from testing_support.decision_e2e.model_matrix.enterprise_evolution_strategy.con
 
 
 class EnterpriseEvolutionStrategyProvider(Protocol):
-    """Pluggable evolution strategy — analyzes directions, never decides or mutates."""
+    """Pluggable evolution strategy - analyzes directions, never decides or mutates."""
 
     @property
     def provider_id(self) -> str: ...
@@ -37,7 +37,7 @@ class EnterpriseEvolutionStrategyProvider(Protocol):
 
 
 class EvolutionStrategyAnalyzerProvider(Protocol):
-    """Pluggable long-term direction analysis — facts only."""
+    """Pluggable long-term direction analysis - facts only."""
 
     @property
     def provider_id(self) -> str: ...
@@ -52,7 +52,7 @@ class EvolutionStrategyAnalyzerProvider(Protocol):
 
 
 class EvolutionScenarioProvider(Protocol):
-    """Produces candidate future scenarios — does not select a winner."""
+    """Produces candidate future scenarios - does not select a winner."""
 
     @property
     def provider_id(self) -> str: ...
@@ -68,7 +68,7 @@ class EvolutionScenarioProvider(Protocol):
 
 
 class EvolutionImpactAnalyzerProvider(Protocol):
-    """Assesses scenario impacts across dimensions — no aggregate strategy score."""
+    """Assesses scenario impacts across dimensions - no aggregate strategy score."""
 
     @property
     def provider_id(self) -> str: ...
@@ -84,7 +84,7 @@ class EvolutionImpactAnalyzerProvider(Protocol):
 
 
 class EvolutionStrategyRecommendationProvider(Protocol):
-    """Strategic suggestions for human governance — never executes changes."""
+    """Strategic suggestions for human governance - never executes changes."""
 
     @property
     def provider_id(self) -> str: ...

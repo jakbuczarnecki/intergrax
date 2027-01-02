@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-10 architecture gates — production strategy entry and composition truth."""
+"""GR-10 architecture gates - production strategy entry and composition truth."""
 
 from __future__ import annotations
 

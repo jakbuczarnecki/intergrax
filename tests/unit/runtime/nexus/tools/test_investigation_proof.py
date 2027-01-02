@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ENG-6 — investigation proof parser and validation."""
+"""ENG-6 - investigation proof parser and validation."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""APP-CON-3 — ApplicationEnvironmentState lifecycle sync on Nexus hooks."""
+"""APP-CON-3 - ApplicationEnvironmentState lifecycle sync on Nexus hooks."""
 
 from __future__ import annotations
 

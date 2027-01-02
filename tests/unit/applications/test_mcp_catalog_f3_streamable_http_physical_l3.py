@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""F3 physical L3 — streamable HTTP/uvicorn, canonical harness host, OWN-A2, cross-loop ingress."""
+"""F3 physical L3 - streamable HTTP/uvicorn, canonical harness host, OWN-A2, cross-loop ingress."""
 
 from __future__ import annotations
 

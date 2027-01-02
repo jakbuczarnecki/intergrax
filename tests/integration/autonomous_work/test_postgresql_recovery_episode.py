@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""AW-6B — PostgreSQL worker recovery episode qualification."""
+"""AW-6B - PostgreSQL worker recovery episode qualification."""
 
 from __future__ import annotations
 

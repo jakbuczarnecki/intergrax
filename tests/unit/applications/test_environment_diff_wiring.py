@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""APP-EVOL-6 — ApplicationEnvironmentDiff wiring."""
+"""APP-EVOL-6 - ApplicationEnvironmentDiff wiring."""
 
 from __future__ import annotations
 

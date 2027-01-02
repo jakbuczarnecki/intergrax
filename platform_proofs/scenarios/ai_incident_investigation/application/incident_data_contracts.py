@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Application-owned incident investigation data contracts — no fixture or proof semantics."""
+"""Application-owned incident investigation data contracts - no fixture or proof semantics."""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ class HypothesisId(StrEnum):
 
 
 class TelemetryAvailability(StrEnum):
-    """Typed telemetry source response — observation present vs absent for window."""
+    """Typed telemetry source response - observation present vs absent for window."""
 
     AVAILABLE = "available"
     UNAVAILABLE = "unavailable"
@@ -118,7 +118,7 @@ class TelemetryObservation:
 
 @dataclass(frozen=True, slots=True)
 class IncidentOperationalData:
-    """Observable incident investigation data surface — application tool provider input."""
+    """Observable incident investigation data surface - application tool provider input."""
 
     workload_incident: WorkloadObservation
     workload_baseline: WorkloadObservation

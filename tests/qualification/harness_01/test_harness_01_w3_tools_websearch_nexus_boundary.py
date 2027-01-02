@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""HARNESS-01-R5-W3 — Tools/WebSearch must not resolve Nexus (static/dynamic/lazy)."""
+"""HARNESS-01-R5-W3 - Tools/WebSearch must not resolve Nexus (static/dynamic/lazy)."""
 
 from __future__ import annotations
 

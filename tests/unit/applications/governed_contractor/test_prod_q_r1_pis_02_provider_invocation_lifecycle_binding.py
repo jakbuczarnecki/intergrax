@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PROD-Q-R1-PIS-02 — lifecycle-owned SQLite ProviderInvocationStore binding."""
+"""PROD-Q-R1-PIS-02 - lifecycle-owned SQLite ProviderInvocationStore binding."""
 
 from __future__ import annotations
 
@@ -152,7 +152,7 @@ def _seed_active_registry_projection(
 def _host_runtime_for_startup(
     settings: GovernedContractorBackendSettings,
 ) -> tuple[GovernedContractorBackendSettings, object]:
-    """Reference strict host wiring for PIS-02 lifecycle binding — no external-work port.
+    """Reference strict host wiring for PIS-02 lifecycle binding - no external-work port.
 
     PIS-02 proves lifecycle-owned ``provider_invocation_store`` binding through
     orchestration topology; attaching ``ExternalWorkIntegration`` would require the
@@ -860,7 +860,7 @@ def test_pis_02_r2_normal_shutdown_one_close_fails_propagates_cleanup_error(
 
 
 class _Pis02NonExceptionBase(BaseException):
-    """BaseException that is not an Exception — for R3 grouping regression."""
+    """BaseException that is not an Exception - for R3 grouping regression."""
 
 
 def test_pis_02_r3_startup_keyboard_interrupt_sqlite_close_fails_base_exception_group(

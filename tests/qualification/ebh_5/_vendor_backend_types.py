@@ -45,20 +45,20 @@ class RoadmapVendorDomain(StrEnum):
 class ExtensibilityPromised(StrEnum):
     YES = "yes"
     NO = "no"
-    PARTIAL = "partial — WITH EVIDENCE"
+    PARTIAL = "partial \u2014 WITH EVIDENCE"
 
 
 class ExtensibilityClassification(StrEnum):
-    REPLACEABLE_QUALIFIED = "REPLACEABLE — QUALIFIED"
-    REPLACEABLE_NOT_YET = "REPLACEABLE — NOT YET QUALIFIED"
-    FIXED_SUBSTRATE = "FIXED SUBSTRATE — RATIFIED WITH EVIDENCE"
-    INTERNAL = "INTERNAL IMPLEMENTATION — EXTENSIBILITY NOT CLAIMED"
+    REPLACEABLE_QUALIFIED = "REPLACEABLE \u2014 QUALIFIED"
+    REPLACEABLE_NOT_YET = "REPLACEABLE \u2014 NOT YET QUALIFIED"
+    FIXED_SUBSTRATE = "FIXED SUBSTRATE \u2014 RATIFIED WITH EVIDENCE"
+    INTERNAL = "INTERNAL IMPLEMENTATION \u2014 EXTENSIBILITY NOT CLAIMED"
     ARCHITECTURE_BLOCKER = "ARCHITECTURE BLOCKER"
 
 
 class CoreChangeToSwitch(StrEnum):
     NO = "no"
-    YES_BLOCKER = "yes — BLOCKER"
+    YES_BLOCKER = "yes \u2014 BLOCKER"
     ADAPTER_ONLY = "adapter-only"
     CONFIG_ONLY = "config-only"
 
@@ -73,7 +73,7 @@ class ConcernConclusion(StrEnum):
 class RplGateStatus(StrEnum):
     PASS = "PASS"
     FAIL = "FAIL"
-    NA = "N/A — WITH EVIDENCE"
+    NA = "N/A \u2014 WITH EVIDENCE"
 
 
 @dataclass(frozen=True, slots=True)

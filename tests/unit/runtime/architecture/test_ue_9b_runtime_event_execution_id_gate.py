@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UE-9B — RuntimeEvent execution_id architecture gate."""
+"""UE-9B - RuntimeEvent execution_id architecture gate."""
 
 from __future__ import annotations
 

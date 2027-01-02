@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UE-8AR2 — no mutable holder output channel for delegation evidence."""
+"""UE-8AR2 - no mutable holder output channel for delegation evidence."""
 
 from __future__ import annotations
 

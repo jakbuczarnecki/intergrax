@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-1R / UCA-1R2 — DiscoveryCompletion precedence & fact consistency."""
+"""UCA-1R / UCA-1R2 - DiscoveryCompletion precedence & fact consistency."""
 
 from __future__ import annotations
 
@@ -157,7 +157,7 @@ def test_realization_identity_outside_catalog_keys_errors() -> None:
 def test_realization_host_available_identity_errors() -> None:
     host = _key("tools.host")
     catalog = _key("tools.catalog")
-    # HOST alone yields DIRECT_REUSE — cannot build realization from that outcome.
+    # HOST alone yields DIRECT_REUSE - cannot build realization from that outcome.
     host_only = build_discovery_completion(
         need_id="need-1",
         discovery_correlation_id="corr-1",

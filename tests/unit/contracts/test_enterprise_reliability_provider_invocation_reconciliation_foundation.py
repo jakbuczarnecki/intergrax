@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-7-A6 — provider invocation reconciliation contract foundation."""
+"""GR-7-A6 - provider invocation reconciliation contract foundation."""
 
 from __future__ import annotations
 

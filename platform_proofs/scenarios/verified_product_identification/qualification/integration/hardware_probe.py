@@ -1,4 +1,4 @@
-"""Runtime hardware capability probe — optional torch imports only."""
+"""Runtime hardware capability probe - optional torch imports only."""
 
 from __future__ import annotations
 

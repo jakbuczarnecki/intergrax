@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""FRZ-REG-04 — allowlist inventory with justification and minimality check (F11 gate families).
+"""FRZ-REG-04 - allowlist inventory with justification and minimality check (F11 gate families).
 
 Consumer only: the owning gates keep their SSOT. Each allowlist declares a justification; the
 minimality check requires every entry to be hit by a real usage/violation at the current tree

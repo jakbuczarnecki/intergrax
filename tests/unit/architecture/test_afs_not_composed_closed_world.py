@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""AFS-W2-03 — static closed-world gate for NOT_COMPOSED capabilities."""
+"""AFS-W2-03 - static closed-world gate for NOT_COMPOSED capabilities."""
 
 from __future__ import annotations
 

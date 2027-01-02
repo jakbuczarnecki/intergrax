@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""LKW-H0.3 — post-finalization lifecycle hook failures must be visible."""
+"""LKW-H0.3 - post-finalization lifecycle hook failures must be visible."""
 
 from __future__ import annotations
 

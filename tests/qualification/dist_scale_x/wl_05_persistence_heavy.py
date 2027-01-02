@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DIST-SCALE-X WL-5 persistence-heavy (P4-A) — full envelope."""
+"""DIST-SCALE-X WL-5 persistence-heavy (P4-A) - full envelope."""
 
 from __future__ import annotations
 

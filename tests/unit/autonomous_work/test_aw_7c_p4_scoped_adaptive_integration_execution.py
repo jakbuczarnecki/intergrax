@@ -423,7 +423,7 @@ async def test_p4_no_qualification_provider_zero_intake() -> None:
 
 @pytest.mark.asyncio
 async def test_p4_same_idempotency_key_does_not_suppress_second_dispatch() -> None:
-    """execution_idempotency_key is correlation intent — not coordinator duplicate truth."""
+    """execution_idempotency_key is correlation intent - not coordinator duplicate truth."""
     preparation = _prepare()
     intake = _RecordingIntake()
     dispatch = _dispatch_stack(intake)

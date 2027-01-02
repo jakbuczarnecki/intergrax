@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MEM-FINAL-AUDIT-5D — Qdrant SessionTurnIndex real-vendor qualification."""
+"""MEM-FINAL-AUDIT-5D - Qdrant SessionTurnIndex real-vendor qualification."""
 
 from __future__ import annotations
 

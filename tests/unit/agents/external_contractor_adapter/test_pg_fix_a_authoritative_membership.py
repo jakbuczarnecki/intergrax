@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PG-FIX-A — authoritative membership locator proofs for External Work."""
+"""PG-FIX-A - authoritative membership locator proofs for External Work."""
 
 from __future__ import annotations
 

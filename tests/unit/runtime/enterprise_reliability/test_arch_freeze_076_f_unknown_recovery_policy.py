@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ARCH-FREEZE package F — UNKNOWN recovery must not auto-mutate providers."""
+"""ARCH-FREEZE package F - UNKNOWN recovery must not auto-mutate providers."""
 
 from __future__ import annotations
 

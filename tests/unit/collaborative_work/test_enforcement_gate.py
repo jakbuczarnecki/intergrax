@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""COLLAB-WORK-1G — trusted enforcement gate tests."""
+"""COLLAB-WORK-1G - trusted enforcement gate tests."""
 
 from __future__ import annotations
 

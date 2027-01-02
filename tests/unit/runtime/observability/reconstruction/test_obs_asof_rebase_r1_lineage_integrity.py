@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""OBS-ASOF-REBASE-R1 — E-scoped lineage reconstruction integrity."""
+"""OBS-ASOF-REBASE-R1 - E-scoped lineage reconstruction integrity."""
 
 from __future__ import annotations
 

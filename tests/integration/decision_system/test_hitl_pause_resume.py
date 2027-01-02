@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DS-E2E-04 — real HITL pause/resume."""
+"""DS-E2E-04 - real HITL pause/resume."""
 
 from __future__ import annotations
 

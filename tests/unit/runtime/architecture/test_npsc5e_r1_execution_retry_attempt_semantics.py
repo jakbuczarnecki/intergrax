@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-5E/R1 — canonical execution-attempt retry & attempt semantics qualification."""
+"""NPSC-5E/R1 - canonical execution-attempt retry & attempt semantics qualification."""
 
 from __future__ import annotations
 

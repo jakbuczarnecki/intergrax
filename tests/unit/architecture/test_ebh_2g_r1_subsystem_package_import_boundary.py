@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-2G-R1 — subsystem package root leaf-import boundary gates."""
+"""EBH-2G-R1 - subsystem package root leaf-import boundary gates."""
 
 from __future__ import annotations
 

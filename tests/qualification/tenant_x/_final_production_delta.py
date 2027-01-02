@@ -37,7 +37,7 @@ def build_final_production_delta_evidence(
 
     Post-acceptance platform development is intentionally *not* part of this gate;
     pass an explicit ``head_sha`` (e.g. ``current_git_head_sha()``) only for drift
-    visibility / negative reconciliation — not for TENANT-X-FINAL readiness.
+    visibility / negative reconciliation - not for TENANT-X-FINAL readiness.
     """
     head = head_sha if head_sha is not None else TENANT_X_FINAL_ACCEPTED_EVIDENCE_SHA
     if len(base_sha) != 40 or len(head) != 40:

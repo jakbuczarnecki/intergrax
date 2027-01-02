@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-5F/R4 Final — single-invocation mandatory regression matrix targets (qualification only)."""
+"""NPSC-5F/R4 Final - single-invocation mandatory regression matrix targets (qualification only)."""
 
 from __future__ import annotations
 

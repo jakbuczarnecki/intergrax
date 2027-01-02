@@ -73,7 +73,7 @@ _PLATFORM_CONCERNS: Final[tuple[ConfigConcernRecord, ...]] = (
         classification=ConfigClassification.A_CANONICAL_CONFIGURATION_CONTRACT,
         configuration_contract="LLMProfile.fallback_profiles (explicit typed policy)",
         composition_owner="intergrax/llm_adapters/contracts/llm_profile.py",
-        effective_resolution_owner="Caller policy — no runtime silent vendor fallback in registry",
+        effective_resolution_owner="Caller policy \u2014 no runtime silent vendor fallback in registry",
         provider_surface="intergrax/llm_adapters/contracts/llm_profile.py",
     ),
     ConfigConcernRecord(
@@ -82,7 +82,7 @@ _PLATFORM_CONCERNS: Final[tuple[ConfigConcernRecord, ...]] = (
         classification=ConfigClassification.G_COMPATIBILITY_ADAPTER,
         configuration_contract="agents/model_routing_qualifier/routing_profile.py",
         composition_owner="agents/model_routing_qualifier/model_routing.py",
-        effective_resolution_owner="Explicit routing profile — qualification agent scope",
+        effective_resolution_owner="Explicit routing profile \u2014 qualification agent scope",
         provider_surface="agents/model_routing_qualifier/*",
     ),
     ConfigConcernRecord(
@@ -109,7 +109,7 @@ _PLATFORM_CONCERNS: Final[tuple[ConfigConcernRecord, ...]] = (
         classification=ConfigClassification.B_CANONICAL_COMPOSITION_OWNER,
         configuration_contract="ConfiguredCapabilityBinding / ExecutionIntegrationConfigurationAdoption",
         composition_owner="intergrax/integrations/execution_bound_integration_resolution.py",
-        effective_resolution_owner="ExecutionBoundIntegrationResolution (single class — TRACE-X-P5-R2)",
+        effective_resolution_owner="ExecutionBoundIntegrationResolution (single class \u2014 TRACE-X-P5-R2)",
         provider_surface="intergrax/integrations/execution_bound_integration_resolution.py",
     ),
     ConfigConcernRecord(
@@ -118,7 +118,7 @@ _PLATFORM_CONCERNS: Final[tuple[ConfigConcernRecord, ...]] = (
         classification=ConfigClassification.A_CANONICAL_CONFIGURATION_CONTRACT,
         configuration_contract="OtlpTransportPort / ObservabilityExportPayload",
         composition_owner="intergrax/applications/_shared/runtime_event_delivery_wiring.py",
-        effective_resolution_owner="Runtime event delivery wiring — explicit OTLP transport injection",
+        effective_resolution_owner="Runtime event delivery wiring \u2014 explicit OTLP transport injection",
         provider_surface="intergrax/runtime/observability/exporters/*",
     ),
     ConfigConcernRecord(
@@ -127,7 +127,7 @@ _PLATFORM_CONCERNS: Final[tuple[ConfigConcernRecord, ...]] = (
         classification=ConfigClassification.B_CANONICAL_COMPOSITION_OWNER,
         configuration_contract="IntegrationEntry / plugin_register contract_specs",
         composition_owner="intergrax/integrations/registry/catalog.py",
-        effective_resolution_owner="get_entry(slug) — registration ≠ activation",
+        effective_resolution_owner="get_entry(slug) \u2014 registration ≠ activation",
         provider_surface="intergrax/integrations/contracts/catalog_factory.py",
     ),
     ConfigConcernRecord(
@@ -181,7 +181,7 @@ _PLATFORM_CONCERNS: Final[tuple[ConfigConcernRecord, ...]] = (
         classification=ConfigClassification.G_COMPATIBILITY_ADAPTER,
         configuration_contract="Application EnvironmentProfile / integration_wiring",
         composition_owner="applications/*/host/integration_wiring.py",
-        effective_resolution_owner="Sanctioned Tier-3 composition — must not become second catalog",
+        effective_resolution_owner="Sanctioned Tier-3 composition \u2014 must not become second catalog",
         provider_surface="applications/*/host/*_wiring.py",
     ),
     ConfigConcernRecord(
@@ -201,7 +201,7 @@ _PLATFORM_CONCERNS: Final[tuple[ConfigConcernRecord, ...]] = (
         composition_owner="intergrax/tokenizers/registry/tokenizer_registry.py",
         effective_resolution_owner=(
             "Explicit tokenizer id or configured default_tokenizer_id "
-            "(CONFIG-X-BLK-TOK-01 remediated — not active)"
+            "(CONFIG-X-BLK-TOK-01 remediated \u2014 not active)"
         ),
         provider_surface="intergrax/tokenizers/registry/tokenizer_registry.py",
     ),
@@ -217,7 +217,7 @@ _PLATFORM_CONCERNS: Final[tuple[ConfigConcernRecord, ...]] = (
             "(ToolWiringContext.from_integration_profile → observability_role_backends)"
         ),
         effective_resolution_owner=(
-            "resolve_observability_backend — role → observability_role_backends; "
+            "resolve_observability_backend \u2014 role → observability_role_backends; "
             "default → observability_backend only (CONFIG-X-BLK-OBS-TOOL-01 remediated)"
         ),
         provider_surface="intergrax/tools/providers/observability/resolve.py",

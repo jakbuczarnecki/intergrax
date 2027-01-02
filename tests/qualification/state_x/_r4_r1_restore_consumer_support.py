@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""STATE-X-R4-R1 — closed-world TaskCheckpoint consumer convergence support."""
+"""STATE-X-R4-R1 - closed-world TaskCheckpoint consumer convergence support."""
 
 from __future__ import annotations
 

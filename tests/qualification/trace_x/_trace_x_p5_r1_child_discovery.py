@@ -317,7 +317,7 @@ def classify_canonical_constructor_usage(
 
 
 class LexicalBindingFormError(ValueError):
-    """Unsupported binding-site AST shape — qualification fails closed."""
+    """Unsupported binding-site AST shape - qualification fails closed."""
 
 
 def lexical_bound_names(node: ast.AST) -> set[str]:

@@ -95,7 +95,7 @@ class _RecordingAuditProvider:
 
 @dataclass(frozen=True, slots=True)
 class _CustomLifecycleAdapter:
-    """Plugin replacement — maps every reference state to VERIFICATION."""
+    """Plugin replacement - maps every reference state to VERIFICATION."""
 
     @property
     def adapter_id(self) -> str:

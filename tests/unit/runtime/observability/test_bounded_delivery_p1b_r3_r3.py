@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P1B-R3-R3 — shutdown terminal-state race: normal drain vs worker death during close."""
+"""P1B-R3-R3 - shutdown terminal-state race: normal drain vs worker death during close."""
 
 from __future__ import annotations
 

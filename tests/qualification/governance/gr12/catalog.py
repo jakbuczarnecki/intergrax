@@ -30,7 +30,7 @@ GR12_CONSEQUENTIAL_MUTATION_DEFINITION: Final[str] = (
     "Operacja poza standardowym strategy execution flow (GR-10), która zmienia "
     "aktywną konfigurację, authority, dostępne capability, routing, capacity, "
     "lifecycle środowiska lub operator-visible task control dla bieżących lub "
-    "przyszłych wykonań — wykonywana przez domain executor po (docelowo) wspólnej "
+    "przyszłych wykonań \u2014 wykonywana przez domain executor po (docelowo) wspólnej "
     "ewaluacji CONTROL_PLANE_MUTATION."
 )
 
@@ -88,7 +88,7 @@ class Gr12NextRemediation:
 
 GR12_A3_NEXT_REMEDIATION: Gr12NextRemediation = Gr12NextRemediation(
     task_name=(
-        "GR-12-A4 — Residual Control-Plane Governance: Catalog Hot Reload, "
+        "GR-12-A4 \u2014 Residual Control-Plane Governance: Catalog Hot Reload, "
         "Vector Administration & Specialized Domain Decisions"
     ),
     exact_blocker=(
@@ -289,7 +289,7 @@ GR12_A4_R1_QUALIFICATION_PROOF: Final[str] = GR12_A4_R1_R1_QUALIFICATION_PROOF
 
 
 GR12_A1_NEXT_REMEDIATION: Gr12NextRemediation = Gr12NextRemediation(
-    task_name=("GR-12-A2 — Mandatory CLA-04 Composition, Live Wiring & Evidence Correlation"),
+    task_name=("GR-12-A2 \u2014 Mandatory CLA-04 Composition, Live Wiring & Evidence Correlation"),
     exact_blocker=(
         "CLA-04 contracts and ControlPlaneMutationAuthorizationBoundary exist; "
         "production hosts may omit boundary, domain-local evaluators diverge, "
@@ -657,7 +657,7 @@ GR12_CONTROL_PLANE_SURFACES: tuple[Gr12ControlPlaneSurface, ...] = (
         path_id="CP-MARKETPLACE-ACQUIRE",
         surface="Marketplace acquisition",
         production_entrypoint="intergrax.marketplace.acquisition.service.MachineCapabilityAcquisitionService",
-        mutation="recommendation/handoff only — no install authority in service",
+        mutation="recommendation/handoff only \u2014 no install authority in service",
         consequential=False,
         current_guard="CapabilityGovernanceDecision on candidates",
         current_authority="catalog governance evaluator",
@@ -748,25 +748,25 @@ GR12_EXECUTION_PLANE_EXCLUSIONS: tuple[Gr12ExecutionPlaneExclusion, ...] = (
 GR12_EXISTING_MECHANISMS: tuple[Gr12GovernanceMechanism, ...] = (
     Gr12GovernanceMechanism(
         mechanism="ControlPlaneMutationAuthorizationBoundary",
-        reusable="YES — canonical pre-mutation evaluation",
+        reusable="YES \u2014 canonical pre-mutation evaluation",
         layer="intergrax/runtime/governance",
         limitation="Not mandatory on all hosts; no unified GR-8 fact emission",
     ),
     Gr12GovernanceMechanism(
         mechanism="ControlPlaneMutationPolicyEvaluator + BundleBackedControlPlaneMutationEvaluator",
-        reusable="YES — pluggable policy via bundle match_action=mutation_type",
+        reusable="YES \u2014 pluggable policy via bundle match_action=mutation_type",
         layer="contracts + runtime/governance",
         limitation="Requires task_id/run_id for bundle mapping",
     ),
     Gr12GovernanceMechanism(
         mechanism="ControlPlaneMutationApprovalCoordinator",
-        reusable="YES — HITL continuation for REQUIRE_HUMAN/ESCALATE",
+        reusable="YES \u2014 HITL continuation for REQUIRE_HUMAN/ESCALATE",
         layer="runtime/governance",
         limitation="In-process only; not durable",
     ),
     Gr12GovernanceMechanism(
         mechanism="Domain authorize_scoped_* helpers (AD/AHI/ECP)",
-        reusable="PARTIAL — shared request builder + boundary call",
+        reusable="PARTIAL \u2014 shared request builder + boundary call",
         layer="domain modules",
         limitation="Duplicated tenant-scope patterns",
     ),
@@ -778,7 +778,7 @@ GR12_EXISTING_MECHANISMS: tuple[Gr12GovernanceMechanism, ...] = (
     ),
     Gr12GovernanceMechanism(
         mechanism="AgentRuntimeGovernancePort",
-        reusable="NO — execution-time agent governance",
+        reusable="NO \u2014 execution-time agent governance",
         layer="runtime/agent_governance",
         limitation="GR-10 domain",
     ),

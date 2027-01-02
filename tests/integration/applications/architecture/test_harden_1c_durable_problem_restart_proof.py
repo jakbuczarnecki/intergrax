@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""HARDEN-1C — durable central Problem store survives real process restart."""
+"""HARDEN-1C - durable central Problem store survives real process restart."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""R7-Q §C Package B — operator production profiles (DIM6 + DIM17).
+"""R7-Q §C Package B - operator production profiles (DIM6 + DIM17).
 
 Lab/regression gates exercise canonical strict-production boundaries with explicit
 classification. Operator-approved production mutation policy and production
@@ -102,7 +102,7 @@ def test_c_pkg_b_a01_in_tree_policy_is_reference_lab_only() -> None:
     assert bundle.bundle_id == _REFERENCE_LAB_POLICY_BUNDLE_ID
     operator_profile = os.environ.get(_OPERATOR_MUTATION_POLICY_PROFILE_ENV, "").strip()
     assert not operator_profile, (
-        "ENVIRONMENT/TEST ISSUE — EVIDENCE REQUIRED: operator mutation policy profile "
+        "ENVIRONMENT/TEST ISSUE \u2014 EVIDENCE REQUIRED: operator mutation policy profile "
         f"must be supplied via sanctioned out-of-repo mechanism (env "
         f"{_OPERATOR_MUTATION_POLICY_PROFILE_ENV} is set but has no in-repo loader)."
     )
@@ -129,7 +129,7 @@ class _GovernanceDenyEvidence:
 def test_c_pkg_b_b6_01_lab_authorized_strict_activation_after_governance(
     tmp_path: Path,
 ) -> None:
-    """LAB_REFERENCE profile only — not operator production qualification."""
+    """LAB_REFERENCE profile only - not operator production qualification."""
     d4, err = load_d4_launcher_module()
     assert err is None, f"integration import blocked: {err}"
     environment = d4._ac3_environment()

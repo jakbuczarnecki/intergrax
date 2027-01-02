@@ -1,4 +1,4 @@
-"""Typed provisioning context — scenario identity, variant selection, execution scope."""
+"""Typed provisioning context - scenario identity, variant selection, execution scope."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""STATE-X-FINAL — parent FRZ-STA/REC closure support (current HEAD)."""
+"""STATE-X-FINAL - parent FRZ-STA/REC closure support (current HEAD)."""
 
 from __future__ import annotations
 
@@ -76,13 +76,13 @@ class EvidenceClass(StrEnum):
 class CriterionResolution(StrEnum):
     PASS = "PASS"
     READY_FOR_INDEPENDENT_CLOSURE_REVIEW = "READY FOR INDEPENDENT CLOSURE REVIEW"
-    NA_WITH_EVIDENCE = "N/A — WITH EVIDENCE"
+    NA_WITH_EVIDENCE = "N/A \u2014 WITH EVIDENCE"
 
 
 class R1SqliteEnv01Disposition(StrEnum):
-    RESOLVED_TEST_PASSES = "RESOLVED — TEST PASSES"
+    RESOLVED_TEST_PASSES = "RESOLVED \u2014 TEST PASSES"
     CLASSIFIED_ENVIRONMENT_NO_STATE_X_IMPACT = (
-        "CLASSIFIED — ENVIRONMENT/TEST ISOLATION, NO STATE-X SEMANTIC IMPACT, FUTURE PROD-Q/QUAL-X DEBT PRESERVED"
+        "CLASSIFIED \u2014 ENVIRONMENT/TEST ISOLATION, NO STATE-X SEMANTIC IMPACT, FUTURE PROD-Q/QUAL-X DEBT PRESERVED"
     )
     IN_SCOPE_BLOCKER = "IN-SCOPE BLOCKER"
 
@@ -202,7 +202,7 @@ ATOMICITY_MATRIX: Final[tuple[AtomicityMatrixRow, ...]] = (
         "single checkpoint record + optional colocated scheduler claim row",
         "expected_revision CAS",
         "same SQLite file transaction for checkpoint stream",
-        "independent DB files per domain — no distributed atomicity",
+        "independent DB files per domain \u2014 no distributed atomicity",
         "stale revision → reject; corrupt JSON → load/resume rejection",
     ),
     AtomicityMatrixRow(
@@ -373,7 +373,7 @@ POLICY_DURABILITY_MATRIX: Final[tuple[PolicyDurabilityRow, ...]] = (
         "Live integration profile",
         "DERIVABLE / CURRENT-CONFIG",
         "CONFIG-X owner (out of STATE-X scope)",
-        "rebuilt from config — not historical truth",
+        "rebuilt from config \u2014 not historical truth",
         False,
     ),
     PolicyDurabilityRow(
@@ -429,7 +429,7 @@ R1_SQLITE_ENV_01: Final[R1SqliteEnv01Record] = R1SqliteEnv01Record(
 HISTORICAL_DEBT_RECONCILIATION: Final[tuple[HistoricalDebtRow, ...]] = (
     HistoricalDebtRow(
         "Q2-D1",
-        "CLOSED — SUPERSEDED BY R4 EVIDENCE",
+        "CLOSED \u2014 SUPERSEDED BY R4 EVIDENCE",
         "61faf8f317125b996526ceceaf5754b9c28073d6",
         "terminal_capability_from_task_checkpoint_store(); no STATE-X-FINAL production delta",
     ),

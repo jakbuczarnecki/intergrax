@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B3-A — child execution authority gate."""
+"""EE-B3-A - child execution authority gate."""
 
 from __future__ import annotations
 

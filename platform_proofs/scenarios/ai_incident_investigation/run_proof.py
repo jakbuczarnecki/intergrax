@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Platform Proof entry — skeleton only; not a published public proof."""
+"""Platform Proof entry - skeleton only; not a published public proof."""
 
 from __future__ import annotations
 

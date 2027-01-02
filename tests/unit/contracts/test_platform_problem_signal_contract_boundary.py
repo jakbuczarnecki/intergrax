@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""OBS-CONTRACT-BOUNDARY-2 — platform problem signal contract ownership gates."""
+"""OBS-CONTRACT-BOUNDARY-2 - platform problem signal contract ownership gates."""
 
 from __future__ import annotations
 

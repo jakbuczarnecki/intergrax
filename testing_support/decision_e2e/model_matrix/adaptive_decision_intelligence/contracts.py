@@ -55,7 +55,7 @@ class AdaptiveDataSourceRef:
 
 @dataclass(frozen=True, slots=True)
 class AdaptiveDecisionContextReference:
-    """Reference to the decision being assisted — not an executable decision."""
+    """Reference to the decision being assisted - not an executable decision."""
 
     decision_id: str
     decision_subject: str
@@ -72,7 +72,7 @@ class HistoricalEvidence:
 
 @dataclass(frozen=True, slots=True)
 class AdaptiveReasoningInsight:
-    """Intermediate reasoning output — advisory only, no side effects."""
+    """Intermediate reasoning output - advisory only, no side effects."""
 
     reasoning_insight_id: str
     reasoning_provider_id: str
@@ -86,7 +86,7 @@ class AdaptiveReasoningInsight:
 
 @dataclass(frozen=True, slots=True)
 class AdaptiveDecisionRecommendation:
-    """Presentation-layer recommendation — human or upstream process decides."""
+    """Presentation-layer recommendation - human or upstream process decides."""
 
     recommendation_id: str
     recommendation_provider_id: str
@@ -100,7 +100,7 @@ class AdaptiveDecisionRecommendation:
 
 @dataclass(frozen=True, slots=True)
 class AdaptiveDecisionInsight:
-    """Auditable advisory bundle — not an executable system change."""
+    """Auditable advisory bundle - not an executable system change."""
 
     insight_id: str
     decision_context_reference: AdaptiveDecisionContextReference
@@ -142,7 +142,7 @@ class AdaptiveDecisionIntelligenceInput:
 
 @dataclass(frozen=True, slots=True)
 class AdaptiveDecisionIntelligenceContext:
-    """Merged read-only context for reasoning — built by context providers."""
+    """Merged read-only context for reasoning - built by context providers."""
 
     decision_context_reference: AdaptiveDecisionContextReference
     historical_evidence: tuple[HistoricalEvidence, ...]

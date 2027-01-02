@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Composition tests — explicit host governance identity admission wiring."""
+"""Composition tests - explicit host governance identity admission wiring."""
 
 from __future__ import annotations
 

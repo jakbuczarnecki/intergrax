@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-6C-R6-R4.2 — single continuation dependency bundle for pause/resume/QCE."""
+"""UCA-6C-R6-R4.2 - single continuation dependency bundle for pause/resume/QCE."""
 
 from __future__ import annotations
 

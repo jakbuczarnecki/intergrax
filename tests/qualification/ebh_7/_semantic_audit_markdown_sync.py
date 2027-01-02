@@ -19,7 +19,7 @@ _MD_PATH = _REPO / "docs/project/maintainers/qualification/EBH_7_SEMANTIC_PROOF_
 def render_semantic_proof_binding_audit_markdown() -> str:
     ten_exact, ten_open, xdm_exact, xdm_open = semantic_exact_counts()
     lines = [
-        "# EBH-7 — Semantic proof-binding audit (SSOT mirror)",
+        "# EBH-7 \u2014 Semantic proof-binding audit (SSOT mirror)",
         "",
         "**Authoritative module:** `tests/qualification/ebh_7/_semantic_disposition_registry.py`",
         "",
@@ -44,4 +44,4 @@ def render_semantic_proof_binding_audit_markdown() -> str:
 def assert_semantic_audit_markdown_matches_ssot() -> None:
     expected = render_semantic_proof_binding_audit_markdown()
     actual = _MD_PATH.read_text(encoding="utf-8")
-    assert actual == expected, "EBH_7_SEMANTIC_PROOF_BINDING_AUDIT.md out of sync — regenerate from SSOT"
+    assert actual == expected, "EBH_7_SEMANTIC_PROOF_BINDING_AUDIT.md out of sync \u2014 regenerate from SSOT"

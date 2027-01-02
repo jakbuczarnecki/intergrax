@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GOV-FINAL-4 — root admission and inner governance qualification scenarios."""
+"""GOV-FINAL-4 - root admission and inner governance qualification scenarios."""
 
 from __future__ import annotations
 

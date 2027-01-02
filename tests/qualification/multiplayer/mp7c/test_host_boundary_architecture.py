@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-7C — architecture gates for Tier-3 host composition boundary E2E."""
+"""MP-7C - architecture gates for Tier-3 host composition boundary E2E."""
 
 from __future__ import annotations
 
@@ -323,7 +323,7 @@ def test_wiring_defaults_to_runtime_policy_engine_when_evaluator_absent() -> Non
     source = _WIRING.read_text(encoding="utf-8")
     assert "RuntimePolicyEngine()" in source
     assert "runtime_policy_evaluator" in source
-    # Must remain replaceable — no concrete-only public annotation.
+    # Must remain replaceable - no concrete-only public annotation.
     tree = ast.parse(source)
     for node in ast.walk(tree):
         if isinstance(node, ast.FunctionDef) and node.name in {

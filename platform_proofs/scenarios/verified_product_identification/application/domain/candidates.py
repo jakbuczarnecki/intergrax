@@ -1,4 +1,4 @@
-"""Derived retrieval candidate models — recall authority, not source truth."""
+"""Derived retrieval candidate models - recall authority, not source truth."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from platform_proofs.scenarios.verified_product_identification.application.domai
 
 
 class RetrievalChannel(StrEnum):
-    """Logical retrieval channel — explicit, not stringly typed."""
+    """Logical retrieval channel - explicit, not stringly typed."""
 
     EXACT = "exact"
     LEXICAL = "lexical"
@@ -26,14 +26,14 @@ class RetrievalChannel(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class ExactChannelScore:
-    """Channel-local exact-match evidence — not probabilistic confidence."""
+    """Channel-local exact-match evidence - not probabilistic confidence."""
 
     matched_identifier: ProductIdentifier
 
 
 @dataclass(frozen=True, slots=True)
 class LexicalChannelScore:
-    """Channel-local lexical relevance (for example BM25) — unnormalized semantics."""
+    """Channel-local lexical relevance (for example BM25) - unnormalized semantics."""
 
     bm25_score: float
 
@@ -61,7 +61,7 @@ class StructuredChannelScore:
 
 @dataclass(frozen=True, slots=True)
 class VectorChannelScore:
-    """Channel-local vector similarity — never identity evidence."""
+    """Channel-local vector similarity - never identity evidence."""
 
     cosine_similarity: float
 
@@ -113,7 +113,7 @@ def _validate_channel_score(channel: RetrievalChannel, score: ChannelScore | Non
 
 @dataclass(frozen=True, slots=True)
 class ProductCandidate:
-    """Lightweight derived candidate — sufficient to reach immutable source truth later."""
+    """Lightweight derived candidate - sufficient to reach immutable source truth later."""
 
     offer_id: ProductOfferId
     channel: RetrievalChannel
@@ -145,7 +145,7 @@ class ChannelCandidateBatch:
 
 @dataclass(frozen=True, slots=True)
 class MultiChannelCandidateCollection:
-    """Common candidate handoff surface for fusion — preserves per-channel semantics."""
+    """Common candidate handoff surface for fusion - preserves per-channel semantics."""
 
     candidates: tuple[ProductCandidate, ...]
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""OBS-UNIVERSAL-SPINE-E2E — durable HITL pause, runtime restart, resume, diagnostics."""
+"""OBS-UNIVERSAL-SPINE-E2E - durable HITL pause, runtime restart, resume, diagnostics."""
 
 from __future__ import annotations
 

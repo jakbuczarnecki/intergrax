@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B1.2 — permit release on success, failure, and cancellation."""
+"""EE-B1.2 - permit release on success, failure, and cancellation."""
 
 from __future__ import annotations
 

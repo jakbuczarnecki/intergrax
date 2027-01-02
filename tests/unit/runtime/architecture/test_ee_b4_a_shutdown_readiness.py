@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B4-A — shutdown phase readiness."""
+"""EE-B4-A - shutdown phase readiness."""
 
 from __future__ import annotations
 

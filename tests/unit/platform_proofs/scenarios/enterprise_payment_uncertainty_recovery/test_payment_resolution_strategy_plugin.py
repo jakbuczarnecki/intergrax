@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Payment resolution strategy plugin — SPI, rules, and orchestration integration."""
+"""Payment resolution strategy plugin - SPI, rules, and orchestration integration."""
 
 from __future__ import annotations
 

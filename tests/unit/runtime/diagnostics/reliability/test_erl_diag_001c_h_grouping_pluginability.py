@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ERL-DIAG-001C-H — public observation grouping SPI controls central Problem grouping."""
+"""ERL-DIAG-001C-H - public observation grouping SPI controls central Problem grouping."""
 
 from __future__ import annotations
 

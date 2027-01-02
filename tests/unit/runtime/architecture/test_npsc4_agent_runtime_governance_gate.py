@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-4 architecture gates — agent runtime governance ownership."""
+"""NPSC-4 architecture gates - agent runtime governance ownership."""
 
 from __future__ import annotations
 

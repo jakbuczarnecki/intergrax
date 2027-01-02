@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PREDICTIVE R4 — quality governance layer qualification."""
+"""PREDICTIVE R4 - quality governance layer qualification."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UE-8B1R1 — per-Run ledger lifecycle and same-Run identity proofs."""
+"""UE-8B1R1 - per-Run ledger lifecycle and same-Run identity proofs."""
 
 from __future__ import annotations
 

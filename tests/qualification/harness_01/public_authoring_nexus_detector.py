@@ -13,7 +13,7 @@ from tests.qualification.harness_01.nexus_boundary_detector import file_imports_
 
 _FENCED_PYTHON_RE = re.compile(r"```(?:python|py)\s*\n(.*?)```", re.DOTALL | re.IGNORECASE)
 
-# Explicit public authoring scope — not maintainer/ADR/architecture hubs.
+# Explicit public authoring scope - not maintainer/ADR/architecture hubs.
 PUBLIC_AUTHORING_DOC_RELATIVE_PATHS: tuple[str, ...] = (
     "docs/project/technical/guides/EXTENSION_AUTHOR_GUIDE.md",
     "docs/project/technical/guides/TOOL_INVOCATION_PATTERN_AUTHOR_GUIDE.md",

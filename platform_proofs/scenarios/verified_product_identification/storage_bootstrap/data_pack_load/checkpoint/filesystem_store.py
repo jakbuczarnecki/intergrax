@@ -26,7 +26,7 @@ from platform_proofs.scenarios.verified_product_identification.storage_bootstrap
 
 @dataclass(slots=True)
 class FilesystemBootstrapCheckpointStore:
-    """Local filesystem checkpoint store — safe for single-host use only."""
+    """Local filesystem checkpoint store - safe for single-host use only."""
 
     checkpoint_root: Path
     _lock: threading.Lock = field(default_factory=threading.Lock, repr=False)

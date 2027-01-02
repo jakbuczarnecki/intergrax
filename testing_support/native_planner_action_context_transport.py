@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DS-E2E-12 — live transport qualification harness for typed planner annotations."""
+"""DS-E2E-12 - live transport qualification harness for typed planner annotations."""
 
 from __future__ import annotations
 

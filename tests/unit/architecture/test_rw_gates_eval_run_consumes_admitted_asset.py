@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NT-RW-GATES-D5-R002 — a runtime evaluation run consumes the golden dataset only through admission."""
+"""NT-RW-GATES-D5-R002 - a runtime evaluation run consumes the golden dataset only through admission."""
 
 from __future__ import annotations
 

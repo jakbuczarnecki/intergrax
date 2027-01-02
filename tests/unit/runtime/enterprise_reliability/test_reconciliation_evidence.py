@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ERL — reconciliation evidence foundation tests."""
+"""ERL - reconciliation evidence foundation tests."""
 
 from __future__ import annotations
 

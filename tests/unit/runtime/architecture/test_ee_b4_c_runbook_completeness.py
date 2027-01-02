@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B4-C — runbook presence and required sections."""
+"""EE-B4-C - runbook presence and required sections."""
 
 from __future__ import annotations
 

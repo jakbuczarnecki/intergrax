@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""U2 contract tests — admitted compensation side-effect execution."""
+"""U2 contract tests - admitted compensation side-effect execution."""
 
 from __future__ import annotations
 

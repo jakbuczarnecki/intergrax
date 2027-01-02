@@ -1,4 +1,4 @@
-"""Payment-domain evidence rules — outputs only platform ``EvidenceEvaluationOutcome``."""
+"""Payment-domain evidence rules - outputs only platform ``EvidenceEvaluationOutcome``."""
 
 from __future__ import annotations
 

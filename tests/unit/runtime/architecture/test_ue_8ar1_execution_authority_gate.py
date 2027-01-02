@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UE-8AR1 — GraphExecutor/NexusLoop must not mint orchestration ExecutionId."""
+"""UE-8AR1 - GraphExecutor/NexusLoop must not mint orchestration ExecutionId."""
 
 from __future__ import annotations
 

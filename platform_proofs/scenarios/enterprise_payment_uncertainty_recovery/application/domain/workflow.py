@@ -1,4 +1,4 @@
-"""Business workflow phases — order exists through payment requested."""
+"""Business workflow phases - order exists through payment requested."""
 
 from __future__ import annotations
 

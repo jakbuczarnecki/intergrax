@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-5F/R2 Final — ownership-scoped production drift classification (qualification only)."""
+"""NPSC-5F/R2 Final - ownership-scoped production drift classification (qualification only)."""
 
 from __future__ import annotations
 
@@ -11,11 +11,11 @@ from pathlib import Path
 R2_IMPLEMENTATION_SHA = "632507420f0ab8360aede43a2740e8fccc44efb4"
 
 # Re-advanced after NPSC-5F/R2 Final Freeze re-sign-off (qualified drift: ``MandatoryEvidencePersistenceError``
-# canonicalized to ``intergrax.contracts.execution_evidence.persistence_boundary_errors`` — no journal read change).
+# canonicalized to ``intergrax.contracts.execution_evidence.persistence_boundary_errors`` - no journal read change).
 # Re-advanced after EE-FINAL-02: ``ExecutionEventPosition`` / ``AsOfBoundary`` lifted to
-# ``intergrax.contracts.execution_event_position`` — journal ordering invariants unchanged.
-# HARDENING_9_NPSC5F: ``execution_position.py`` re-export shim after OBS-CONTRACT-BOUNDARY-1 — ordering unchanged.
-# HARDENING_9_NPSC5F V2: ``TaskRuntimeEventRuns`` contract lift (1d2936c4c) — journal read semantics unchanged.
+# ``intergrax.contracts.execution_event_position`` - journal ordering invariants unchanged.
+# HARDENING_9_NPSC5F: ``execution_position.py`` re-export shim after OBS-CONTRACT-BOUNDARY-1 - ordering unchanged.
+# HARDENING_9_NPSC5F V2: ``TaskRuntimeEventRuns`` contract lift (1d2936c4c) - journal read semantics unchanged.
 # Prior R2 post-qualified baseline: ``a2b33ba965c57cd3c812720f7b5f84b40b2b32f1``.
 # AFS-W2-08-P19: advanced to ``9a33246a30e57f78ebb383b4baf5a08fea2f1cff``;
 # see ``HARDENING_9_NPSC5F_PROTECTED_DRIFT_REQUALIFICATION_V5.md``:

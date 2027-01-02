@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MCP-P2-06 — engine must not host a shadow tool_id → handler registry."""
+"""MCP-P2-06 - engine must not host a shadow tool_id → handler registry."""
 
 from __future__ import annotations
 

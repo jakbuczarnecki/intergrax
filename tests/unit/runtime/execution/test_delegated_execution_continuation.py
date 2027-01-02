@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P2.1-S2C4 — delegated provider reattachment and durable lookup."""
+"""P2.1-S2C4 - delegated provider reattachment and durable lookup."""
 
 from __future__ import annotations
 

@@ -45,7 +45,7 @@ from platform_proofs.scenarios.verified_product_identification.storage_bootstrap
 
 
 class ParquetFilesystemArtifactWriter:
-    """Reference ``EmbeddingArtifactWriterPort`` — atomic shard rename on POSIX/Windows."""
+    """Reference ``EmbeddingArtifactWriterPort`` - atomic shard rename on POSIX/Windows."""
 
     def __init__(self, artifact_dir: Path) -> None:
         self._artifact_dir = artifact_dir

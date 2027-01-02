@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""IDT-FIX-C — human decision provenance + exact HITL resume identity."""
+"""IDT-FIX-C - human decision provenance + exact HITL resume identity."""
 
 from __future__ import annotations
 

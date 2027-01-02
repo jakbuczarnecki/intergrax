@@ -15,7 +15,7 @@ def incident_investigator_contract() -> AgentContract:
     return AgentContract(
         id=INVESTIGATOR_AGENT_ID,
         name=INVESTIGATOR_AGENT_ID,
-        description="Incident investigator — platform-native scenario",
+        description="Incident investigator \u2014 platform-native scenario",
         capabilities=[INVESTIGATOR_CAPABILITY],
         allowed_tools=list(SCENARIO_TOOL_IDS),
     )

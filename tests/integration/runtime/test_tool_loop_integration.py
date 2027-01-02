@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""TOOL-ENG-6 — bounded multi-iteration tool loop integration."""
+"""TOOL-ENG-6 - bounded multi-iteration tool loop integration."""
 
 from __future__ import annotations
 
@@ -828,7 +828,7 @@ async def test_failed_tool_keeps_bounded_trace_and_model_facing_error() -> None:
 
 
 class _BaseOnlyPlanner:
-    """Implements ToolPlannerProtocol only — no native iterative rounds."""
+    """Implements ToolPlannerProtocol only - no native iterative rounds."""
 
     def plan_tools(
         self,
@@ -856,7 +856,7 @@ class _BaseOnlyPlanner:
 
 
 class _CustomIterativePlanner:
-    """Custom iterative planner — not ToolPlanningService."""
+    """Custom iterative planner - not ToolPlanningService."""
 
     def __init__(self) -> None:
         self._round = 0

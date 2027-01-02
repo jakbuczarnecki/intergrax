@@ -1,4 +1,4 @@
-"""Arena candidate registry — typed specifications at composition boundary."""
+"""Arena candidate registry - typed specifications at composition boundary."""
 
 from __future__ import annotations
 

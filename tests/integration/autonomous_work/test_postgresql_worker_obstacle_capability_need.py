@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-6C-R6-R5.9 — PostgreSQL durable worker obstacle capability need."""
+"""UCA-6C-R6-R5.9 - PostgreSQL durable worker obstacle capability need."""
 
 from __future__ import annotations
 

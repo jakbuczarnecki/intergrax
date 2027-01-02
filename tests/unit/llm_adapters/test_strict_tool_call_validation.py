@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DS-E2E-15J-L0 — strict tool call validation matrix."""
+"""DS-E2E-15J-L0 - strict tool call validation matrix."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""APP-CON-5 — hook runtime guard wired on harness host runtime."""
+"""APP-CON-5 - hook runtime guard wired on harness host runtime."""
 
 from __future__ import annotations
 

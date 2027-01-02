@@ -100,7 +100,7 @@ def vendor_record_from_config_x(row: ConfigConcernRecord) -> VendorBackendConcer
     behavioral = (
         QUALIFIED_CONCERN_BEHAVIORAL_PROOF_NODE[row.concern_id]
         if row.concern_id in QUALIFIED_CONCERN_BEHAVIORAL_PROOF_NODE
-        else ("PENDING — EBH_5 Package C" if rpl_h == ExtensibilityClassification.REPLACEABLE_NOT_YET else "N/A")
+        else ("PENDING \u2014 EBH_5 Package C" if rpl_h == ExtensibilityClassification.REPLACEABLE_NOT_YET else "N/A")
     )
     return VendorBackendConcernRecord(
         concern_id=row.concern_id,
@@ -115,7 +115,7 @@ def vendor_record_from_config_x(row: ConfigConcernRecord) -> VendorBackendConcer
         vendor_code_location=row.provider_surface,
         core_consumers=(row.composition_owner,),
         core_change_required_to_switch=core_switch,
-        fallback_behavior="fail-closed — CONFIG-X classification " + row.classification.value,
+        fallback_behavior="fail-closed \u2014 CONFIG-X classification " + row.classification.value,
         structural_replaceability_evidence_id="CROSS_LAYER_REPLACEABILITY_MATRIX",
         behavioral_qualification_evidence_id=behavioral,
         frz_criteria=_frz_for_config(row),

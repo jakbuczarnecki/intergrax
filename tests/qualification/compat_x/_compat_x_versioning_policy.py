@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""COMPAT-X-R1 evolution rules — mechanical enforcement mirror (not semantic authority)."""
+"""COMPAT-X-R1 evolution rules - mechanical enforcement mirror (not semantic authority)."""
 
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ PLATFORM_POLICY_CANON: Final[tuple[str, ...]] = (
     "breaking semantic/structural change => new contract/schema version",
     "unknown compatibility impact => fail closed / require explicit classification",
     "old-version acceptance => only through explicit reader/migration/compatibility policy",
-    "additive field compatibility is family-policy/evidence based — not globally assumed",
+    "additive field compatibility is family-policy/evidence based \u2014 not globally assumed",
 )
 
 

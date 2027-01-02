@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-6-R1 architecture gates — requirement policy at canonical boundary."""
+"""GR-6-R1 architecture gates - requirement policy at canonical boundary."""
 
 from __future__ import annotations
 

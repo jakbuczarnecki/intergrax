@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-2D-D-R3-R1 — canonical WebSearch executor contract ownership gates."""
+"""EBH-2D-D-R3-R1 - canonical WebSearch executor contract ownership gates."""
 
 from __future__ import annotations
 

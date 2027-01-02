@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""AC-3 Phase 5 — Reference Production V1 lifecycle E2E (N → N+1 serving switch).
+"""AC-3 Phase 5 - Reference Production V1 lifecycle E2E (N → N+1 serving switch).
 
 Proves one ``ProductionProcessComposition`` owns the canonical chain:
 

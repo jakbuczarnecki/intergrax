@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""AW-2A — Autonomous Work in-memory repository tests."""
+"""AW-2A - Autonomous Work in-memory repository tests."""
 
 from __future__ import annotations
 

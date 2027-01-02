@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-5F Final — complete Evidence Plane qualification, ownership, and freeze gate."""
+"""NPSC-5F Final - complete Evidence Plane qualification, ownership, and freeze gate."""
 
 from __future__ import annotations
 

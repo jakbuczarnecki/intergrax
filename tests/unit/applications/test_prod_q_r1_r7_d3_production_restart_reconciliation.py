@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PROD-Q-R1-R7-D3 — durable projection inputs and post-restart reconciliation."""
+"""PROD-Q-R1-R7-D3 - durable projection inputs and post-restart reconciliation."""
 
 from __future__ import annotations
 

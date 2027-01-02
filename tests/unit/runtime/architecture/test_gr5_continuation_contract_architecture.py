@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-5-R1 — continuation contract must stay contracts-only (no Nexus/runtime)."""
+"""GR-5-R1 - continuation contract must stay contracts-only (no Nexus/runtime)."""
 
 from __future__ import annotations
 

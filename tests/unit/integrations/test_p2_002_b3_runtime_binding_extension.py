@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P2-002-B3 closure — generic runtime-binding extension and validation authority."""
+"""P2-002-B3 closure - generic runtime-binding extension and validation authority."""
 
 from __future__ import annotations
 

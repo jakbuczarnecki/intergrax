@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-4R3 — canonical ExecutionContinuationPort boundary; no Multiplayer continuation authority."""
+"""MP-4R3 - canonical ExecutionContinuationPort boundary; no Multiplayer continuation authority."""
 
 from __future__ import annotations
 

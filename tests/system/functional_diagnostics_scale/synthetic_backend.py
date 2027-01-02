@@ -14,7 +14,7 @@ from tests.system.functional_diagnostics_scale.backend import (
 
 
 class SyntheticFunctionalDiagnosticsScaleProbe:
-    """Minimal second probe — not used for canonical S1 backend measurement."""
+    """Minimal second probe - not used for canonical S1 backend measurement."""
 
     def __init__(self) -> None:
         self._store: ConditionalDocumentStore | None = None

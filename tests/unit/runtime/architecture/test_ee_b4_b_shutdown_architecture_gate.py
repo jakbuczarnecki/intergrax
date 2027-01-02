@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B4-B — graceful shutdown architecture and import gates."""
+"""EE-B4-B - graceful shutdown architecture and import gates."""
 
 from __future__ import annotations
 

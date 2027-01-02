@@ -63,7 +63,7 @@ def test_register_rejects_llm_stream_namespace_on_bus() -> None:
 
 
 def test_llm_stream_event_uses_separate_kind_field() -> None:
-    """SAR-08 — LLM stream chunks must not use HOS bus ``event_kind`` namespace."""
+    """SAR-08 - LLM stream chunks must not use HOS bus ``event_kind`` namespace."""
     from intergrax.llm_adapters.contracts.stream_event import LLMStreamEvent, LLMStreamEventKind
 
     event = LLMStreamEvent(kind=LLMStreamEventKind.PARTIAL, delta_content="hi")

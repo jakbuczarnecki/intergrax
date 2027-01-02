@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-6C-R6-R5.8-R2-H1 — governed worker execution production seam."""
+"""UCA-6C-R6-R5.8-R2-H1 - governed worker execution production seam."""
 
 from __future__ import annotations
 

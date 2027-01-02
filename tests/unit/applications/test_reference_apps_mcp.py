@@ -35,7 +35,7 @@ def test_research_application_exposes_mcp_mount(
     """Tier-3 research MCP facade mount (not full strict production factory bootstrap).
 
     Full ``create_research_backend_app`` under strict PRODUCT still requires revision-bound
-    agent contract authority and vendor MemoryProvider qualification (PROD-Q) — see
+    agent contract authority and vendor MemoryProvider qualification (PROD-Q) - see
     ``LIM-RESEARCH-STRICT-FACTORY-MEMORY`` in P5 dossier.
     """
     from intergrax.applications._shared.mcp_host_mount import couple_mcp_fastmcp_on_harness_host

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""FRZ-DEBT-03 — removed compatibility surfaces stay removed."""
+"""FRZ-DEBT-03 - removed compatibility surfaces stay removed."""
 
 from __future__ import annotations
 

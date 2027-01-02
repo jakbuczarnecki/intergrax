@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-7C-C1 — runtime policy evaluator contract injection at host composition."""
+"""MP-7C-C1 - runtime policy evaluator contract injection at host composition."""
 
 from __future__ import annotations
 

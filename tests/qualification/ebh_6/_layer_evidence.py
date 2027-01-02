@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""L9 closed-world layer evidence annex — path inventories, A–J matrix, L3 narrative (PL-01/PL-02)."""
+"""L9 closed-world layer evidence annex - path inventories, A–J matrix, L3 narrative (PL-01/PL-02)."""
 
 from __future__ import annotations
 
@@ -59,7 +59,7 @@ def _aj(*pairs: tuple[str, bool, str]) -> tuple[AjApplicability, ...]:
     return tuple(AjApplicability(c, y, r) for c, y, r in pairs)
 
 
-# Roadmap §3.0.8 L9-A matrix (PL-01) — N/A requires rationale in annex.
+# Roadmap §3.0.8 L9-A matrix (PL-01) - N/A requires rationale in annex.
 _LAYER_AJ: Final[dict[str, tuple[AjApplicability, ...]]] = {
     "contracts": _aj(
         ("A", True, "Vendor construction in contract public seams"),
@@ -286,7 +286,7 @@ def _layer_paths(layer: str) -> tuple[str, ...]:
         + _glob_paths("intergrax/integrations/providers", "*background*"),
     }
     paths = mapping.get(layer, ())
-    return paths if paths else (f"layer-inventory:{layer} — see EBH_6_ENTERPRISE_SURFACE_INVENTORY.md",)
+    return paths if paths else (f"layer-inventory:{layer} \u2014 see EBH_6_ENTERPRISE_SURFACE_INVENTORY.md",)
 
 
 def _l3_narrative(layer: str) -> str:
@@ -395,7 +395,7 @@ def all_layer_evidence() -> tuple[LayerL9Evidence, ...]:
             prod_samples = tuple(r.entrypoint for r in l3_records)
         l3_index = (
             f"{len(l3_records)} L3 mechanisms ({', '.join(mech_ids[:3])}"
-            f"{'…' if len(mech_ids) > 3 else ''}) — "
+            f"{'…' if len(mech_ids) > 3 else ''}) \u2014 "
             "annex tests/qualification/ebh_6/_l3_reachability_evidence.py"
         )
         rows.append(

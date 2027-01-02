@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B4-A — capacity saturation vs readiness (EE-B1.2)."""
+"""EE-B4-A - capacity saturation vs readiness (EE-B1.2)."""
 
 from __future__ import annotations
 

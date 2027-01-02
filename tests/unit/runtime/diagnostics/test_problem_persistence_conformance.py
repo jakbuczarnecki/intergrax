@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DIAG-STORAGE Problem persistence conformance — shared contract across backends."""
+"""DIAG-STORAGE Problem persistence conformance - shared contract across backends."""
 
 from __future__ import annotations
 

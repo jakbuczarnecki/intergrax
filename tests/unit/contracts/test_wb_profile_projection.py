@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""W-B Part B — declared profile projection refuses unmapped, stale and lenient shapes (NT-WB-08..10)."""
+"""W-B Part B - declared profile projection refuses unmapped, stale and lenient shapes (NT-WB-08..10)."""
 
 from __future__ import annotations
 

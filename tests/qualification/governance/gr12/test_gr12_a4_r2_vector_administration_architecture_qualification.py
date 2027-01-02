@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-12-A4-R2 — vector administration governance architecture qualification gates."""
+"""GR-12-A4-R2 - vector administration governance architecture qualification gates."""
 
 from __future__ import annotations
 

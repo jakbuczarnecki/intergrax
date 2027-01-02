@@ -118,5 +118,5 @@ def test_txp5r2p3r1r1r1r1_q12_dup_x_roadmap_singleton_and_replay_dependency() ->
     roadmap = _ROADMAP.read_text(encoding="utf-8")
     assert roadmap.count("### 3.0.3 `DUP-X`") == 1
     assert "**Depends on:** `DUP-X`" in roadmap or "Depends on:** `DUP-X`" in roadmap
-    assert "**`DUP-X` = CLOSED**" in roadmap or "CLOSED — INDEPENDENTLY ACCEPTED" in roadmap
+    assert "**`DUP-X` = CLOSED**" in roadmap or "CLOSED \u2014 INDEPENDENTLY ACCEPTED" in roadmap
     assert "ROADMAP-REPLAY-X" in roadmap

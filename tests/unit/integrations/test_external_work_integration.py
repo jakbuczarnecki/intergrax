@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GEC-2 — provider-neutral ExternalWorkIntegration contract tests.
+"""GEC-2 - provider-neutral ExternalWorkIntegration contract tests.
 
 Uses an in-memory fake only to prove the Protocol is implementable.
 This is not the GEC-8 stub provider.
@@ -98,7 +98,7 @@ def _acceptance(**overrides: object) -> QuoteAcceptanceEvidence:
 
 
 class _InMemoryExternalWorkIntegration:
-    """Deterministic fake for contract conformance — not a production stub provider."""
+    """Deterministic fake for contract conformance - not a production stub provider."""
 
     def __init__(self) -> None:
         self._by_idempotency: dict[str, ExternalWorkSnapshot] = {}

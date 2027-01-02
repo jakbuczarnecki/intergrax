@@ -69,7 +69,7 @@ class StateFamilyP0Status(StrEnum):
 class BlockerClassification(StrEnum):
     IN_SCOPE_BLOCKER = "IN-SCOPE BLOCKER"
     TRACKED_FREEZE_DEBT = "TRACKED FREEZE DEBT"
-    ENVIRONMENT_TEST_ISSUE = "ENVIRONMENT/TEST ISSUE — EVIDENCE REQUIRED"
+    ENVIRONMENT_TEST_ISSUE = "ENVIRONMENT/TEST ISSUE \u2014 EVIDENCE REQUIRED"
     SUPERSEDED = "SUPERSEDED WITH CURRENT-HEAD EVIDENCE"
 
 
@@ -265,7 +265,7 @@ STATE_X_FAMILY_INVENTORY: Final[tuple[StateFamilyInventoryEntry, ...]] = (
         TenantAuditDisposition.BLOCKED,
         "Validated as part of checkpoint parse/resume",
         "Moves with checkpoint resume; no independent fork store",
-        "N/A — structure not external-effect authority",
+        "N/A \u2014 structure not external-effect authority",
     ),
     StateFamilyInventoryEntry(
         "SX-F03",
@@ -343,7 +343,7 @@ STATE_X_FAMILY_INVENTORY: Final[tuple[StateFamilyInventoryEntry, ...]] = (
         BackupRestoreResponsibility.BACKEND_OPERATOR_WITH_CONSISTENCY,
         TenantAuditDisposition.BLOCKED,
         "Schema version in encoded state; transition guards in service",
-        "transition_to_next_attempt vs resume — R2 certification",
+        "transition_to_next_attempt vs resume \u2014 R2 certification",
         "Terminal store consulted for retry authority",
     ),
     StateFamilyInventoryEntry(
@@ -531,7 +531,7 @@ STATE_X_FAMILY_INVENTORY: Final[tuple[StateFamilyInventoryEntry, ...]] = (
         BackupRestoreResponsibility.BACKEND_OPERATOR_WITH_CONSISTENCY,
         TenantAuditDisposition.BLOCKED,
         "RunBudgetPersistenceError on corrupt snapshots",
-        "Restore reloads reservations/consumption — R3",
+        "Restore reloads reservations/consumption \u2014 R3",
         "Budget does not gate external effect certainty",
     ),
     StateFamilyInventoryEntry(
@@ -568,8 +568,8 @@ STATE_X_FAMILY_INVENTORY: Final[tuple[StateFamilyInventoryEntry, ...]] = (
         BackupRestoreResponsibility.BACKEND_OPERATOR_WITH_CONSISTENCY,
         TenantAuditDisposition.BLOCKED,
         "Provider-specific record validation",
-        "Shared across retries; fork may require new keys — R3",
-        "Unknown outcome requires idempotency read — FRZ-REC-07",
+        "Shared across retries; fork may require new keys \u2014 R3",
+        "Unknown outcome requires idempotency read \u2014 FRZ-REC-07",
     ),
     StateFamilyInventoryEntry(
         "SX-F11",
@@ -629,7 +629,7 @@ STATE_X_FAMILY_INVENTORY: Final[tuple[StateFamilyInventoryEntry, ...]] = (
         (),
         ("HITL flows", "Agent governance grant lifecycle"),
         ("Governance admission", "Audit"),
-        ("Governance re-admission on resume — not authority reuse",),
+        ("Governance re-admission on resume \u2014 not authority reuse",),
         "tenant on human decision records",
         "Durable append/update per contract",
         "persisted human decision != reusable execution authority",
@@ -712,8 +712,8 @@ STATE_X_FAMILY_INVENTORY: Final[tuple[StateFamilyInventoryEntry, ...]] = (
         BackupRestoreResponsibility.BACKEND_OPERATOR_WITH_CONSISTENCY,
         TenantAuditDisposition.BLOCKED,
         "CheckpointRevisionConflictError; step regression guards",
-        "Agent run scoped — not task checkpoint fork",
-        "SideEffectRecord coordination — SX-F15",
+        "Agent run scoped \u2014 not task checkpoint fork",
+        "SideEffectRecord coordination \u2014 SX-F15",
     ),
     StateFamilyInventoryEntry(
         "SX-F15",
@@ -742,8 +742,8 @@ STATE_X_FAMILY_INVENTORY: Final[tuple[StateFamilyInventoryEntry, ...]] = (
         BackupRestoreResponsibility.NOT_APPLICABLE,
         TenantAuditDisposition.NA_WITH_EVIDENCE,
         "Per-family corrupt handling; R3/R2 certification",
-        "resume != retry != fork — family-specific",
-        "FRZ-REC-07 matrix — R2/R3",
+        "resume != retry != fork \u2014 family-specific",
+        "FRZ-REC-07 matrix \u2014 R2/R3",
     ),
     StateFamilyInventoryEntry(
         "SX-F16",

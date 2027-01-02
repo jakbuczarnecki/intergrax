@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-5-R4-R1 — canonical current continuation episode resolution."""
+"""GR-5-R4-R1 - canonical current continuation episode resolution."""
 
 from __future__ import annotations
 
@@ -156,7 +156,7 @@ def _deps_with_store(
 
 
 class _IndependentCurrentEpisodeStore(ExecutionContinuationStateStore):
-    """Minimal alternate provider — not a subclass of the in-memory reference."""
+    """Minimal alternate provider - not a subclass of the in-memory reference."""
 
     def __init__(self) -> None:
         self._records: dict[str, PendingExecutionContinuation] = {}

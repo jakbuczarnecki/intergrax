@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DUP-X Wave B — class D integration selector + COMPAT-R3 production fence gates."""
+"""DUP-X Wave B - class D integration selector + COMPAT-R3 production fence gates."""
 
 from __future__ import annotations
 

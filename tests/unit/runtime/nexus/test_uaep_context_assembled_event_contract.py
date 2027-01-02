@@ -1,5 +1,5 @@
 # © Artur Czarnecki. All rights reserved.
-"""PROD-Q-R1-R7-D3-R1 — UAEP CONTEXT_ASSEMBLED v4 producer contract (qualification)."""
+"""PROD-Q-R1-R7-D3-R1 - UAEP CONTEXT_ASSEMBLED v4 producer contract (qualification)."""
 
 from __future__ import annotations
 

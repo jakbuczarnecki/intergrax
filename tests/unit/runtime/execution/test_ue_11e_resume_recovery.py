@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UE-11E — checkpoint resume execution tree continuity qualification."""
+"""UE-11E - checkpoint resume execution tree continuity qualification."""
 
 from __future__ import annotations
 

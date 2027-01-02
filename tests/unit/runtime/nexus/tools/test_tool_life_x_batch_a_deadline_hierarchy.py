@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""TOOL-LIFE-X Batch A — canonical deadline hierarchy negative qualification."""
+"""TOOL-LIFE-X Batch A - canonical deadline hierarchy negative qualification."""
 
 from __future__ import annotations
 

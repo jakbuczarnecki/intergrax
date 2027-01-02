@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""OBS-DIAG-EC1 — strong typing gates for canonical OBS integration contracts."""
+"""OBS-DIAG-EC1 - strong typing gates for canonical OBS integration contracts."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DS-E2E-14.2 — strict adapter parity for fixture and planner integration."""
+"""DS-E2E-14.2 - strict adapter parity for fixture and planner integration."""
 
 from __future__ import annotations
 

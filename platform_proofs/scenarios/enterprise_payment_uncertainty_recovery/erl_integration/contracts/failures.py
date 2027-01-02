@@ -16,7 +16,7 @@ class ExternalRealityRecordMissing(ExternalRealityLookupError):
 
 
 class ExternalRealityInconsistentState(ExternalRealityLookupError):
-    """SoR columns contradict each other — cannot derive a definitive verdict."""
+    """SoR columns contradict each other - cannot derive a definitive verdict."""
 
 
 class PaymentReconciliationEvidenceLookupError(Exception):

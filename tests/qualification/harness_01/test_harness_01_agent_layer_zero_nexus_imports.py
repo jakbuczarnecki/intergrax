@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""HARNESS-01-R5-W2-R2 — ``intergrax/agents/**`` must not AST-import Nexus."""
+"""HARNESS-01-R5-W2-R2 - ``intergrax/agents/**`` must not AST-import Nexus."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ARCH-FREEZE package B — durable rows visible across OS processes."""
+"""ARCH-FREEZE package B - durable rows visible across OS processes."""
 
 from __future__ import annotations
 

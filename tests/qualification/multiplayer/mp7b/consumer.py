@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Tier-3 Multiplayer consumer — public contracts only (MP-7B boundary fixture).
+"""Tier-3 Multiplayer consumer - public contracts only (MP-7B boundary fixture).
 
 Mirrors the dependency shape LKW domain/application code would use:
 inject ``MeaningfulSideEffectAuthorizationPort``, never private CW modules.
@@ -42,7 +42,7 @@ class Tier3MultiplayerConsumer:
         """Ask the platform authorization port; never infer authority from IDs locally."""
         try:
             result = self.authorization.authorize(request)
-        except Exception as exc:  # noqa: BLE001 — fail closed on any port failure
+        except Exception as exc:  # noqa: BLE001 - fail closed on any port failure
             raise Tier3MultiplayerAuthorizationFailedError(
                 "meaningful side-effect authorization port failed",
             ) from exc

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-10-R8-R1 — production inner guard pluginability and canonical principal projection."""
+"""GR-10-R8-R1 - production inner guard pluginability and canonical principal projection."""
 
 from __future__ import annotations
 

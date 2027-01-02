@@ -41,7 +41,7 @@ class SelfImprovementPolicyEvaluator(Protocol):
 
 
 class EvolutionRiskEvaluator(Protocol):
-    """Identifies risk and required controls — does not block evolution alone."""
+    """Identifies risk and required controls - does not block evolution alone."""
 
     @property
     def evaluator_id(self) -> str: ...
@@ -64,7 +64,7 @@ class SelfImprovementApprovalRecord:
 
 
 class SelfImprovementApprovalProvider(Protocol):
-    """Human, enterprise workflow, or test double — never auto-approves from confidence."""
+    """Human, enterprise workflow, or test double - never auto-approves from confidence."""
 
     @property
     def provider_id(self) -> str: ...

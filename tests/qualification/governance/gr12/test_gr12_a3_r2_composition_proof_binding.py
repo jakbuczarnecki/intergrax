@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-12-A3-R2 — composition qualification proof binding reconciliation gates."""
+"""GR-12-A3-R2 - composition qualification proof binding reconciliation gates."""
 
 from __future__ import annotations
 

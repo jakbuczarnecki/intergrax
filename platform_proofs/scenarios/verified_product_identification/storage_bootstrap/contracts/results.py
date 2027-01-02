@@ -1,4 +1,4 @@
-"""Typed bootstrap validation and run reports — no bool-only outcomes."""
+"""Typed bootstrap validation and run reports - no bool-only outcomes."""
 
 from __future__ import annotations
 

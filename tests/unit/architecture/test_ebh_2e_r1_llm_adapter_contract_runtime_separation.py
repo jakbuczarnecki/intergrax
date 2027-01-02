@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-2E-R1 — canonical LLM execution contract vs runtime base separation."""
+"""EBH-2E-R1 - canonical LLM execution contract vs runtime base separation."""
 
 from __future__ import annotations
 
@@ -148,7 +148,7 @@ def test_ebh_2e_r1_single_execution_contract_authority() -> None:
 
 
 class _ExternalStructuralAdapter:
-    """Structural provider plugin — no framework base inheritance."""
+    """Structural provider plugin - no framework base inheritance."""
 
     provider = "external-structural"
     model = "ext-model"

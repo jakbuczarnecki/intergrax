@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UE-10R4 — graph authority fail-closed and canonical path quality gate."""
+"""UE-10R4 - graph authority fail-closed and canonical path quality gate."""
 
 from __future__ import annotations
 

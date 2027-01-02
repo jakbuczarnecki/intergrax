@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""OBS-DIAG-CONFORMANCE — Evidence → Reconstruction → Diagnostics architecture gates."""
+"""OBS-DIAG-CONFORMANCE - Evidence → Reconstruction → Diagnostics architecture gates."""
 
 from __future__ import annotations
 

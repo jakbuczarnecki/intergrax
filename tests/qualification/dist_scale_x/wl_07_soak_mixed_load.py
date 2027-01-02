@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P6 WL-7 mixed soak (dimension M) — locked profile, see ``wl07_profile``."""
+"""P6 WL-7 mixed soak (dimension M) - locked profile, see ``wl07_profile``."""
 
 from __future__ import annotations
 

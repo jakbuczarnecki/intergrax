@@ -43,7 +43,7 @@ def campaign(tmp_path: Path) -> Path:
     _write(
         root,
         ec.TRACE,
-        "## WBS coverage\n| EQO-W0-01 | EC-24 | — |\n| EQO-W0-02 | EC-24 | EQO-W0-01 |\n"
+        "## WBS coverage\n| EQO-W0-01 | EC-24 | \u2014 |\n| EQO-W0-02 | EC-24 | EQO-W0-01 |\n"
         "## Finding coverage\n| EQOA-A1-001 | LOW |\n| EQOA-A3-004 | LOW |\n"
         "## C01–C25 coverage\n| C01 | NOT_MET | x |\n| C02 | NOT_MET | x |\n",
     )

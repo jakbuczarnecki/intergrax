@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Enterprise Scale & Resilience W2-B1 — local dependency concurrency admission."""
+"""Enterprise Scale & Resilience W2-B1 - local dependency concurrency admission."""
 
 from __future__ import annotations
 

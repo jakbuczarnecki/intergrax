@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""B6-F10 certification model — obligations, evidence, attestation, computed results."""
+"""B6-F10 certification model - obligations, evidence, attestation, computed results."""
 
 from __future__ import annotations
 

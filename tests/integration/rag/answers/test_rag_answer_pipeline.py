@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Canonical RAG retrieval path (Phase S-H.4) — ``RetrievalService`` only; no ``rag.answers`` stack."""
+"""Canonical RAG retrieval path (Phase S-H.4) - ``RetrievalService`` only; no ``rag.answers`` stack."""
 
 from __future__ import annotations
 

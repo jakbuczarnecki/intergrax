@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-4-R1-R3-B6-R3 — canonical runtime plugin registration ABI gates."""
+"""EBH-4-R1-R3-B6-R3 - canonical runtime plugin registration ABI gates."""
 
 from __future__ import annotations
 

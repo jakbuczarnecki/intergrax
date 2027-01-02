@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-5C — ContextView visibility policy tests."""
+"""MP-5C - ContextView visibility policy tests."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""TOOL-ENG-14 — hierarchical tool selection tests."""
+"""TOOL-ENG-14 - hierarchical tool selection tests."""
 
 from __future__ import annotations
 

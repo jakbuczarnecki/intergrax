@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""F6 / TL8 scenario 24 — isolated qual-only certified owner-loss recovery (no prod activation)."""
+"""F6 / TL8 scenario 24 - isolated qual-only certified owner-loss recovery (no prod activation)."""
 
 from __future__ import annotations
 

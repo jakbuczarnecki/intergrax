@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""APP-EVOL-8 — hierarchical bundle normalization and digest parity."""
+"""APP-EVOL-8 - hierarchical bundle normalization and digest parity."""
 
 from __future__ import annotations
 

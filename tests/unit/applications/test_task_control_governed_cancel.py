@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""TASK-CPM-1 — governed cooperative task cancel proofs (TASKCPM-C1–C15)."""
+"""TASK-CPM-1 - governed cooperative task cancel proofs (TASKCPM-C1–C15)."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""G01–G09 closure evidence audit gates — 0 OPEN_FINDING before independent B6 handoff."""
+"""G01–G09 closure evidence audit gates - 0 OPEN_FINDING before independent B6 handoff."""
 
 from __future__ import annotations
 

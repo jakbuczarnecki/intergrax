@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""G09 — verifiable corrective proof / supersession per gate finding (no silent allowlist closure)."""
+"""G09 - verifiable corrective proof / supersession per gate finding (no silent allowlist closure)."""
 
 from __future__ import annotations
 
@@ -38,7 +38,7 @@ _FINDING_RESOLUTIONS: Final[dict[str, FindingResolution]] = {
         "W6-ID-REGISTRY-ONLY",
         FindingResolutionKind.CORRECTIVE_PYTEST,
         "tests/qualification/ebh_7/test_ebh_7_semantic_proof_binding_gates.py::test_ebh7_semantic_exact_blocker_counts_registered",
-        "TEN/XDM EXACT counts + disposition registry — not scenario_id tuple alone",
+        "TEN/XDM EXACT counts + disposition registry \u2014 not scenario_id tuple alone",
     ),
     "W6-TENANT-X-FINAL-READY": FindingResolution(
         "W6-TENANT-X-FINAL-READY",
@@ -50,7 +50,7 @@ _FINDING_RESOLUTIONS: Final[dict[str, FindingResolution]] = {
         "W7-HASATTR-DUP-X",
         FindingResolutionKind.CORRECTIVE_PYTEST,
         "tests/qualification/ebh_7/test_ebh_7_semantic_proof_binding_gates.py::test_ebh7_b6_readiness_mandatory_exact_coverage",
-        "Executable proof bindings — not hasattr(dup_exit)",
+        "Executable proof bindings \u2014 not hasattr(dup_exit)",
     ),
     "W5-RPL-ROW-COUNT": FindingResolution(
         "W5-RPL-ROW-COUNT",
@@ -62,7 +62,7 @@ _FINDING_RESOLUTIONS: Final[dict[str, FindingResolution]] = {
         "W5-VBN-DOC-PRESENCE",
         FindingResolutionKind.CORRECTIVE_ASSERT,
         "tests.qualification.ebh_7._traceability_matrix:assert_ebh7_traceability_integrity",
-        "Traceability matrix — materialization vs qualification columns",
+        "Traceability matrix \u2014 materialization vs qualification columns",
     ),
     "TRACE-466-COUNT-ONLY": FindingResolution(
         "TRACE-466-COUNT-ONLY",
@@ -80,19 +80,19 @@ _FINDING_RESOLUTIONS: Final[dict[str, FindingResolution]] = {
         "GAP-TEN-UNK-05-CLOSED",
         FindingResolutionKind.CORRECTIVE_PYTEST,
         "tests/qualification/ebh_7/test_ebh_7_semantic_proof_binding_gates.py::test_ebh7_semantic_exact_blocker_counts_registered",
-        "Structural N/A evidence only — not platform E2E proof",
+        "Structural N/A evidence only \u2014 not platform E2E proof",
     ),
     "AUD-01-RPL-AUTO-QUALIFIED": FindingResolution(
         "AUD-01-RPL-AUTO-QUALIFIED",
         FindingResolutionKind.CORRECTIVE_ASSERT,
         "tests.qualification.ebh_7._rpl_h_normative_evidence:assert_ebh7_rpl_h_normative_evidence_integrity",
-        "Normative RPL layer + appendix — not registry membership alone",
+        "Normative RPL layer + appendix \u2014 not registry membership alone",
     ),
     "B6-NORMATIVE-OPEN-ROWS": FindingResolution(
         "B6-NORMATIVE-OPEN-ROWS",
         FindingResolutionKind.CORRECTIVE_ASSERT,
         "tests.qualification.ebh_7._rpl_h_normative_evidence:assert_ebh7_rpl_h_normative_for_b6_readiness",
-        "Normative RPL readiness gate — L3 green ≠ B6 PASS",
+        "Normative RPL readiness gate \u2014 L3 green ≠ B6 PASS",
     ),
     "B6-F01-EXTERNAL-WORK-DUAL-INSTANCE": FindingResolution(
         "B6-F01-EXTERNAL-WORK-DUAL-INSTANCE",
@@ -116,7 +116,7 @@ _FINDING_RESOLUTIONS: Final[dict[str, FindingResolution]] = {
         "B6-F04-P03-TEST-CLOSURE-SHA",
         FindingResolutionKind.CORRECTIVE_ASSERT,
         "tests.qualification.ebh_7._ebh7_p03_evidence_integrity:assert_ebh7_p03_manifest_role_integrity",
-        "TEST_EXECUTION_SHA descends from B6 corrective — not closure-only alias",
+        "TEST_EXECUTION_SHA descends from B6 corrective \u2014 not closure-only alias",
     ),
     "B6-F07-RPL-EF-PROOF-STRENGTH": FindingResolution(
         "B6-F07-RPL-EF-PROOF-STRENGTH",
@@ -128,7 +128,7 @@ _FINDING_RESOLUTIONS: Final[dict[str, FindingResolution]] = {
         "B6-F08-ECAP-P03-DERIVED-GATES",
         FindingResolutionKind.CORRECTIVE_ASSERT,
         "tests.qualification.ebh_7._ebh7_closure_evidence_audit:assert_ebh7_ecap_p03_derived_closure_gates",
-        "G07/G08 derive from certification + P03 integrity — not static PASS",
+        "G07/G08 derive from certification + P03 integrity \u2014 not static PASS",
     ),
     "B6-F09-FINDING-RESOLUTION-EVIDENCE": FindingResolution(
         "B6-F09-FINDING-RESOLUTION-EVIDENCE",
@@ -140,7 +140,7 @@ _FINDING_RESOLUTIONS: Final[dict[str, FindingResolution]] = {
         "B6-F10-ECAP-NORMATIVE-C1-C5",
         FindingResolutionKind.CORRECTIVE_ASSERT,
         "tests.qualification.ebh_7._ebh7_f10_ecap_normative_matrix:assert_ebh7_f10_ecap_normative_ready",
-        "Computed C1–C5 verdict — READY FOR INDEPENDENT RE-AUDIT only when computed; not B6 PASS",
+        "Computed C1–C5 verdict \u2014 READY FOR INDEPENDENT RE-AUDIT only when computed; not B6 PASS",
     ),
     "B6-F10-C1-STALE-GATE-REG": FindingResolution(
         "B6-F10-C1-STALE-GATE-REG",
@@ -227,15 +227,15 @@ def validate_finding_resolution(res: FindingResolution, *, skip_gate_ids: frozen
         if not _pytest_node_resolvable(res.evidence_ref):
             return f"{res.gate_id}: corrective pytest missing {res.evidence_ref}"
         if not l3_profile_covers_pytest_node(res.evidence_ref):
-            return f"{res.gate_id}: corrective pytest not in L3 MANIFEST profile — {res.evidence_ref}"
+            return f"{res.gate_id}: corrective pytest not in L3 MANIFEST profile \u2014 {res.evidence_ref}"
         return None
     if res.kind is FindingResolutionKind.CORRECTIVE_ASSERT:
         try:
             _run_corrective_assert(res.evidence_ref)
         except AssertionError as exc:
-            return f"{res.gate_id}: assert hook failed — {exc}"
-        except Exception as exc:  # noqa: BLE001 — audit must surface import/runtime faults
-            return f"{res.gate_id}: assert hook error — {exc}"
+            return f"{res.gate_id}: assert hook failed \u2014 {exc}"
+        except Exception as exc:  # noqa: BLE001 - audit must surface import/runtime faults
+            return f"{res.gate_id}: assert hook error \u2014 {exc}"
         return None
     if res.kind is FindingResolutionKind.HISTORICAL_SUPERSEDED:
         doc_part, _, anchor = res.evidence_ref.partition("@")
@@ -255,7 +255,7 @@ def validate_finding_resolution(res: FindingResolution, *, skip_gate_ids: frozen
 
 
 def assert_ebh7_f09_resolution_registry_integrity() -> None:
-    """Meta gate — every finding mapped; validates all resolutions except non-recursive self."""
+    """Meta gate - every finding mapped; validates all resolutions except non-recursive self."""
     finding_ids = {f.gate_id for f in EBH7_CORRECTIVE_GATE_FINDINGS}
     resolution_ids = set(_FINDING_RESOLUTIONS)
     missing = sorted(finding_ids - resolution_ids)

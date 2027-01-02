@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B4-C — shutdown runbook reuses EE-B4-B contract."""
+"""EE-B4-C - shutdown runbook reuses EE-B4-B contract."""
 
 from __future__ import annotations
 

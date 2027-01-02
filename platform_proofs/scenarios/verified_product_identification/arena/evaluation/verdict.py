@@ -1,4 +1,4 @@
-"""Arena verdict and decision logic — dominance gates, not weighted scores."""
+"""Arena verdict and decision logic - dominance gates, not weighted scores."""
 
 from __future__ import annotations
 
@@ -175,7 +175,7 @@ def decide_arena_outcome(
 def classify_micro_arena_screening(
     result: CandidateArenaResult,
 ) -> MicroArenaScreeningOutcome:
-    """Map candidate evidence to micro-arena screening labels — not a production verdict."""
+    """Map candidate evidence to micro-arena screening labels - not a production verdict."""
     if result.verdict is EmbeddingArenaVerdict.REJECTED_RUNTIME:
         if (
             result.stage_a is not None

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PROD-Q-R1-R7-Q-C15 — dependency admission boundary host shutdown regression."""
+"""PROD-Q-R1-R7-Q-C15 - dependency admission boundary host shutdown regression."""
 
 from __future__ import annotations
 

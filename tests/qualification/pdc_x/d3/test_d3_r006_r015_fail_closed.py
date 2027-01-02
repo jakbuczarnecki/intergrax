@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PDC-D3-R006 / R015 — unsupported tool streaming fails closed; mismatch is denied before the call."""
+"""PDC-D3-R006 / R015 - unsupported tool streaming fails closed; mismatch is denied before the call."""
 
 from __future__ import annotations
 

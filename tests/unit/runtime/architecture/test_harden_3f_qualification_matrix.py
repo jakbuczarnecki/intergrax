@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""HARDEN-3F — observability vendor qualification matrix and delivery semantics."""
+"""HARDEN-3F - observability vendor qualification matrix and delivery semantics."""
 
 from __future__ import annotations
 
@@ -58,7 +58,7 @@ _DELIVERY_SEMANTICS = {
     "transport_timeout": "bounded",
     "automatic_replay": "no",
     "transport_retry": "none at HOS level; OTLP adapter uses ephemeral client per export",
-    "flush_close": "qualified safe — ephemeral httpx client closed in finally",
+    "flush_close": "qualified safe \u2014 ephemeral httpx client closed in finally",
 }
 
 

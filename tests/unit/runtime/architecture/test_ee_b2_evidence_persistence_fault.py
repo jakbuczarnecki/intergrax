@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B2 — mandatory evidence persistence fault injection."""
+"""EE-B2 - mandatory evidence persistence fault injection."""
 
 from __future__ import annotations
 

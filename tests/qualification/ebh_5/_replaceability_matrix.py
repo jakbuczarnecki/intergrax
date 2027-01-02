@@ -79,7 +79,7 @@ def _internal_row(concern_id: str) -> ReplaceabilityMatrixRow:
         rpl_f=RplGateStatus.NA,
         rpl_g=RplGateStatus.PASS,
         rpl_h=ExtensibilityClassification.INTERNAL,
-        alternate_implementation_ref="N/A — INTERNAL @ ADR-EBH-7",
+        alternate_implementation_ref="N/A \u2014 INTERNAL @ ADR-EBH-7",
         behavioral_proof_ref=proof,
         regression_gate_ids=("test_ebh_7_terminal_rpl_gates",),
     )

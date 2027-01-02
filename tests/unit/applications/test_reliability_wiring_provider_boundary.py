@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""WIN-FIX-2A3 — reliability wiring provider boundary regression guards."""
+"""WIN-FIX-2A3 - reliability wiring provider boundary regression guards."""
 
 from __future__ import annotations
 

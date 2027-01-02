@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""OBS-DIAG-CONFORMANCE — canonical evidence → reconstruction → diagnostics E2E."""
+"""OBS-DIAG-CONFORMANCE - canonical evidence → reconstruction → diagnostics E2E."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Canonical behavioral proof bindings for EBH-5 REPLACEABLE — QUALIFIED rows."""
+"""Canonical behavioral proof bindings for EBH-5 REPLACEABLE - QUALIFIED rows."""
 
 from __future__ import annotations
 

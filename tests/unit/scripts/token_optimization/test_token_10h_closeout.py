@@ -147,7 +147,7 @@ def test_token_10h_checked_in_evidence_is_safe_and_claim_consistent() -> None:
     assert evaluation["claim_matrix"]["protected_value_preservation_at_final_runtime_boundary"] == "PROVEN"
     assert evaluation["claim_matrix"]["runtime_safety_for_16_case_synthetic_corpus"] == "PROVEN"
     assert evaluation["claim_matrix"]["deterministic_high_risk_runtime_enforcement"] == "PROVEN"
-    assert evaluation["claim_matrix"]["model_case_level_compliance"] == ("PARTIALLY_PROVEN — 14/16")
+    assert evaluation["claim_matrix"]["model_case_level_compliance"] == ("PARTIALLY_PROVEN \u2014 14/16")
 
     high_risk = next(case for case in runs[0]["cases"] if case["case_id"] == "case-high-risk-lossy-content")
     assert high_risk["model_behavioral_failure"] is True

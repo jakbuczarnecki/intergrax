@@ -83,7 +83,7 @@ class _AggregatedOffer:
 
 @dataclass(frozen=True, slots=True)
 class ReciprocalRankFusionStrategy:
-    """Canonical rank-based fusion — raw channel scores never enter the formula."""
+    """Canonical rank-based fusion - raw channel scores never enter the formula."""
 
     configuration: OfferFusionConfiguration = OfferFusionConfiguration()
 

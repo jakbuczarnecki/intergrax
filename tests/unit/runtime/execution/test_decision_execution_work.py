@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DS-NEXUS-01 — Decision-facing canonical Execution work submission seam."""
+"""DS-NEXUS-01 - Decision-facing canonical Execution work submission seam."""
 
 from __future__ import annotations
 

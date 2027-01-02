@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PDC-D7-R016 — the enqueue envelope carries canonical execution identity.
+"""PDC-D7-R016 - the enqueue envelope carries canonical execution identity.
 
 The queue side only CARRIES identity minted by the canonical authority; it never
 mints a second task-identity authority (ADR-PDC-07 rejected alternative).

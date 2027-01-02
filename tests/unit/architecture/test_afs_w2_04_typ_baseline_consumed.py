@@ -1,4 +1,4 @@
-"""AFS-W2-04 — typing measurement baseline is machine-readable and consumed by the ratchet gate."""
+"""AFS-W2-04 - typing measurement baseline is machine-readable and consumed by the ratchet gate."""
 
 from __future__ import annotations
 

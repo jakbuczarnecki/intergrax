@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""T-AUD-01/02 — 133× tier matrix + L3 mechanism → A–J group crosswalk (qual SSOT)."""
+"""T-AUD-01/02 - 133× tier matrix + L3 mechanism → A–J group crosswalk (qual SSOT)."""
 
 from __future__ import annotations
 
@@ -97,7 +97,7 @@ def tier_census() -> dict[str, int]:
 
 
 def l3_mechanism_to_aj_groups() -> dict[str, tuple[tuple[str, str], ...]]:
-    """T-AUD-02 — each L3 mechanism inherits applicable layer×class pairs."""
+    """T-AUD-02 - each L3 mechanism inherits applicable layer×class pairs."""
     from tests.qualification.ebh_6._l3_reachability_evidence import all_l3_reachability_records
 
     out: dict[str, list[tuple[str, str]]] = {}

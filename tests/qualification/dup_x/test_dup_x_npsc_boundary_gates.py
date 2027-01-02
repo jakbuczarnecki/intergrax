@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DUP-X — NPSC-4.2 exclusion drift detection (does not modify NPSC allowlist)."""
+"""DUP-X - NPSC-4.2 exclusion drift detection (does not modify NPSC allowlist)."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-5E/R2 — checkpoint durable resume hardening qualification."""
+"""NPSC-5E/R2 - checkpoint durable resume hardening qualification."""
 
 from __future__ import annotations
 

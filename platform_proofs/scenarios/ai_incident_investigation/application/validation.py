@@ -491,7 +491,7 @@ def validate_claim_set_against_observations(
 
 
 class IncidentInvestigationValidationEngine(NexusValidationEngine):
-    """Platform L0 critic — validates model claims via bounded domain predicates."""
+    """Platform L0 critic - validates model claims via bounded domain predicates."""
 
     def validate(
         self,

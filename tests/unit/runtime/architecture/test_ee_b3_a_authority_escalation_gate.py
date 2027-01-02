@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B3-A — authority escalation fail-closed gate."""
+"""EE-B3-A - authority escalation fail-closed gate."""
 
 from __future__ import annotations
 

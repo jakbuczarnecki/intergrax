@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-4R4 — canonical DecisionProposalRef wire encode/decode qualification."""
+"""MP-4R4 - canonical DecisionProposalRef wire encode/decode qualification."""
 
 from __future__ import annotations
 

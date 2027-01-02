@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""IDT-FIX-B — delegated effective authority narrowing."""
+"""IDT-FIX-B - delegated effective authority narrowing."""
 
 from __future__ import annotations
 

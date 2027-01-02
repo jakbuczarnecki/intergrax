@@ -82,7 +82,7 @@ def test_application_pyproject_workspace_contract(app_pkg: str) -> None:
     assert ".git" in ignore
     assert ".venv" in ignore
     assert ".env" in ignore
-    # No hand-written agent allowlists — graph comes from pyproject.
+    # No hand-written agent allowlists - graph comes from pyproject.
     assert "!agents/" not in ignore
     for line in ignore.splitlines():
         if not line.strip() or line.lstrip().startswith("#"):

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UE-10R4 — GraphExecutor canonical authority fail-closed behavior."""
+"""UE-10R4 - GraphExecutor canonical authority fail-closed behavior."""
 
 from __future__ import annotations
 

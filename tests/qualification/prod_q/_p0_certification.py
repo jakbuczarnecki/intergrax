@@ -53,10 +53,10 @@ HISTORICAL_EVIDENCE: tuple[HistoricalEvidenceItem, ...] = (
 )
 
 _RECOMMENDED_CHILDREN: tuple[str, ...] = (
-    "PROD-Q-R1 — Production Startup / Dependency Materialization Corrective (R1-SQLITE-ENV-01)",
-    "PROD-Q-P1 — External sandbox provider production qualification (E2B, Modal, Daytona)",
-    "PROD-Q-P2 — Production strict-vs-lab reachability and bypass closure",
-    "PROD-Q-P3 — Production operability surface (health/readiness/operator semantics wiring)",
+    "PROD-Q-R1 \u2014 Production Startup / Dependency Materialization Corrective (R1-SQLITE-ENV-01)",
+    "PROD-Q-P1 \u2014 External sandbox provider production qualification (E2B, Modal, Daytona)",
+    "PROD-Q-P2 \u2014 Production strict-vs-lab reachability and bypass closure",
+    "PROD-Q-P3 \u2014 Production operability surface (health/readiness/operator semantics wiring)",
 )
 
 _R1_GCA_NODE = (
@@ -128,7 +128,7 @@ def _owned_process_group_id_for(proc: subprocess.Popen[str]) -> int | None:
     """Session/process-group identity for the bounded subprocess (not the current process).
 
     On POSIX, ``start_new_session=True`` makes the direct child the session leader;
-    its PID is the owned process-group ID. Do not call ``os.getpgid`` here — the
+    its PID is the owned process-group ID. Do not call ``os.getpgid`` here - the
     direct parent may exit before timeout while descendants in the same group remain.
     """
     if proc.pid is None:
@@ -554,7 +554,7 @@ def build_tenant_isolation_audit() -> TenantIsolationAuditProdQ:
         evidence_refs=(
             "tests/qualification/tenant_x/",
             "classified_inventory tenant_relevance scan",
-            "TENANT-X FRZ-TEN-01..12 PASS — not reopened by PROD-Q-P0",
+            "TENANT-X FRZ-TEN-01..12 PASS \u2014 not reopened by PROD-Q-P0",
         ),
     )
 

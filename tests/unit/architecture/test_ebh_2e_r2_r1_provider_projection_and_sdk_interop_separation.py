@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-2E-R2-R1 — provider projection and SDK interop separation gate."""
+"""EBH-2E-R2-R1 - provider projection and SDK interop separation gate."""
 
 from __future__ import annotations
 

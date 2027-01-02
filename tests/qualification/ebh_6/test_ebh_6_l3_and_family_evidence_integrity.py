@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Protocol 03 remediation — L3 reachability and family L9 evidence mechanical gates (R3)."""
+"""Protocol 03 remediation - L3 reachability and family L9 evidence mechanical gates (R3)."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-2H — Memory contract boundary mechanical gates."""
+"""EBH-2H - Memory contract boundary mechanical gates."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-5F/R1 — durable evidence commit and tenant routing integrity."""
+"""NPSC-5F/R1 - durable evidence commit and tenant routing integrity."""
 
 from __future__ import annotations
 

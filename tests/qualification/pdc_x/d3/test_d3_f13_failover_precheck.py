@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PDC-D3 F-D3-13 (mutant M03) — the failover pre-check never selects an under-reporting member.
+"""PDC-D3 F-D3-13 (mutant M03) - the failover pre-check never selects an under-reporting member.
 
 A member that implements streaming while declaring ``supports_streaming() is False`` must not be used as
 a fallback when no chain member declares the feature: the typed capability error is raised before any

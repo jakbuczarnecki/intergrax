@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""W2-A — dependency isolation inventory gates (no production behavior change)."""
+"""W2-A - dependency isolation inventory gates (no production behavior change)."""
 
 from __future__ import annotations
 
@@ -21,14 +21,14 @@ def _py_files_under(root: Path) -> list[Path]:
 
 
 def test_integration_circuit_breaker_registry_not_used_as_tool_bulkhead() -> None:
-    """Slug breaker is for integration health/resolve — not Nexus tool invocation."""
+    """Slug breaker is for integration health/resolve - not Nexus tool invocation."""
     invoker_source = _RUNTIME_TOOLS.read_text(encoding="utf-8")
     assert "get_breaker_for_slug" not in invoker_source
     assert "IntegrationCircuitBreaker" not in invoker_source
 
 
 def test_integration_breaker_call_sites_are_bounded() -> None:
-    """Production breaker.call paths: health probes, RAG vector wrapper — not generic tools."""
+    """Production breaker.call paths: health probes, RAG vector wrapper - not generic tools."""
     allowed_fragments = (
         "circuit_breaker_registry.py",
         "circuit_breaker.py",

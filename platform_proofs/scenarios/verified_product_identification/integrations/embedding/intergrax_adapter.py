@@ -1,4 +1,4 @@
-"""Intergrax embedding bootstrap adapter — single provider instance per run."""
+"""Intergrax embedding bootstrap adapter - single provider instance per run."""
 
 from __future__ import annotations
 
@@ -39,7 +39,7 @@ from platform_proofs.scenarios.verified_product_identification.storage_bootstrap
 
 
 class IntergraxEmbeddingBootstrapAdapter:
-    """Reference ``EmbeddingExecutionPort`` — owns one resolved provider for probe + ingest."""
+    """Reference ``EmbeddingExecutionPort`` - owns one resolved provider for probe + ingest."""
 
     def __init__(
         self,

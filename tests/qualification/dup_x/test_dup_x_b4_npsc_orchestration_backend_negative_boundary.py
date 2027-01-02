@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DUP-X B4 — adversarial negative boundary for NPSC-4.2 ten-module exclusion.
+"""DUP-X B4 - adversarial negative boundary for NPSC-4.2 ten-module exclusion.
 
 Proves prohibited behaviors (second execution ingress, owner-zone escape, lab bypass)
 without weakening ``test_npsc42_orchestration_backend_access_confined_to_allowlist``.

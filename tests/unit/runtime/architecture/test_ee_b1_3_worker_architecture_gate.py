@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B1.3 — architecture gates (single owner, forbidden worker planes)."""
+"""EE-B1.3 - architecture gates (single owner, forbidden worker planes)."""
 
 from __future__ import annotations
 

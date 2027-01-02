@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""COLLAB-WORK-3A — MP-3 WorkArtifact contract and invariant tests."""
+"""COLLAB-WORK-3A - MP-3 WorkArtifact contract and invariant tests."""
 
 from __future__ import annotations
 

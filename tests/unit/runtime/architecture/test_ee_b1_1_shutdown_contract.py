@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B1.1 — ExecutionRuntime graceful shutdown phase contract."""
+"""EE-B1.1 - ExecutionRuntime graceful shutdown phase contract."""
 
 from __future__ import annotations
 

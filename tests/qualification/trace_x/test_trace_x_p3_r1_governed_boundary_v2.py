@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""TRACE-X-P3-R1 qualification entry — imports mechanical gate module."""
+"""TRACE-X-P3-R1 qualification entry - imports mechanical gate module."""
 
 from tests.qualification.trace_x import _trace_x_p3_r1_qualification_tests as _gates
 

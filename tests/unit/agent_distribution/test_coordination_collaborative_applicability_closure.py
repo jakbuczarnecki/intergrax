@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-5D/R1-H2 — authoritative collaborative applicability closure tests."""
+"""NPSC-5D/R1-H2 - authoritative collaborative applicability closure tests."""
 
 from __future__ import annotations
 

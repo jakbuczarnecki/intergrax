@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""R2 correction matrix — execution failure evidence contracts (DIAG R2)."""
+"""R2 correction matrix - execution failure evidence contracts (DIAG R2)."""
 
 from __future__ import annotations
 

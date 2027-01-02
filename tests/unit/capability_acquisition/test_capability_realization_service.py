@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-2 — realization service dispatch and provider registry."""
+"""UCA-2 - realization service dispatch and provider registry."""
 
 from __future__ import annotations
 

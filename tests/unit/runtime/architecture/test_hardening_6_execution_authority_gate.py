@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""HARDENING-6 — execution authority audit architecture gates."""
+"""HARDENING-6 - execution authority audit architecture gates."""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ _AUTHORITY_DOC = (
     / "EXECUTION_AUTHORITY_HARDENING.md"
 )
 
-# Composition roots — sole runtime modules allowed to reach the external-operation / task spine.
+# Composition roots - sole runtime modules allowed to reach the external-operation / task spine.
 _EXECUTION_COMPOSITION_ALLOWLIST = frozenset(
     {
         "intergrax/runtime/self_healing/orchestrator.py",

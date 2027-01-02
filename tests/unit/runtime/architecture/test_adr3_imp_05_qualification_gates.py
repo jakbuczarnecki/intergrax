@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ADR3-IMP-05 — enterprise qualification gates (regression protection for IMP-03/04)."""
+"""ADR3-IMP-05 - enterprise qualification gates (regression protection for IMP-03/04)."""
 
 from __future__ import annotations
 

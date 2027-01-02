@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""STATE-X-R3-R5-R1-R1 — ACP host context trust boundary & provider provenance."""
+"""STATE-X-R3-R5-R1-R1 - ACP host context trust boundary & provider provenance."""
 
 from __future__ import annotations
 

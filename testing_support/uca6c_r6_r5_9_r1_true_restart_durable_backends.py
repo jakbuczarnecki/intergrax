@@ -37,7 +37,7 @@ from testing_support.uca6c_process_restart_durable_document_store import (
 
 @dataclass
 class Uca6cTrueRestartDurableBackends:
-    """External persistence simulated for Host A/B/C — only these objects are shared."""
+    """External persistence simulated for Host A/B/C - only these objects are shared."""
 
     document_store: ConditionalDocumentStore
     continuation_backing: ExecutionContinuationDurableBacking

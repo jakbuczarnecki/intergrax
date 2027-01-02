@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-5D — architecture gates for ContextView source composition ports."""
+"""MP-5D - architecture gates for ContextView source composition ports."""
 
 from __future__ import annotations
 

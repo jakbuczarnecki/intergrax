@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""T2-AUD — mechanism bundle SSOT + independent implementer review (replaces false scanner_effective T2)."""
+"""T2-AUD - mechanism bundle SSOT + independent implementer review (replaces false scanner_effective T2)."""
 
 from __future__ import annotations
 
@@ -154,14 +154,14 @@ _BUNDLE_CATALOG: Final[dict[EvidenceBundleId, EvidenceBundle]] = {
         "FRZ-CTR integration factory + EBH-5 reachability",
         (_EBH5_REACH_FACTORY, _EBH5_INV, _RPLG),
         ImplementerReview.ACCEPTED,
-        "Integration factory + inventory — not live adapter construction audit.",
+        "Integration factory + inventory \u2014 not live adapter construction audit.",
     ),
     EvidenceBundleId.SANCTIONED_COMPOSITION: EvidenceBundle(
         EvidenceBundleId.SANCTIONED_COMPOSITION,
         "TRACE-X sanctioned composition sites",
         (_E01_CMP, _EBH5_REACH_FACTORY),
         ImplementerReview.ACCEPTED,
-        "On-disk sanctioned roots + factory owner — not full wiring replay @ HEAD.",
+        "On-disk sanctioned roots + factory owner \u2014 not full wiring replay @ HEAD.",
         negative_test_ref=_REG_PROHIBITED,
     ),
     EvidenceBundleId.EXECUTION_BYPASS: EvidenceBundle(
@@ -169,14 +169,14 @@ _BUNDLE_CATALOG: Final[dict[EvidenceBundleId, EvidenceBundle]] = {
         "EE-A1 execution bypass inventory",
         (_EE_A1,),
         ImplementerReview.ACCEPTED,
-        "EE-A1 certified surface — not whole-platform class-B census.",
+        "EE-A1 certified surface \u2014 not whole-platform class-B census.",
     ),
     EvidenceBundleId.NEXUS_REACHABILITY: EvidenceBundle(
         EvidenceBundleId.NEXUS_REACHABILITY,
         "L3 nexus call chains + sanctioned roots",
         (_EE_A1, _SANCTIONED, _HARDENING3_BND),
         ImplementerReview.ACCEPTED,
-        "Mechanism-level L3 index — primary_gate nodeids @ HEAD.",
+        "Mechanism-level L3 index \u2014 primary_gate nodeids @ HEAD.",
         negative_test_ref=_REG_PROHIBITED,
     ),
     EvidenceBundleId.GOVERNANCE_BOUNDARY: EvidenceBundle(
@@ -184,7 +184,7 @@ _BUNDLE_CATALOG: Final[dict[EvidenceBundleId, EvidenceBundle]] = {
         "NPSC42 governance non-execution identity",
         (_GOV_H1,),
         ImplementerReview.ACCEPTED,
-        "NPSC42 frozen subset — observability G uses non-authority scan elsewhere.",
+        "NPSC42 frozen subset \u2014 observability G uses non-authority scan elsewhere.",
         negative_test_ref=_REG_PROHIBITED,
     ),
     EvidenceBundleId.PERSISTENCE_SQLITE: EvidenceBundle(
@@ -192,7 +192,7 @@ _BUNDLE_CATALOG: Final[dict[EvidenceBundleId, EvidenceBundle]] = {
         "SQLite annex accountability",
         (_E01_SQLITE, _EBH5_SQLITE_PROOF, _SQLITE),
         ImplementerReview.ACCEPTED,
-        "Closed-world sqlite3.connect census + class-E shadow scan — not live store semantics.",
+        "Closed-world sqlite3.connect census + class-E shadow scan \u2014 not live store semantics.",
         negative_test_ref=_REG_PROHIBITED,
     ),
     EvidenceBundleId.OBSERVABILITY_AUTHORITY: EvidenceBundle(
@@ -200,7 +200,7 @@ _BUNDLE_CATALOG: Final[dict[EvidenceBundleId, EvidenceBundle]] = {
         "W5-B2 bounded observability sink wiring",
         (_W5_SINK,),
         ImplementerReview.ACCEPTED,
-        "Behavioral W5-B2 invoke — not global OBS qualification.",
+        "Behavioral W5-B2 invoke \u2014 not global OBS qualification.",
         negative_test_ref=_REG_PROHIBITED,
     ),
     EvidenceBundleId.RECOVERY_PLANE: EvidenceBundle(
@@ -208,21 +208,21 @@ _BUNDLE_CATALOG: Final[dict[EvidenceBundleId, EvidenceBundle]] = {
         "NPSC5e recovery plane qualification",
         (_NPSC5E,),
         ImplementerReview.ACCEPTED,
-        "Sample L3 recovery admission — not full reachability replay.",
+        "Sample L3 recovery admission \u2014 not full reachability replay.",
     ),
     EvidenceBundleId.AGENT_LIFECYCLE: EvidenceBundle(
         EvidenceBundleId.AGENT_LIFECYCLE,
         "Agent distribution lifecycle + HARDENING-3 boundary",
         (_LIFECYCLE,),
         ImplementerReview.ACCEPTED,
-        "Boundary/lifecycle subset — not all agents/backend literals.",
+        "Boundary/lifecycle subset \u2014 not all agents/backend literals.",
     ),
     EvidenceBundleId.RAG_BOOTSTRAP: EvidenceBundle(
         EvidenceBundleId.RAG_BOOTSTRAP,
         "T-RAG-01 graph bootstrap / no shadow registry",
         (_EBH5_REACH_RAG,),
         ImplementerReview.ACCEPTED,
-        "RAG graph bootstrap gates — not full memory plane qual.",
+        "RAG graph bootstrap gates \u2014 not full memory plane qual.",
         negative_test_ref=_REG_PROHIBITED,
     ),
     EvidenceBundleId.CONFIG_HOSTING: EvidenceBundle(
@@ -230,7 +230,7 @@ _BUNDLE_CATALOG: Final[dict[EvidenceBundleId, EvidenceBundle]] = {
         "CONFIG-X structural reconciliation @ HEAD",
         (_CFGX, _EBH5_INV),
         ImplementerReview.ACCEPTED,
-        "Mapping completeness — not host profile materialization audit.",
+        "Mapping completeness \u2014 not host profile materialization audit.",
     ),
     EvidenceBundleId.CONTRACTS_TYPING: EvidenceBundle(
         EvidenceBundleId.CONTRACTS_TYPING,
@@ -251,7 +251,7 @@ _BUNDLE_CATALOG: Final[dict[EvidenceBundleId, EvidenceBundle]] = {
         "Register prohibited/unclassified + layer closed-world scan",
         (_EBH5_REACH_FACTORY, _EBH5_REACH_SLUG, _EBH5_INV),
         ImplementerReview.ACCEPTED,
-        "Inventory + static vendor scan — not live adapter audit.",
+        "Inventory + static vendor scan \u2014 not live adapter audit.",
         negative_test_ref=_REG_UNCLASS,
     ),
     EvidenceBundleId.REPLACEABILITY_J: EvidenceBundle(
@@ -259,7 +259,7 @@ _BUNDLE_CATALOG: Final[dict[EvidenceBundleId, EvidenceBundle]] = {
         "RPL-G CONFIG-X blockers + VBN matrix",
         (_RPLG, _EBH5_INV),
         ImplementerReview.ACCEPTED,
-        "RPL-G behavioral invoke + matrix cite — 51 NYQ rows remain deferred.",
+        "RPL-G behavioral invoke + matrix cite \u2014 51 NYQ rows remain deferred.",
         negative_test_ref=_VBN_MATRIX,
     ),
     EvidenceBundleId.Q2D2_FINDING: EvidenceBundle(
@@ -272,14 +272,14 @@ _BUNDLE_CATALOG: Final[dict[EvidenceBundleId, EvidenceBundle]] = {
             "::test_ebh6_b3_q2d2_semantic_core_f_independently_accepted",
         ),
         ImplementerReview.ACCEPTED,
-        "Path B remediated @ HEAD — PASS_CANDIDATE, independently accepted (AFS-W7-11; not FINDING).",
+        "Path B remediated @ HEAD \u2014 PASS_CANDIDATE, independently accepted (AFS-W7-11; not FINDING).",
     ),
     EvidenceBundleId.PLATFORM_FAIL_CLOSED: EvidenceBundle(
         EvidenceBundleId.PLATFORM_FAIL_CLOSED,
         "Fail-closed materialization markers",
         (_E01_FAIL, _EBH5_REACH_SLUG, _EBH5_REACH_OBS),
         ImplementerReview.ACCEPTED,
-        "Reach fail-closed + applicable class-C scans — not every hosting profile path.",
+        "Reach fail-closed + applicable class-C scans \u2014 not every hosting profile path.",
         negative_test_ref=_REG_PROHIBITED,
     ),
     EvidenceBundleId.PLATFORM_HARDCODING: EvidenceBundle(
@@ -295,7 +295,7 @@ _BUNDLE_CATALOG: Final[dict[EvidenceBundleId, EvidenceBundle]] = {
         "Protocol/TYPE_CHECKING seam scan",
         (_CONTRACTS_TYPING_CSP, _CONTRACTS_TYPING_APP, _EBH2I_CSP),
         ImplementerReview.ACCEPTED,
-        "Static typing seam markers — not FRZ-TYP behavioral replay.",
+        "Static typing seam markers \u2014 not FRZ-TYP behavioral replay.",
         negative_test_ref=_REG_DEBT,
     ),
     EvidenceBundleId.L3_REACHABILITY: EvidenceBundle(
@@ -303,7 +303,7 @@ _BUNDLE_CATALOG: Final[dict[EvidenceBundleId, EvidenceBundle]] = {
         "L3 mechanism primary_gate nodeids per layer",
         (_SANCTIONED, _LIFECYCLE, _NPSC5E, _HARDENING3_BND),
         ImplementerReview.ACCEPTED,
-        "Primary_gate pytest nodeids from `_l3_reachability_evidence` — not entrypoint filename heuristic.",
+        "Primary_gate pytest nodeids from `_l3_reachability_evidence` \u2014 not entrypoint filename heuristic.",
         negative_test_ref=_REG_PROHIBITED,
     ),
 }

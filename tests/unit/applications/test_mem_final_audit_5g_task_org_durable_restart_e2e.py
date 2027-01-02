@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MEM-FINAL-AUDIT-5G — application composition Task/Organization durable restart E2E."""
+"""MEM-FINAL-AUDIT-5G - application composition Task/Organization durable restart E2E."""
 
 from __future__ import annotations
 

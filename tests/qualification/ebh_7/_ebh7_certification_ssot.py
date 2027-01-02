@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Single certification SSOT — normative vs mechanical vs evidence layers (fail-closed)."""
+"""Single certification SSOT - normative vs mechanical vs evidence layers (fail-closed)."""
 
 from __future__ import annotations
 

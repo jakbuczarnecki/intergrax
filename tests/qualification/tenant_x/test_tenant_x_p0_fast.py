@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""TENANT-X-P0-R1 fast gates — classifiers, provenance, synthetic probes (no full inventory scan)."""
+"""TENANT-X-P0-R1 fast gates - classifiers, provenance, synthetic probes (no full inventory scan)."""
 
 from __future__ import annotations
 

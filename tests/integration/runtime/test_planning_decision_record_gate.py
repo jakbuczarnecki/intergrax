@@ -92,7 +92,7 @@ async def test_planning_emits_decision_record_event() -> None:
     with _upstream_root_execution(run_id, tenant_id="t", principal_id="u"):
         result = await loop.handle_task(task, run_id=run_id)
     assert result.state == TaskState.COMPLETED
-    events = loop._event_bus.history  # noqa: SLF001 — gate inspects published spine
+    events = loop._event_bus.history  # noqa: SLF001 - gate inspects published spine
     plan_events = [e for e in events if e.event_type is RuntimeEventType.PLAN_CREATED]
     assert plan_events, "expected PLAN_CREATED during planning"
     planning_event = next(

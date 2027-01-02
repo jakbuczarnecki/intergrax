@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Roadmap domain N/A — WITH EVIDENCE (G06-01 bounded static discovery)."""
+"""Roadmap domain N/A - WITH EVIDENCE (G06-01 bounded static discovery)."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ _REPO_ROOT: Final[Path] = Path(__file__).resolve().parents[3]
 @dataclass(frozen=True, slots=True)
 class RoadmapDomainDisposition:
     domain: RoadmapVendorDomain
-    kind: str  # COVERED elsewhere | N/A — WITH EVIDENCE
+    kind: str  # COVERED elsewhere | N/A - WITH EVIDENCE
     covered_concern_ids: tuple[str, ...]
     discovery_paths: tuple[str, ...]
     production_entrypoints: tuple[str, ...]
@@ -27,7 +27,7 @@ class RoadmapDomainDisposition:
 _DOMAIN_DISPOSITIONS: Final[tuple[RoadmapDomainDisposition, ...]] = (
     RoadmapDomainDisposition(
         domain=RoadmapVendorDomain.CACHE,
-        kind="N/A — WITH EVIDENCE",
+        kind="N/A \u2014 WITH EVIDENCE",
         covered_concern_ids=("integration.key_value_cache",),
         discovery_paths=(
             "intergrax/integrations/contracts/base.py",
@@ -48,7 +48,7 @@ _DOMAIN_DISPOSITIONS: Final[tuple[RoadmapDomainDisposition, ...]] = (
     ),
     RoadmapDomainDisposition(
         domain=RoadmapVendorDomain.DISTRIBUTED_COORDINATION,
-        kind="N/A — WITH EVIDENCE",
+        kind="N/A \u2014 WITH EVIDENCE",
         covered_concern_ids=(),
         discovery_paths=(
             "intergrax/runtime/observability/exporters/distributed/distributed_configuration.py",
@@ -57,13 +57,13 @@ _DOMAIN_DISPOSITIONS: Final[tuple[RoadmapDomainDisposition, ...]] = (
         production_entrypoints=("intergrax/runtime/observability/exporters/distributed/distributed_configuration.py",),
         discovery_limitations="Static file review only; does not prove absence of future coordination vendors.",
         rationale=(
-            "Coordination is runtime/distributed contracts and composition wiring — "
+            "Coordination is runtime/distributed contracts and composition wiring \u2014 "
             "no separate vendor/backend catalog concern in EBH-5 closed-world inventory."
         ),
     ),
     RoadmapDomainDisposition(
         domain=RoadmapVendorDomain.LOGGING,
-        kind="N/A — WITH EVIDENCE",
+        kind="N/A \u2014 WITH EVIDENCE",
         covered_concern_ids=("observability.otlp_transport",),
         discovery_paths=(
             "intergrax/applications/_shared/runtime_event_delivery_wiring.py",
@@ -72,13 +72,13 @@ _DOMAIN_DISPOSITIONS: Final[tuple[RoadmapDomainDisposition, ...]] = (
         production_entrypoints=("intergrax/applications/_shared/runtime_event_delivery_wiring.py",),
         discovery_limitations=("CONFIG-X has no LOGGING domain row; logging via observability concern only."),
         rationale=(
-            "Logging sinks are wired via observability/event delivery profile — "
+            "Logging sinks are wired via observability/event delivery profile \u2014 "
             "not an isolated IntegrationCategory row in CONFIG-X inventory."
         ),
     ),
     RoadmapDomainDisposition(
         domain=RoadmapVendorDomain.METRICS,
-        kind="N/A — WITH EVIDENCE",
+        kind="N/A \u2014 WITH EVIDENCE",
         covered_concern_ids=("observability.otlp_transport",),
         discovery_paths=(
             "intergrax/applications/_shared/runtime_event_delivery_wiring.py",
@@ -87,13 +87,13 @@ _DOMAIN_DISPOSITIONS: Final[tuple[RoadmapDomainDisposition, ...]] = (
         production_entrypoints=("intergrax/applications/_shared/runtime_event_delivery_wiring.py",),
         discovery_limitations="Same observability profile path as logging; no separate metrics IntegrationCategory.",
         rationale=(
-            "Metrics export uses observability profile (OTLP/diagnostics backends) — "
+            "Metrics export uses observability profile (OTLP/diagnostics backends) \u2014 "
             "no isolated metrics-vendor concern in EBH-5 inventory."
         ),
     ),
     RoadmapDomainDisposition(
         domain=RoadmapVendorDomain.NETWORK_HTTP,
-        kind="N/A — WITH EVIDENCE",
+        kind="N/A \u2014 WITH EVIDENCE",
         covered_concern_ids=(),
         discovery_paths=(
             "intergrax/integrations/contracts/base.py",
@@ -108,13 +108,13 @@ _DOMAIN_DISPOSITIONS: Final[tuple[RoadmapDomainDisposition, ...]] = (
             "no domain-28 duplicate inventory row."
         ),
         rationale=(
-            "HTTP client surfaces map to EXTERNAL_MCP / integration adapter concerns — "
+            "HTTP client surfaces map to EXTERNAL_MCP / integration adapter concerns \u2014 "
             "roadmap domain 28 is not duplicated as its own inventory category."
         ),
     ),
     RoadmapDomainDisposition(
         domain=RoadmapVendorDomain.EVAL_ANALYTICS,
-        kind="N/A — WITH EVIDENCE",
+        kind="N/A \u2014 WITH EVIDENCE",
         covered_concern_ids=(),
         discovery_paths=(
             "intergrax/applications/_shared/runtime_event_delivery_wiring.py",
@@ -125,7 +125,7 @@ _DOMAIN_DISPOSITIONS: Final[tuple[RoadmapDomainDisposition, ...]] = (
         discovery_limitations=("Composition-root bounded scan only; EVOL-X/ENT-AUDIT-X may add eval vendors later."),
         rationale=(
             "Bounded scan: no production-effective eval-analytics vendor selection module "
-            "in intergrax/applications composition roots; deferred to EVOL-X / ENT-AUDIT-X — "
+            "in intergrax/applications composition roots; deferred to EVOL-X / ENT-AUDIT-X \u2014 "
             "not asserted as absent platform-wide beyond scanned paths."
         ),
     ),

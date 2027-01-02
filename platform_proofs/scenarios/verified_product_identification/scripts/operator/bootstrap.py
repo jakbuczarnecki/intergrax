@@ -1,4 +1,4 @@
-"""Deprecated import path — use scripts.storage.operator_lifecycle.bootstrap."""
+"""Deprecated import path - use scripts.storage.operator_lifecycle.bootstrap."""
 
 from platform_proofs.scenarios.verified_product_identification.scripts.storage.operator_lifecycle.bootstrap import *  # noqa: F403
 

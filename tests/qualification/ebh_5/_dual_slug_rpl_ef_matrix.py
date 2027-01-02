@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""F07 — 28-row dual-slug RPL-E/F reconciliation matrix (SSOT)."""
+"""F07 - 28-row dual-slug RPL-E/F reconciliation matrix (SSOT)."""
 
 from __future__ import annotations
 
@@ -51,7 +51,7 @@ def _row_for_entry(entry: IntegrationDualSlugCatalogEntry) -> DualSlugRplEfMatri
         rpl_f_text = rpl_f.normative_na_rationale[:160]
         verdict = (
             F07Verdict.QUALIFIED
-            if rpl_f.normative_na_rationale.startswith("N/A — WITH EVIDENCE")
+            if rpl_f.normative_na_rationale.startswith("N/A \u2014 WITH EVIDENCE")
             else F07Verdict.BLOCKED
         )
     else:
@@ -82,7 +82,7 @@ def assert_dual_slug_rpl_ef_matrix_complete() -> None:
 
 def render_dual_slug_rpl_ef_matrix_markdown(*, test_execution_sha: str) -> str:
     lines = [
-        "# EBH-7 — Dual-slug RPL-E/F matrix (F07)",
+        "# EBH-7 \u2014 Dual-slug RPL-E/F matrix (F07)",
         "",
         f"**TEST_EXECUTION_SHA:** `{test_execution_sha}`",
         "",

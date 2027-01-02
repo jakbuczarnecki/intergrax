@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-6C-R6-R5.9-R2-R1-R6 — shared lease clock wiring across suspended-work composition."""
+"""UCA-6C-R6-R5.9-R2-R1-R6 - shared lease clock wiring across suspended-work composition."""
 
 from __future__ import annotations
 

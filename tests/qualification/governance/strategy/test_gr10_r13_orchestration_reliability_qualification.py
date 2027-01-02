@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-10-R13 — ORCHESTRATION Reliability enterprise qualification."""
+"""GR-10-R13 - ORCHESTRATION Reliability enterprise qualification."""
 
 from __future__ import annotations
 
@@ -52,8 +52,8 @@ def test_gr10_r13_reliability_inventory_has_no_gap_rows() -> None:
             "QUALIFIED",
             "N/A",
             "delegated to another canonical owner",
-            "QUALIFIED — delegated GR-7",
-            "QUALIFIED — create_governed_contractor_backend_app → HarnessHostRuntime.orchestration_topology.submission_port → canonical MSE → canonical Reliability",
+            "QUALIFIED \u2014 delegated GR-7",
+            "QUALIFIED \u2014 create_governed_contractor_backend_app → HarnessHostRuntime.orchestration_topology.submission_port → canonical MSE → canonical Reliability",
         }
         if row.production and row.consequential and row.coverage == "QUALIFIED":
             assert row.reliability_boundary

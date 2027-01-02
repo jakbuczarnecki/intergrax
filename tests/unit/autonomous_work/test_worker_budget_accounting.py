@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""AW-5B — worker accounting windows tests."""
+"""AW-5B - worker accounting windows tests."""
 
 from __future__ import annotations
 

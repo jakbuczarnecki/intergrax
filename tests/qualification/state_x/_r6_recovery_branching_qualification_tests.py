@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""STATE-X-R6 — recovery branching semantics matrix (R6-Q01..Q42)."""
+"""STATE-X-R6 - recovery branching semantics matrix (R6-Q01..Q42)."""
 
 from __future__ import annotations
 

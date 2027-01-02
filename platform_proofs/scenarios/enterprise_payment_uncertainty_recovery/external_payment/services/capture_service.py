@@ -1,4 +1,4 @@
-"""External acquirer capture processing — persists SoR truth, returns integration outcome."""
+"""External acquirer capture processing - persists SoR truth, returns integration outcome."""
 
 from __future__ import annotations
 

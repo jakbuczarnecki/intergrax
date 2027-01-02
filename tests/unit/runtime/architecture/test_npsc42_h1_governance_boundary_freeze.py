@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-4.2-H1 — Execution ↔ Governance dependency boundary freeze certification."""
+"""NPSC-4.2-H1 - Execution ↔ Governance dependency boundary freeze certification."""
 
 from __future__ import annotations
 

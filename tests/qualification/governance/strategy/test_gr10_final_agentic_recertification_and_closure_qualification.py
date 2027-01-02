@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-10 — AGENTIC final recertification and whole GR-10 formal closure gates."""
+"""GR-10 - AGENTIC final recertification and whole GR-10 formal closure gates."""
 
 from __future__ import annotations
 

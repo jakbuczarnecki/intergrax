@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""CPM-APPROVAL-1 — canonical scoped control-plane mutation approval proofs (CPMA-1..30)."""
+"""CPM-APPROVAL-1 - canonical scoped control-plane mutation approval proofs (CPMA-1..30)."""
 
 from __future__ import annotations
 
@@ -537,7 +537,7 @@ def test_cpma_29_generic_non_ecp_control_plane_mutation_can_use_scoped_approval_
 
 
 def test_cpma_30_consumption_is_one_attempt_not_success_reuse() -> None:
-    """Grant consumed at evaluation — provider failure cannot reuse approval."""
+    """Grant consumed at evaluation - provider failure cannot reuse approval."""
     coordinator = ControlPlaneMutationApprovalCoordinator()
     evaluator = _approval_evaluator(coordinator)
     original = _request()
@@ -546,7 +546,7 @@ def test_cpma_30_consumption_is_one_attempt_not_success_reuse() -> None:
     first = evaluator.evaluate(resumed)
     assert first.action is PolicyAction.ALLOW
     assert coordinator.is_consumed(grant_id)
-    # Simulated provider/stale failure path — grant is gone; retry needs fresh approval.
+    # Simulated provider/stale failure path - grant is gone; retry needs fresh approval.
     retry = evaluator.evaluate(resumed)
     assert retry.action is PolicyAction.DENY
     assert coordinator.get_grant(grant_id) is None

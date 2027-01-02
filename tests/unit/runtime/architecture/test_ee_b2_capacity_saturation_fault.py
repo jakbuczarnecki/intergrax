@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B2 — capacity saturation under fault (EE-B1.2 admission)."""
+"""EE-B2 - capacity saturation under fault (EE-B1.2 admission)."""
 
 from __future__ import annotations
 

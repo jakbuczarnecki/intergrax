@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""SCENARIO-PLATFORM-3A — shared scenario runtime baseline."""
+"""SCENARIO-PLATFORM-3A - shared scenario runtime baseline."""
 
 from __future__ import annotations
 

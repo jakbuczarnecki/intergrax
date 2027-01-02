@@ -297,7 +297,7 @@ def test_case_d_idempotent_spine_then_single_io() -> None:
             execution_id=execution_id,
             adoption=_adoption(),
         )
-        port._initialize_adapter()  # noqa: SLF001 — crash-before-I/O recovery proof
+        port._initialize_adapter()  # noqa: SLF001 - crash-before-I/O recovery proof
         assert counter.calls == 0
         pins = pinning.read_pin_records(tenant_id=_TENANT, execution_id=execution_id)
         prepared = pins[0].requirement_recovery_staging

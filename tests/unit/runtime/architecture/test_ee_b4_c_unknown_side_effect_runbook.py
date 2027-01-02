@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B4-C — unknown side effect requires no blind retry."""
+"""EE-B4-C - unknown side effect requires no blind retry."""
 
 from __future__ import annotations
 

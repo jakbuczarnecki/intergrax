@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Enterprise self-improvement governance — controls evolution, does not execute it (L12)."""
+"""Enterprise self-improvement governance - controls evolution, does not execute it (L12)."""
 
 from testing_support.decision_e2e.model_matrix.self_improvement_governance.approval_providers import (
     HumanSelfImprovementApprovalProvider,

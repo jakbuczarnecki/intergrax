@@ -118,7 +118,7 @@ EVENT_TRACE_CONTINUITY_MATRIX: Final[tuple[R4MatrixRow, ...]] = (
         row_id="trace_attribution_consumer",
         surface_hint="try_attribute_model_call_to_context",
         verdict=R4ObservabilityRole.VALIDATOR,
-        evidence=("compares tenants — does not mint",),
+        evidence=("compares tenants \u2014 does not mint",),
     ),
 )
 
@@ -202,7 +202,7 @@ EXTENSION_SCOPE_MATRIX: Final[tuple[R4MatrixRow, ...]] = (
         row_id="context_metadata_helper_raw",
         surface_hint="record_context_assembly(metadata tenant_id)",
         verdict=R4ContextAssemblyPathClass.RAW_HELPER_CALLER_CONTROLLED,
-        evidence=("metadata.get('tenant_id') — non-authoritative helper surface",),
+        evidence=("metadata.get('tenant_id') \u2014 non-authoritative helper surface",),
     ),
     R4MatrixRow(
         row_id="context_manager_metadata_path",
@@ -236,7 +236,7 @@ MISSING_DEFAULT_GLOBAL_MATRIX: Final[tuple[R4MatrixRow, ...]] = (
         row_id="event_schema_version",
         surface_hint="RuntimeEvent payload schema ids",
         verdict=R4SubstitutionClass.LEGAL_NON_TENANT,
-        evidence=("schema versioning — not customer tenant substitution",),
+        evidence=("schema versioning \u2014 not customer tenant substitution",),
     ),
 )
 
@@ -312,7 +312,7 @@ CONTEXT_ASSEMBLY_TENANT_SOURCE_MATRIX: Final[tuple[R4MatrixRow, ...]] = (
         row_id="record_context_assembly",
         surface_hint="metadata.get('tenant_id')",
         verdict=R4ContextTenantSourceClass.UNTRUSTED_CALLER_METADATA,
-        evidence=("tenant from caller metadata — not active execution scope",),
+        evidence=("tenant from caller metadata \u2014 not active execution scope",),
     ),
     R4MatrixRow(
         row_id="record_context_assembled_from_engine",

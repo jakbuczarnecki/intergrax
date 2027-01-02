@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""TOOL-ENG-23 — tool_invocation_mode host profile bridge."""
+"""TOOL-ENG-23 - tool_invocation_mode host profile bridge."""
 
 from __future__ import annotations
 

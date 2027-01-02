@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""BG-EXEC-1 — central background execution bootstrap tests."""
+"""BG-EXEC-1 - central background execution bootstrap tests."""
 
 from __future__ import annotations
 

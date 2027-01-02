@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""W-B Part G — Package B strict production on the hosted runner (NT-WB-26)."""
+"""W-B Part G - Package B strict production on the hosted runner (NT-WB-26)."""
 
 from __future__ import annotations
 

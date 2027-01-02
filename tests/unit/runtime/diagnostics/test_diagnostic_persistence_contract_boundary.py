@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""HARDENING-8 — diagnostic Problem persistence contract boundary."""
+"""HARDENING-8 - diagnostic Problem persistence contract boundary."""
 
 from __future__ import annotations
 

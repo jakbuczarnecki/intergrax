@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-2E-AR1-A-R1 — revision-bound AgentContract snapshot authority gates."""
+"""EBH-2E-AR1-A-R1 - revision-bound AgentContract snapshot authority gates."""
 
 from __future__ import annotations
 

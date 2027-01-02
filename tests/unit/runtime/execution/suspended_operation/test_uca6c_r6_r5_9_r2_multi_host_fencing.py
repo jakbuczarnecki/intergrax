@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-6C-R6-R5.9-R2 — multi-host claim / fence / reclaim closure."""
+"""UCA-6C-R6-R5.9-R2 - multi-host claim / fence / reclaim closure."""
 
 from __future__ import annotations
 
@@ -95,7 +95,7 @@ def build_host_b(
 
 
 def refresh_host_b(fixture: MultiHostFixture) -> None:
-    """New store wrapper — same durable backend, fresh in-memory view."""
+    """New store wrapper - same durable backend, fresh in-memory view."""
     fixture.store_b = reconnect_document_store_suspended_operation_store(
         fixture.document_store,
     )

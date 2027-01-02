@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-7A — LKW Multiplayer adoption architecture and ADR-MP-008 gates."""
+"""MP-7A - LKW Multiplayer adoption architecture and ADR-MP-008 gates."""
 
 from __future__ import annotations
 

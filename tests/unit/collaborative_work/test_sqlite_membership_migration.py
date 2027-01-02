@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""COLLAB-WORK-1H-R3 — SQLite canonical membership schema migration tests."""
+"""COLLAB-WORK-1H-R3 - SQLite canonical membership schema migration tests."""
 
 from __future__ import annotations
 

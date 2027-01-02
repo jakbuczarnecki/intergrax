@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MEM-FINAL-AUDIT-5D-R3 — SessionTurnIndex provider identity override elimination."""
+"""MEM-FINAL-AUDIT-5D-R3 - SessionTurnIndex provider identity override elimination."""
 
 from __future__ import annotations
 

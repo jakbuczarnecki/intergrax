@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PDC-N (IA-GLOBAL G-05, residual c) — every platform proof descriptor is valid.
+"""PDC-N (IA-GLOBAL G-05, residual c) - every platform proof descriptor is valid.
 
 ``platform_proofs/scenarios/indirect_prompt_injection/proof.json`` declared ``safety_class``
 ``LOCAL_NETWORK``, which is not a ``ProofSafetyClass`` member, so the proof suite failed with

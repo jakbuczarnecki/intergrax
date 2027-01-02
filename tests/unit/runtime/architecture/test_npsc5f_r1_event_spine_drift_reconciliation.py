@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-5F/R1 — event spine (event_bus / runtime_event) drift reconciliation."""
+"""NPSC-5F/R1 - event spine (event_bus / runtime_event) drift reconciliation."""
 
 from __future__ import annotations
 

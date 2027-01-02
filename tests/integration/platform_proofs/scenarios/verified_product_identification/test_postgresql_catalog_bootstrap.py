@@ -1,4 +1,4 @@
-"""PostgreSQL catalog bootstrap integration — skipped when provider unavailable."""
+"""PostgreSQL catalog bootstrap integration - skipped when provider unavailable."""
 
 from __future__ import annotations
 

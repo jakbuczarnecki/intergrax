@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-5F-B5-C1 — principal transport and authoritative source scope integrity."""
+"""MP-5F-B5-C1 - principal transport and authoritative source scope integrity."""
 
 from __future__ import annotations
 

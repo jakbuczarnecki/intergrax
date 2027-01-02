@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""APP-CON-2/4 — ApplicationEnvironmentState v2 and artifact contracts."""
+"""APP-CON-2/4 - ApplicationEnvironmentState v2 and artifact contracts."""
 
 from __future__ import annotations
 

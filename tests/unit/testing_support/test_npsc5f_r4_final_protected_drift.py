@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-5F/R4 Final — protected production drift classification and sentinel."""
+"""NPSC-5F/R4 Final - protected production drift classification and sentinel."""
 
 from __future__ import annotations
 
@@ -74,7 +74,7 @@ def test_r4_final_no_unqualified_protected_drift_since_implementation() -> None:
 
 
 def test_npsc5f_r4_final_protected_drift() -> None:
-    """R4 Final drift sentinel — unqualified protected production drift must be empty."""
+    """R4 Final drift sentinel - unqualified protected production drift must be empty."""
     assert collect_r4_protected_production_drift(
         _REPO_ROOT,
         from_sha=R4_POST_QUALIFIED_BASELINE_SHA,

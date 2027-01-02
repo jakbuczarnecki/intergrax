@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UE-8P2 — authority narrowing belongs to policy, not ChildExecutionRunner/GraphExecutor."""
+"""UE-8P2 - authority narrowing belongs to policy, not ChildExecutionRunner/GraphExecutor."""
 
 from __future__ import annotations
 

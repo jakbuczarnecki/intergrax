@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-6C-C1-R1 — explicit publisher authority registration and fail-closed workspace grants."""
+"""MP-6C-C1-R1 - explicit publisher authority registration and fail-closed workspace grants."""
 
 from __future__ import annotations
 

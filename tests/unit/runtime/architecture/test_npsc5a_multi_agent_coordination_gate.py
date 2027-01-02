@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-5A — multi-agent coordination architecture gates."""
+"""NPSC-5A - multi-agent coordination architecture gates."""
 
 from __future__ import annotations
 

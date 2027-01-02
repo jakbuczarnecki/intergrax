@@ -1,4 +1,4 @@
-"""VPI-IMPLEMENTATION-5C4E3B — bounded representation retrieval quality qualification."""
+"""VPI-IMPLEMENTATION-5C4E3B - bounded representation retrieval quality qualification."""
 
 from __future__ import annotations
 
@@ -110,7 +110,7 @@ def _load_proof_corpus_records() -> tuple[ArenaSampleRecord, ...]:
 def _build_variant_port(
     embedding_port: IntergraxEmbeddingBootstrapAdapter,
 ) -> ProductRepresentationVariantPort:
-    provider = embedding_port._provider  # noqa: SLF001 — qualification-only tokenizer access
+    provider = embedding_port._provider  # noqa: SLF001 - qualification-only tokenizer access
     provider._ensure_model()  # noqa: SLF001
     tokenizer = provider._model.tokenizer  # noqa: SLF001
 

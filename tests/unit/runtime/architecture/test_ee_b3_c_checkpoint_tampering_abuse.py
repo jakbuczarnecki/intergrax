@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B3-C — AC-09 checkpoint tampering abuse."""
+"""EE-B3-C - AC-09 checkpoint tampering abuse."""
 
 from __future__ import annotations
 

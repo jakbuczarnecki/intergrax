@@ -46,7 +46,7 @@ def _assert_celery_integration(bus: object, app: MagicMock) -> None:
     assert isinstance(bus, CeleryMessageBusIntegration)
     assert bus.config.enabled is True
     assert isinstance(bus.client, CeleryTaskQueue)
-    assert bus.client._app is app  # noqa: SLF001 — unit test wiring check
+    assert bus.client._app is app  # noqa: SLF001 - unit test wiring check
 
 
 def test_create_celery_message_bus_unconfigured_is_disabled_and_refuses_use() -> None:

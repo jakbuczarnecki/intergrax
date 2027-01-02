@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""HARNESS-W4-R1 — dependency attempt boundary materialization."""
+"""HARNESS-W4-R1 - dependency attempt boundary materialization."""
 
 from __future__ import annotations
 

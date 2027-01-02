@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-2E-R2-R1-R1-R1-R1 — pure JSON value validation ownership (no Knowledge policy leakage)."""
+"""EBH-2E-R2-R1-R1-R1-R1 - pure JSON value validation ownership (no Knowledge policy leakage)."""
 
 from __future__ import annotations
 

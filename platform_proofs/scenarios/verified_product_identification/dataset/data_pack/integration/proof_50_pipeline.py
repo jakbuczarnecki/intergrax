@@ -172,7 +172,7 @@ def run_proof_50(
     rebuild_data_pack: bool = True,
 ) -> DataPackProofReport:
     warnings: list[str] = []
-    known_gaps: list[str] = ["50-RECORD RETRIEVAL PROOF — not final production benchmark"]
+    known_gaps: list[str] = ["50-RECORD RETRIEVAL PROOF \u2014 not final production benchmark"]
     paths = resolve_data_pack_paths(output_root)
 
     if rebuild_data_pack or not paths.manifest_file.is_file():

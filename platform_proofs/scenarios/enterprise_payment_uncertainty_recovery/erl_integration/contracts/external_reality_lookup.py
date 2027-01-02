@@ -1,4 +1,4 @@
-"""Port — read authoritative external effect reality without ERL or payment imports."""
+"""Port - read authoritative external effect reality without ERL or payment imports."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from typing import Protocol
 
 @dataclass(frozen=True, slots=True)
 class ExternalRealitySnapshot:
-    """Normalized SoR row — payment semantics stay in scenario adapters only."""
+    """Normalized SoR row - payment semantics stay in scenario adapters only."""
 
     correlation_id: str
     external_effect_reference: str

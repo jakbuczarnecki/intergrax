@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DS-E2E-02 — real multi-model Council."""
+"""DS-E2E-02 - real multi-model Council."""
 
 from __future__ import annotations
 

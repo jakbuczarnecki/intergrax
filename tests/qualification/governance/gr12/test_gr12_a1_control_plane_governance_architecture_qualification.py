@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-12-A1 — control-plane production surface reconciliation gates."""
+"""GR-12-A1 - control-plane production surface reconciliation gates."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""IDEAL-9.2 — merge strategy test matrix."""
+"""IDEAL-9.2 - merge strategy test matrix."""
 
 from __future__ import annotations
 

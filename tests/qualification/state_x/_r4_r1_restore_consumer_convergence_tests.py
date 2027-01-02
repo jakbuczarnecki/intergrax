@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""STATE-X-R4-R1 — closed-world TaskCheckpoint restore consumer convergence."""
+"""STATE-X-R4-R1 - closed-world TaskCheckpoint restore consumer convergence."""
 
 from __future__ import annotations
 

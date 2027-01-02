@@ -15,7 +15,7 @@ from platform_proofs.scenarios.verified_product_identification.arena.contracts.i
 
 @dataclass(frozen=True, slots=True)
 class EmbeddingArenaCandidate:
-    """Immutable arena candidate — model behavior via typed configuration only."""
+    """Immutable arena candidate - model behavior via typed configuration only."""
 
     candidate_id: str
     provider: str

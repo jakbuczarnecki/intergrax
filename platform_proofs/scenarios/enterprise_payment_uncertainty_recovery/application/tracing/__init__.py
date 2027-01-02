@@ -1,4 +1,4 @@
-"""ERL-QUAL-004 execution tracing — platform TraceEvent spine, scenario business steps."""
+"""ERL-QUAL-004 execution tracing - platform TraceEvent spine, scenario business steps."""
 
 from platform_proofs.scenarios.enterprise_payment_uncertainty_recovery.application.tracing.diagnostics import (
     ErlQual004LifecycleStepDiagV1,

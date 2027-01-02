@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-2E-R6-R2 — routing evaluator & usage tracker composition ports."""
+"""EBH-2E-R6-R2 - routing evaluator & usage tracker composition ports."""
 
 from __future__ import annotations
 
@@ -49,7 +49,7 @@ def test_ebh_2e_r6_r2_evaluating_adapter_does_not_instantiate_default_evaluator(
 
 
 class ExternalRoutingEvaluator:
-    """Structural routing evaluator — no platform evaluator inheritance."""
+    """Structural routing evaluator - no platform evaluator inheritance."""
 
     def evaluate(
         self,
@@ -132,7 +132,7 @@ class ExternalUsageTrackable:
 
 
 class ExternalUsageAggregator:
-    """Structural usage aggregator — no LLMUsageTracker inheritance."""
+    """Structural usage aggregator - no LLMUsageTracker inheritance."""
 
     def __init__(self, run_id: str) -> None:
         self.run_id = run_id

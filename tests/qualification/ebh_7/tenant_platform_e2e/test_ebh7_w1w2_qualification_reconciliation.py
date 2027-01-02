@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-7 W1/W2 qualification reconciliation tests (PARTIAL — not disposition EXACT)."""
+"""EBH-7 W1/W2 qualification reconciliation tests (PARTIAL - not disposition EXACT)."""
 
 from __future__ import annotations
 

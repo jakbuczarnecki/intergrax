@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-10 batch — catalog integrity and mapped evidence collectability."""
+"""GR-10 batch - catalog integrity and mapped evidence collectability."""
 
 from __future__ import annotations
 

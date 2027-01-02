@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-10-R8 — ORCHESTRATION Inner Governance enterprise qualification."""
+"""GR-10-R8 - ORCHESTRATION Inner Governance enterprise qualification."""
 
 from __future__ import annotations
 

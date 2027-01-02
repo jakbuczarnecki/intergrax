@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-2D-C-R1 — runtime behavior and weak typing gates on application contracts."""
+"""EBH-2D-C-R1 - runtime behavior and weak typing gates on application contracts."""
 
 from __future__ import annotations
 

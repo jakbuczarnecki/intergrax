@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""AFS-W7-10 — the lab sandbox tenant setting binds the sandbox session, not the host composition."""
+"""AFS-W7-10 - the lab sandbox tenant setting binds the sandbox session, not the host composition."""
 
 from __future__ import annotations
 

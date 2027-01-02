@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""APP-EVOL-5 — ApplicationRecoveryContract validation and task wiring."""
+"""APP-EVOL-5 - ApplicationRecoveryContract validation and task wiring."""
 
 from __future__ import annotations
 

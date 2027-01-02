@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B4-A — operational readiness architecture gates."""
+"""EE-B4-A - operational readiness architecture gates."""
 
 from __future__ import annotations
 

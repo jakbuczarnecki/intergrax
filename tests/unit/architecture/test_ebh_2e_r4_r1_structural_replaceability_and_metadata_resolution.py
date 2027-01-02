@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-2E-R4-R1 — structural LLMAdapter replaceability and declarative metadata resolution."""
+"""EBH-2E-R4-R1 - structural LLMAdapter replaceability and declarative metadata resolution."""
 
 from __future__ import annotations
 

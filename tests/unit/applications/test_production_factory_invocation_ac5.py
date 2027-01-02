@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""AC-5 — canonical production factory invocation contract (Phase 1 + Phase 2)."""
+"""AC-5 - canonical production factory invocation contract (Phase 1 + Phase 2)."""
 
 from __future__ import annotations
 

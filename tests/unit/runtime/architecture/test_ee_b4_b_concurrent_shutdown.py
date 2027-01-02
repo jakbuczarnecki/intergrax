@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B4-B — concurrent shutdown single effective lifecycle."""
+"""EE-B4-B - concurrent shutdown single effective lifecycle."""
 
 from __future__ import annotations
 

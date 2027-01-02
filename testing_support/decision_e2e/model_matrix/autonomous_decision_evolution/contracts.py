@@ -48,7 +48,7 @@ class EvolutionRiskInformation:
 
 @dataclass(frozen=True, slots=True)
 class DecisionEvolutionProposal:
-    """Proposed opportunity for improvement — not an executable change."""
+    """Proposed opportunity for improvement - not an executable change."""
 
     proposal_id: str
     generator_id: str
@@ -77,7 +77,7 @@ class EvaluationCriterion:
 
 @dataclass(frozen=True, slots=True)
 class EvolutionExperimentSpec:
-    """Controlled experiment design — does not deploy to production."""
+    """Controlled experiment design - does not deploy to production."""
 
     experiment_id: str
     proposal_id: str
@@ -90,7 +90,7 @@ class EvolutionExperimentSpec:
 
 @dataclass(frozen=True, slots=True)
 class EvolutionEvaluationFinding:
-    """Single evaluator output — no aggregated universal score."""
+    """Single evaluator output - no aggregated universal score."""
 
     evaluation_id: str
     experiment_id: str
@@ -142,7 +142,7 @@ class AutonomousDecisionEvolutionAuditMetadata:
 
 @dataclass(frozen=True, slots=True)
 class AutonomousDecisionEvolutionInput:
-    """Read-only insights from adaptive intelligence — no runtime mutation."""
+    """Read-only insights from adaptive intelligence - no runtime mutation."""
 
     insights: tuple[AdaptiveDecisionInsight, ...] = ()
 

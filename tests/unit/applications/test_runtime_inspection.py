@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P1.4 — runtime inspection read model."""
+"""P1.4 - runtime inspection read model."""
 
 from __future__ import annotations
 

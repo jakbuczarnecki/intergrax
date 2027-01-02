@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-FINAL-ARCH — vendor-neutral authoritative execution core."""
+"""EE-FINAL-ARCH - vendor-neutral authoritative execution core."""
 
 from __future__ import annotations
 

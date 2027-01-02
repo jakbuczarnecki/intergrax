@@ -1,7 +1,7 @@
 # © Artur Czarnecki. All rights reserved.
 
 
-"""Incident-specific runtime composition — delegates generic execution to scenario runtime baseline."""
+"""Incident-specific runtime composition - delegates generic execution to scenario runtime baseline."""
 
 from __future__ import annotations
 

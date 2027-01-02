@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-10-R9-R1 — canonical MSE contract migration and production fail-closed gates."""
+"""GR-10-R9-R1 - canonical MSE contract migration and production fail-closed gates."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""SourceRecordRef ordering semantics — domain-level canonical helper."""
+"""SourceRecordRef ordering semantics - domain-level canonical helper."""
 
 from __future__ import annotations
 

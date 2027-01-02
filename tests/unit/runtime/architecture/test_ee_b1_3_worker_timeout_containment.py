@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B1.3 — timeout containment per worker without sibling cascade."""
+"""EE-B1.3 - timeout containment per worker without sibling cascade."""
 
 from __future__ import annotations
 

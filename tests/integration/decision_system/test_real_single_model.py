@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DS-E2E-01 — real single-model Decision path."""
+"""DS-E2E-01 - real single-model Decision path."""
 
 from __future__ import annotations
 

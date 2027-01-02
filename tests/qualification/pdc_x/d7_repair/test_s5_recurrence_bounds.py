@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""F-D7-11 (+ by-products F-D7-18, F-D7-21) — bounded recurrence, no minting via plain metadata."""
+"""F-D7-11 (+ by-products F-D7-18, F-D7-21) - bounded recurrence, no minting via plain metadata."""
 
 from __future__ import annotations
 

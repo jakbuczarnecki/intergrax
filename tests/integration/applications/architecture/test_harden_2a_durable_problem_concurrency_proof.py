@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""HARDEN-2A — real cross-process concurrent Problem persistence update proof."""
+"""HARDEN-2A - real cross-process concurrent Problem persistence update proof."""
 
 from __future__ import annotations
 

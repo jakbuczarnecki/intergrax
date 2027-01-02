@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""TOOL-LIFE-X L3-R9 — authenticated revocation supervision and production composition."""
+"""TOOL-LIFE-X L3-R9 - authenticated revocation supervision and production composition."""
 
 from __future__ import annotations
 

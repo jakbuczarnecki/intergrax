@@ -1,4 +1,4 @@
-"""Boundary contracts — no PostgreSQL, Integrax, or reconciliation semantics."""
+"""Boundary contracts - no PostgreSQL, Integrax, or reconciliation semantics."""
 
 from platform_proofs.scenarios.enterprise_payment_uncertainty_recovery.external_payment.contracts.capture import (
     PaymentCaptureCommand,

@@ -54,7 +54,7 @@ class EvolutionOperationalEventKind(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class AdaptationOperationalReference:
-    """Reference to an applied adaptation under operational management — not a change command."""
+    """Reference to an applied adaptation under operational management - not a change command."""
 
     adaptation_id: str
     version: str

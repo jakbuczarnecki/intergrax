@@ -52,14 +52,14 @@ def test_ids_are_unique_and_cover_all_eight_domains(payload: dict[str, object]) 
 def test_no_row_is_certified_or_unknown(payload: dict[str, object]) -> None:
     for row in payload["rows"]:
         assert row["CERTIFICATION_STATUS"] == "NOT_CERTIFIED"
-        assert row["AUDITOR_ID"] == "—" and row["AUDITED_SHA"] == "—"
+        assert row["AUDITOR_ID"] == "\u2014" and row["AUDITED_SHA"] == "\u2014"
         assert "UNKNOWN" not in row["GAP_CLASS"]
 
 
 def test_non_reuse_rows_have_a_corrective_task(req: ModuleType, payload: dict[str, object]) -> None:
     for row in payload["rows"]:
         if row["GAP_CLASS"] not in req.NO_TASK_CLASSES:
-            assert row["CORRECTIVE_TASK"] not in {"", "—"}, row["REQUIREMENT_ID"]
+            assert row["CORRECTIVE_TASK"] not in {"", "\u2014"}, row["REQUIREMENT_ID"]
 
 
 def test_reuse_rows_cite_an_accepted_sha_and_delta(payload: dict[str, object]) -> None:
@@ -88,7 +88,7 @@ def test_validate_rejects_unknown_frz_and_missing_task(req: ModuleType, payload:
     rows = [dict(r) for r in payload["rows"]]
     gap = next(r for r in rows if r["GAP_CLASS"] == "IMPLEMENTATION_COMPLETION")
     gap["FRZ_IDS"] = "FRZ-NOPE-01"
-    gap["CORRECTIVE_TASK"] = "—"
+    gap["CORRECTIVE_TASK"] = "\u2014"
     errors = req.validate({**payload, "rows": rows})
     assert any(e.startswith("UNKNOWN_FRZ:") for e in errors)
     assert any(e.startswith("NO_CORRECTIVE_TASK:") for e in errors)
@@ -124,5 +124,5 @@ def test_shared_obligations_are_marked_superseded_and_counted_once(req: ModuleTy
     assert sum(sum(c.values()) for c in payload["totals_by_domain"].values()) == payload["counted_requirement_count"]
     markdown = req.render_md(payload)
     for alias, owner in aliases.items():
-        assert by_id[alias]["FINAL_DISPOSITION"].startswith(f"SUPERSEDED — counted under {owner};")
+        assert by_id[alias]["FINAL_DISPOSITION"].startswith(f"SUPERSEDED \u2014 counted under {owner};")
         assert f"SUPERSEDED by {owner} (not counted)" in markdown

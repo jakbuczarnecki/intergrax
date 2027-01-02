@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Stage 15 — canonical agent lifecycle E2E proof."""
+"""Stage 15 - canonical agent lifecycle E2E proof."""
 
 from __future__ import annotations
 

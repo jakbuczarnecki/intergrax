@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-10-R11-R3 — RuntimeToolInvoker proposal-scope isolation across tools."""
+"""GR-10-R11-R3 - RuntimeToolInvoker proposal-scope isolation across tools."""
 
 from __future__ import annotations
 
@@ -65,7 +65,7 @@ def test_invoker_tool_a_hitl_does_not_block_tool_b_same_execution() -> None:
         attempt_id=attempt_id,
         execution_id=execution_id,
     )
-    # Tool A correlation — different side-effect scope than probe.side_effect:s1.
+    # Tool A correlation - different side-effect scope than probe.side_effect:s1.
     store.insert_if_absent(
         PendingExecutionContinuation(
             continuation_id="gcr_r11r3_tool_a",

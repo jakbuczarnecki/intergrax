@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B1.2 — child execution must not double-acquire root capacity."""
+"""EE-B1.2 - child execution must not double-acquire root capacity."""
 
 from __future__ import annotations
 

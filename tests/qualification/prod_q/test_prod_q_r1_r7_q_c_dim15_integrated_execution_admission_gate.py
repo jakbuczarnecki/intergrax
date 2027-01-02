@@ -1,15 +1,15 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""R7-Q §C dimension 15 — integrated strict HTTP execution admission gate.
+"""R7-Q §C dimension 15 - integrated strict HTTP execution admission gate.
 
 Proves request-level execution acquires coordinator-authorized physical admission before
 inner host task execution; denials are fail-closed with zero inner invocations and balanced
 in-flight accounting.
 
 Reused evidence (not replayed via nested pytest):
-- P2-C ``test_prod_q_r1_r7_q_p2_c_http_execution_admission.py`` — HTTP admission continuity.
-- DIM10 — wrong revision / wrong deployment-instance unit ref at HTTP boundary.
-- DIM14-04 — physical ``stop()`` then stale ASGI HTTP denial.
+- P2-C ``test_prod_q_r1_r7_q_p2_c_http_execution_admission.py`` - HTTP admission continuity.
+- DIM10 - wrong revision / wrong deployment-instance unit ref at HTTP boundary.
+- DIM14-04 - physical ``stop()`` then stale ASGI HTTP denial.
 """
 
 from __future__ import annotations
@@ -92,7 +92,7 @@ def test_c_dim15_01_positive_authorized_http_execution_admission_accounting(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path,
 ) -> None:
-    """DIM15-01 — one admit, one inner, one release; in-flight returns to zero."""
+    """DIM15-01 - one admit, one inner, one release; in-flight returns to zero."""
     fixture = _build_strict_http_fixture(
         monkeypatch,
         tmp_path,
@@ -180,7 +180,7 @@ def test_c_dim15_02_denied_by_canonical_serving_state_swap(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path,
 ) -> None:
-    """DIM15-02 — supersede traffic revision; HTTP fail-closed (extends DIM10-02)."""
+    """DIM15-02 - supersede traffic revision; HTTP fail-closed (extends DIM10-02)."""
     fixture = _build_strict_http_fixture(
         monkeypatch,
         tmp_path,
@@ -234,7 +234,7 @@ def test_c_dim15_03_forged_deployment_instance_unit_ref_at_http_boundary(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path,
 ) -> None:
-    """DIM15-03 — mismatched deployment-instance unit ref; real coordinator rejects at HTTP."""
+    """DIM15-03 - mismatched deployment-instance unit ref; real coordinator rejects at HTTP."""
     fixture = _build_strict_http_fixture(
         monkeypatch,
         tmp_path,
@@ -287,7 +287,7 @@ def test_c_dim15_04_physically_closed_gate_via_adapter_stop(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path,
 ) -> None:
-    """DIM15-04 — adapter ``stop()`` closes gate; stale ASGI HTTP denied (DIM14-04 pattern)."""
+    """DIM15-04 - adapter ``stop()`` closes gate; stale ASGI HTTP denied (DIM14-04 pattern)."""
     fixture = _build_strict_http_fixture(
         monkeypatch,
         tmp_path,
@@ -328,7 +328,7 @@ def test_c_dim15_05_concurrent_legitimate_requests_distinct_execution_identity(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path,
 ) -> None:
-    """DIM15-05 — two HTTP runs: distinct run/attempt; per-request coordinator admission."""
+    """DIM15-05 - two HTTP runs: distinct run/attempt; per-request coordinator admission."""
     fixture = _build_strict_http_fixture(
         monkeypatch,
         tmp_path,
@@ -378,7 +378,7 @@ def test_c_dim15_06_executor_failure_releases_admission_in_finally(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path,
 ) -> None:
-    """DIM15-06 — inner failure after admit; release in ``finally``; HTTP surfaces error."""
+    """DIM15-06 - inner failure after admit; release in ``finally``; HTTP surfaces error."""
     fixture = _build_strict_http_fixture(
         monkeypatch,
         tmp_path,
@@ -404,7 +404,7 @@ def test_c_dim15_07_physical_serving_admission_closed_denies_without_reserve(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path,
 ) -> None:
-    """DIM15-07 — closed unit serving admission flag; zero inner and zero successful reserve."""
+    """DIM15-07 - closed unit serving admission flag; zero inner and zero successful reserve."""
     fixture = _build_strict_http_fixture(
         monkeypatch,
         tmp_path,

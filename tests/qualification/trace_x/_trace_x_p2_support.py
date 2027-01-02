@@ -47,7 +47,7 @@ class FrzTrcP2Disposition(StrEnum):
 class P2BlockerClassification(StrEnum):
     IN_SCOPE_BLOCKER = "IN-SCOPE BLOCKER"
     TRACKED_FREEZE_DEBT = "TRACKED FREEZE DEBT"
-    ENVIRONMENT_TEST_ISSUE = "ENVIRONMENT/TEST ISSUE — EVIDENCE REQUIRED"
+    ENVIRONMENT_TEST_ISSUE = "ENVIRONMENT/TEST ISSUE \u2014 EVIDENCE REQUIRED"
 
 
 class P2AdversarialCaseId(StrEnum):
@@ -228,7 +228,7 @@ ADVERSARIAL_CASES: Final[tuple[P2AdversarialCase, ...]] = (
     ),
     P2AdversarialCase(
         P2AdversarialCaseId.CASE_D,
-        "PARTIAL lineage — missing membership not auto-corruption",
+        "PARTIAL lineage \u2014 missing membership not auto-corruption",
         "truthful incomplete reconstruction",
         "test_txp2_adversarial_case_d_partial_not_corruption",
     ),

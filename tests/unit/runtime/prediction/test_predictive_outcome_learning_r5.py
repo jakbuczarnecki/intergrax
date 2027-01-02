@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PREDICTIVE R5 — outcome learning loop qualification."""
+"""PREDICTIVE R5 - outcome learning loop qualification."""
 
 from __future__ import annotations
 

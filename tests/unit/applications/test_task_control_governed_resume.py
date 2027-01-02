@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""TASK-CPM-3 — governed operator checkpoint resume proofs (TASKCPM-R1–R24)."""
+"""TASK-CPM-3 - governed operator checkpoint resume proofs (TASKCPM-R1–R24)."""
 
 from __future__ import annotations
 

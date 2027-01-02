@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-2E-R6-R1-R4 — pluggable failover policy and authoritative eligibility."""
+"""EBH-2E-R6-R1-R4 - pluggable failover policy and authoritative eligibility."""
 
 from __future__ import annotations
 
@@ -104,7 +104,7 @@ class _StubAdapter(BaseLLMAdapter):
 
 
 class ExternalFailoverPolicy:
-    """Structural external progression policy — always STOP after first failure."""
+    """Structural external progression policy - always STOP after first failure."""
 
     def decide_after_failure(self, context: FailoverProgressionContext) -> FailoverDecision:
         del context
@@ -112,7 +112,7 @@ class ExternalFailoverPolicy:
 
 
 class ExternalDenyAllEligibilityPolicy:
-    """Structural external eligibility policy — deny every candidate when authorised."""
+    """Structural external eligibility policy - deny every candidate when authorised."""
 
     def evaluate(self, context: FailoverCandidateEligibilityContext) -> FailoverCandidateEligibility:
         if context.routing_authorisation is None:

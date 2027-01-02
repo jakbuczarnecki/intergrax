@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Adversarial gates — PROD-Q-R1 strict external-work provider qualification pins."""
+"""Adversarial gates - PROD-Q-R1 strict external-work provider qualification pins."""
 
 from __future__ import annotations
 

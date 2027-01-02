@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""G5C-2B-2A — exact policy requirement provenance + fail-closed grant matcher."""
+"""G5C-2B-2A - exact policy requirement provenance + fail-closed grant matcher."""
 
 from __future__ import annotations
 

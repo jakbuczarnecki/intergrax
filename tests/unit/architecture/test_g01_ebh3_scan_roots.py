@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PT-G01 — EBH-3 scan extension to the roots the EBH-3 gate does not walk (EQOA-A5-001, NT-G01-02).
+"""PT-G01 - EBH-3 scan extension to the roots the EBH-3 gate does not walk (EQOA-A5-001, NT-G01-02).
 
 The EBH-3 gate scans ``intergrax``, ``agents`` and ``applications``. Every other tracked Python file
 is scanned here for ``intergrax.integrations._shared`` imports, so a new top-level root is covered

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PT-WF — debug router authenticated tenant authority (ARCH-FREEZE AF-W3)."""
+"""PT-WF - debug router authenticated tenant authority (ARCH-FREEZE AF-W3)."""
 
 from __future__ import annotations
 

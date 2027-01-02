@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MCP-RC MRC-2 — one bounded-result choke point and one canonical wire-error contract (R-P7-03, R-P7-05)."""
+"""MCP-RC MRC-2 - one bounded-result choke point and one canonical wire-error contract (R-P7-03, R-P7-05)."""
 
 from __future__ import annotations
 

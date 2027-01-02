@@ -13,7 +13,7 @@ from testing_support.decision_e2e.model_matrix.adaptive_decision_intelligence.co
 
 
 class TechnicalRecommendationProvider:
-    """Technical framing — does not execute routing or policy changes."""
+    """Technical framing - does not execute routing or policy changes."""
 
     provider_id = "technical_recommendation"
     provider_version = "1"
@@ -45,7 +45,7 @@ class TechnicalRecommendationProvider:
 
 
 class BusinessRecommendationProvider:
-    """Business framing — advisory for human acceptance only."""
+    """Business framing - advisory for human acceptance only."""
 
     provider_id = "business_recommendation"
     provider_version = "1"
@@ -68,7 +68,7 @@ class BusinessRecommendationProvider:
                 recommendation_provider_version=self.provider_version,
                 recommendation_kind=self.recommendation_kind,
                 narrative=(
-                    "Consider an alternative model or additional human review — "
+                    "Consider an alternative model or additional human review \u2014 "
                     "this is a suggestion only; no automatic change is applied."
                 ),
                 linked_reasoning_insight_ids=tuple(
@@ -83,7 +83,7 @@ class BusinessRecommendationProvider:
 def _technical_narrative(insight: AdaptiveReasoningInsight) -> str:
     if insight.reasoning_provider_id == "risk_reasoning":
         return (
-            "Technical advisory: elevated historical risk — evaluate alternate "
+            "Technical advisory: elevated historical risk \u2014 evaluate alternate "
             "models or safeguards before proceeding."
         )
     if insight.reasoning_provider_id == "quality_reasoning":

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-4 — policy neutral core must not accumulate Nexus coupling."""
+"""GR-4 - policy neutral core must not accumulate Nexus coupling."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ pytestmark = [pytest.mark.unit, pytest.mark.gate]
 REPO_ROOT = Path(__file__).resolve().parents[4]
 POLICY_ROOT = REPO_ROOT / "intergrax" / "runtime" / "policy"
 
-# Documented adapter/wiring modules (GOV-GAP-011 residual — post GR-4-R1).
+# Documented adapter/wiring modules (GOV-GAP-011 residual - post GR-4-R1).
 NEXUS_COUPLING_ALLOWLIST = frozenset(
     {
         "compliance_profiles.py",

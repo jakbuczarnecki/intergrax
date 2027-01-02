@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B4-B — active root execution drains before flush/terminate."""
+"""EE-B4-B - active root execution drains before flush/terminate."""
 
 from __future__ import annotations
 

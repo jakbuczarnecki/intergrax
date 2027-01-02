@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PLUG-04 coordination matrix — surfaces, levels, gate evidence."""
+"""PLUG-04 coordination matrix - surfaces, levels, gate evidence."""
 
 from __future__ import annotations
 

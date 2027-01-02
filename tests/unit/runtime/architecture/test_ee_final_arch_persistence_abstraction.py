@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-FINAL-ARCH — persistence port abstraction (no vendor store in execution core)."""
+"""EE-FINAL-ARCH - persistence port abstraction (no vendor store in execution core)."""
 
 from __future__ import annotations
 

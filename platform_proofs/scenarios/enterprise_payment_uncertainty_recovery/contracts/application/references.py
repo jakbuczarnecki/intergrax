@@ -1,4 +1,4 @@
-"""Production-like lab business references — maps from logical dataset IDs."""
+"""Production-like lab business references - maps from logical dataset IDs."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""LKW-PF2A — ACP session propagates shadow_workspace_id into structured_data."""
+"""LKW-PF2A - ACP session propagates shadow_workspace_id into structured_data."""
 
 from __future__ import annotations
 

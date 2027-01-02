@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P4 dimension G — staged crash matrix with post-kill PostgreSQL inspection."""
+"""P4 dimension G - staged crash matrix with post-kill PostgreSQL inspection."""
 
 from __future__ import annotations
 

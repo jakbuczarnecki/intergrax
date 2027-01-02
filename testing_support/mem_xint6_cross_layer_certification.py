@@ -149,7 +149,7 @@ def build_provider_handles(
     runtime_config: RuntimeConfig,
     messages: list[ChatMessage] | None = None,
 ) -> dict[str, Any]:
-    """Auxiliary handles only — semantic payloads must use ``sources``."""
+    """Auxiliary handles only - semantic payloads must use ``sources``."""
     return {
         "runtime_config": runtime_config,
         "messages": messages or [ChatMessage(role="user", content="certify")],

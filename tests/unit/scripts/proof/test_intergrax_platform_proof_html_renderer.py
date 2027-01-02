@@ -246,7 +246,7 @@ def test_sumary_only_field_raises() -> None:
 
 
 def test_preview_artifact_generation() -> None:
-    """Optional local preview — not committed."""
+    """Optional local preview - not committed."""
     preview_dir = Path(".artifacts/proof/report-preview")
     preview_path = preview_dir / "report.html"
     write_platform_proof_report(build_pass_evidence(), output_path=preview_path)

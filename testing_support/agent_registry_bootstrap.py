@@ -1,7 +1,7 @@
 # © Artur Czarnecki. All rights reserved.
 # Intergrax framework – proprietary and confidential.
 
-"""Thin re-export shim — canonical owner: ``intergrax.dev_support.agent_registry_bootstrap``."""
+"""Thin re-export shim - canonical owner: ``intergrax.dev_support.agent_registry_bootstrap``."""
 
 from intergrax.dev_support.agent_registry_bootstrap import (
     AgentRegistryBootstrapIdentityError,

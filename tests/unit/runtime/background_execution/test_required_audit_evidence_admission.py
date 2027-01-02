@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""BG-EXEC-3 — required audit evidence admission semantics."""
+"""BG-EXEC-3 - required audit evidence admission semantics."""
 
 from __future__ import annotations
 

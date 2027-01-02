@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""OBS-DELIVERY-QOS-SCALE — bounded priority delivery qualification."""
+"""OBS-DELIVERY-QOS-SCALE - bounded priority delivery qualification."""
 
 from __future__ import annotations
 

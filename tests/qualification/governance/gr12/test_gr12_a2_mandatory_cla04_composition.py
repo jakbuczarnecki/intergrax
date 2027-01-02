@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-12-A2 — mandatory CLA-04 composition and live wiring gates."""
+"""GR-12-A2 - mandatory CLA-04 composition and live wiring gates."""
 
 from __future__ import annotations
 

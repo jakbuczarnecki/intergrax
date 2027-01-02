@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""FC-3 gate helpers — inmemory ``vector_store`` slug for harness / RAG composition tests."""
+"""FC-3 gate helpers - inmemory ``vector_store`` slug for harness / RAG composition tests."""
 
 from __future__ import annotations
 

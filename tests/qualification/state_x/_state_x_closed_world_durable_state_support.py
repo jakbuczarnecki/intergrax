@@ -361,7 +361,7 @@ def classify_candidate(
             "APPLICATION-MEMORY",
             "task memory plane; agent/application scoped memory not platform execution SSOT",
             evidence=(
-                "intergrax/runtime/task_memory/ — application memory plane",
+                "intergrax/runtime/task_memory/ \u2014 application memory plane",
                 "tests/qualification/state_x/_state_x_final_r1_closed_world_tests.py::test_sxf_r1_q29_task_memory_disposition",
             ),
         )
@@ -582,7 +582,7 @@ def assert_current_family_registry_complete() -> None:
 
 
 def scan_unclassified_durable_persistence_paths() -> tuple[str, ...]:
-    """Legacy filename scan — must remain empty when classification SSOT is complete."""
+    """Legacy filename scan - must remain empty when classification SSOT is complete."""
     hits: list[str] = []
     for root in (
         "intergrax/runtime/",

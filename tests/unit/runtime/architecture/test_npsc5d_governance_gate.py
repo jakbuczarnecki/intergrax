@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-5D/R1 — multi-agent governance architecture gates."""
+"""NPSC-5D/R1 - multi-agent governance architecture gates."""
 
 from __future__ import annotations
 

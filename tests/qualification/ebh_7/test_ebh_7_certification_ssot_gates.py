@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-7 final closure — certification SSOT gates."""
+"""EBH-7 final closure - certification SSOT gates."""
 
 from __future__ import annotations
 

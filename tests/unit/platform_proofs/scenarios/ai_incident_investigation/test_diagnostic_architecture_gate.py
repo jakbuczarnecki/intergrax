@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Architecture gate — scenario reasoning must not own central diagnostic reads (DIAG-8C)."""
+"""Architecture gate - scenario reasoning must not own central diagnostic reads (DIAG-8C)."""
 
 from __future__ import annotations
 

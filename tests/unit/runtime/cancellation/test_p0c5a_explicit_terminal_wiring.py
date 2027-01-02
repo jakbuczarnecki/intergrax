@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P0C-5A — explicit terminal authority wiring and provider-neutral persistence."""
+"""P0C-5A - explicit terminal authority wiring and provider-neutral persistence."""
 
 from __future__ import annotations
 
@@ -54,7 +54,7 @@ _TENANT = "tenant-p0c5a"
 
 
 class _FakeTerminalCapableCheckpointStore(TaskCheckpointPersistence):
-    """Deterministic durable store with terminal capability — not SQLite."""
+    """Deterministic durable store with terminal capability - not SQLite."""
 
     # Explicit declaration of this custom provider; the terminal store derives durability from it.
     survives_process_restart = True

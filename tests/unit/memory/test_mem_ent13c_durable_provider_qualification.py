@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MEM-ENT-13C — durable and external provider qualification."""
+"""MEM-ENT-13C - durable and external provider qualification."""
 
 from __future__ import annotations
 

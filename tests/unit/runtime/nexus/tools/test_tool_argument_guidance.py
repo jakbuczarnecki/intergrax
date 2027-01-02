@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DS-E2E-13D — provider-neutral business argument guidance tests."""
+"""DS-E2E-13D - provider-neutral business argument guidance tests."""
 
 from __future__ import annotations
 

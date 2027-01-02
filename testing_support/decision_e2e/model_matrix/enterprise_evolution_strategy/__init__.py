@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Enterprise evolution strategy — strategic direction analysis without autonomous decisions (L16)."""
+"""Enterprise evolution strategy - strategic direction analysis without autonomous decisions (L16)."""
 
 from testing_support.decision_e2e.model_matrix.enterprise_evolution_strategy.analyzer_providers import (
     ArchitectureTrendAnalyzer,

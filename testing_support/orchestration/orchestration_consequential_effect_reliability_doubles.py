@@ -31,7 +31,7 @@ T = TypeVar("T")
 class PassthroughOrchestrationConsequentialEffectReliability(
     OrchestrationConsequentialEffectReliabilityPort,
 ):
-    """Reliability boundary double — executes admitted effect without durability."""
+    """Reliability boundary double - executes admitted effect without durability."""
 
     calls: int = 0
     last_idempotency_key: str | None = None

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-6C — post-qualification resume, binding, and Execution Engine handoff."""
+"""UCA-6C - post-qualification resume, binding, and Execution Engine handoff."""
 
 from __future__ import annotations
 

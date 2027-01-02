@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""HARDEN-4B — product-host multi-tenant diagnostic isolation E2E.
+"""HARDEN-4B - product-host multi-tenant diagnostic isolation E2E.
 
 STRICT serving binds one authoritative tenant per session, so each tenant runs in
 its own session; both sessions write to one shared diagnostic document store.

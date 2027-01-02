@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Shared environment wiring — read allowlist root merge semantics."""
+"""Shared environment wiring - read allowlist root merge semantics."""
 
 from __future__ import annotations
 

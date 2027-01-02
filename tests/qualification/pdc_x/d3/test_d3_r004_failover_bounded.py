@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PDC-D3-R004 — failover exhaustion is bounded (existing behaviour, proved adversarially)."""
+"""PDC-D3-R004 - failover exhaustion is bounded (existing behaviour, proved adversarially)."""
 
 from __future__ import annotations
 

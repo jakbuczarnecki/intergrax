@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PT-G01 (S11) — importlib prefix check of the data-driven loaders (DP-21, A4-007).
+"""PT-G01 (S11) - importlib prefix check of the data-driven loaders (DP-21, A4-007).
 
 Seam ledger ``dynamic_import``: a loader calls ``require_import_allowed`` on the module name before
 it imports it. The readiness scoreboard uses its own inventory guard. An import of a literal string

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UE-8AR1 — execution-tree authority ownership (no graph topology bypass)."""
+"""UE-8AR1 - execution-tree authority ownership (no graph topology bypass)."""
 
 from __future__ import annotations
 

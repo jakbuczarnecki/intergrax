@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-5-R2-R2 — mandatory continuation gate on canonical ExecutionBoundary spine."""
+"""GR-5-R2-R2 - mandatory continuation gate on canonical ExecutionBoundary spine."""
 
 from __future__ import annotations
 

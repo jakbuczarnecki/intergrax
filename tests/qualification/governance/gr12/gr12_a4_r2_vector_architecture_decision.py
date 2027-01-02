@@ -31,7 +31,7 @@ from tests.qualification.governance.gr12.gr12_a4_r2_r0_vector_revision_semantics
 
 
 class Gr12VectorPrepareIndexGovernanceDecision(StrEnum):
-    """§14 — prepare_index is not always a live control-plane mutation."""
+    """§14 - prepare_index is not always a live control-plane mutation."""
 
     OPTION_B_CONDITIONAL_LIVE_OPERATOR_ONLY = "OPTION_B_CONDITIONAL_LIVE_OPERATOR_ONLY"
 
@@ -93,7 +93,7 @@ GR12_VECTOR_TOCTOU_STRATEGY: Final[str] = (
 )
 
 GR12_VECTOR_NEXT_BOUNDED_TASK: Final[str] = (
-    "GR-12-A4-R2-R1 — Governed Vector Index Operator Service & CLA-04 Enforcement"
+    "GR-12-A4-R2-R1 \u2014 Governed Vector Index Operator Service & CLA-04 Enforcement"
 )
 
 GR12_VECTOR_OPERATION_CLASSIFICATIONS: tuple[Gr12VectorIndexOperationClassification, ...] = (

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""HARNESS-01-R5-W2-R4 — superseded by W2-R5 capability contract tests."""
+"""HARNESS-01-R5-W2-R4 - superseded by W2-R5 capability contract tests."""
 
 from __future__ import annotations
 

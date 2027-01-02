@@ -1,4 +1,4 @@
-"""Immutable product identity hypothesis contracts — propositions, not verified truth."""
+"""Immutable product identity hypothesis contracts - propositions, not verified truth."""
 
 from __future__ import annotations
 
@@ -45,7 +45,7 @@ class IdentityContradictionType(StrEnum):
 
 
 class IdentityEvidenceStrengthClass(StrEnum):
-    """Discrete strength — not a confidence score."""
+    """Discrete strength - not a confidence score."""
 
     STRONG = "strong"
     WEAK = "weak"
@@ -69,7 +69,7 @@ class IdentityEvidenceProvenance:
 
 @dataclass(frozen=True, slots=True)
 class IdentityEvidence:
-    """Typed cross-offer support — explains what matched, between whom, and how."""
+    """Typed cross-offer support - explains what matched, between whom, and how."""
 
     evidence_type: IdentityEvidenceType
     source_refs: tuple[SourceRecordRef, SourceRecordRef]
@@ -93,7 +93,7 @@ class IdentityEvidence:
 
 @dataclass(frozen=True, slots=True)
 class IdentityContradiction:
-    """Typed cross-offer conflict — discrete, not negative confidence."""
+    """Typed cross-offer conflict - discrete, not negative confidence."""
 
     contradiction_type: IdentityContradictionType
     source_refs: tuple[SourceRecordRef, SourceRecordRef]
@@ -136,7 +136,7 @@ class IdentityHypothesisMember:
 
 @dataclass(frozen=True, slots=True)
 class ProductIdentityHypothesis:
-    """Explicit reversible proposition — these offers may describe the same product."""
+    """Explicit reversible proposition - these offers may describe the same product."""
 
     hypothesis_id: str
     members: tuple[IdentityHypothesisMember, ...]
@@ -165,7 +165,7 @@ class ProductIdentityHypothesis:
 
 @dataclass(frozen=True, slots=True)
 class ProductIdentityHypothesisCollection:
-    """Deterministic hypothesis list — ordering is not identity confidence."""
+    """Deterministic hypothesis list - ordering is not identity confidence."""
 
     hypotheses: tuple[ProductIdentityHypothesis, ...]
 

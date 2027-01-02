@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UE-11B — canonical agentic spine integration with real LLM (synthetic workload)."""
+"""UE-11B - canonical agentic spine integration with real LLM (synthetic workload)."""
 
 from __future__ import annotations
 

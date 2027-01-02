@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-6B — runtime contract hardening for Collaborative Activity & Provenance."""
+"""MP-6B - runtime contract hardening for Collaborative Activity & Provenance."""
 
 from __future__ import annotations
 

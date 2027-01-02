@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""HARNESS-01-R5-W2-R6-R1 — RuntimeToolInvoker owner-controlled idempotency recomposition."""
+"""HARNESS-01-R5-W2-R6-R1 - RuntimeToolInvoker owner-controlled idempotency recomposition."""
 
 from __future__ import annotations
 

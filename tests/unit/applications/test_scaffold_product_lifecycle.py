@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Scaffold product profile — canonical registry lifecycle enforcement."""
+"""Scaffold product profile - canonical registry lifecycle enforcement."""
 
 from __future__ import annotations
 

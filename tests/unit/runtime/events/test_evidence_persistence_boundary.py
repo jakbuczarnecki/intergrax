@@ -58,7 +58,7 @@ class _DelegateEvidencePersistencePort:
     """
     Test-only ``EvidencePersistencePort`` (provider readiness).
 
-    Not production storage — proves an alternate port can wire without the adapter.
+    Not production storage - proves an alternate port can wire without the adapter.
     """
 
     __slots__ = ("_store",)

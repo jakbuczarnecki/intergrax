@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B2 — dependency failure and timeout fault injection via execution work port."""
+"""EE-B2 - dependency failure and timeout fault injection via execution work port."""
 
 from __future__ import annotations
 

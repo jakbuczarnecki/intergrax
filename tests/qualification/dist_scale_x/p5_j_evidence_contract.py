@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P5 dimension J — reuse matrix + gap tests for ordering/concurrency."""
+"""P5 dimension J - reuse matrix + gap tests for ordering/concurrency."""
 
 from __future__ import annotations
 

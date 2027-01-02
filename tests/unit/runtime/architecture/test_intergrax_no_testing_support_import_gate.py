@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Architecture gate — ``intergrax/`` must not import ``testing_support``."""
+"""Architecture gate - ``intergrax/`` must not import ``testing_support``."""
 
 from __future__ import annotations
 

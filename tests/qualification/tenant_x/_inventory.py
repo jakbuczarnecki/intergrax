@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""TENANT-X inventory SSOT — one typed record per discovered tenant surface."""
+"""TENANT-X inventory SSOT - one typed record per discovered tenant surface."""
 
 from __future__ import annotations
 

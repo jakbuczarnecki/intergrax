@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""TOOL-LIFE-X L3-R7 — worker-execution certified owner-loss issuer (R7-F01–F05)."""
+"""TOOL-LIFE-X L3-R7 - worker-execution certified owner-loss issuer (R7-F01–F05)."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GOV-FINAL-4 scenario catalog — maps matrix rows to canonical pytest evidence."""
+"""GOV-FINAL-4 scenario catalog - maps matrix rows to canonical pytest evidence."""
 
 from __future__ import annotations
 

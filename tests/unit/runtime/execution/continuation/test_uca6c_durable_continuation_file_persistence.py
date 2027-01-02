@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-6C-R5.9-R1-R1 — durable continuation file persistence across process boundary."""
+"""UCA-6C-R5.9-R1-R1 - durable continuation file persistence across process boundary."""
 
 from __future__ import annotations
 

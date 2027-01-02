@@ -229,7 +229,7 @@ def _build_operator_final_report(
     head_sha = resolve_repository_head_sha(repo_root)
     return "\n".join(
         [
-            f"# {COHORT_TASK_ID} — operator final report",
+            f"# {COHORT_TASK_ID} \u2014 operator final report",
             "",
             "## STATUS",
             f"- qualification_outcome: `{outcome.value}`",
@@ -426,10 +426,10 @@ def run_natural_qualification_analysis(
         [
             f"# {COHORT_TASK_ID} natural alignment qualification",
             "",
-            "## Phase 1 — Source freeze",
+            "## Phase 1 \u2014 Source freeze",
             f"- SOURCE_FREEZE_STATUS: `{repo_freeze.status.value}`",
             "",
-            "## Phase 5 — Evaluation matrix",
+            "## Phase 5 \u2014 Evaluation matrix",
             f"- alignment events: `{alignment_event_count}` (target ≥1)",
             f"- reverse mismatch (MODEL_OVERCOMMIT): `{behavioral.alignment.reverse_count}`",
             f"- forward mismatch: `{behavioral.alignment.forward_count}`",
@@ -438,7 +438,7 @@ def run_natural_qualification_analysis(
             f"- revision repaired: `{behavioral.revision.revision_repaired}`",
             f"- third pass: `{behavioral.third_pass_count}` (target 0)",
             "",
-            "## Phase 6 — Outcome",
+            "## Phase 6 \u2014 Outcome",
             f"- 15K_B_EFFECT: `{fifteen_kb.value}`",
             f"- qualification_outcome: `{outcome.value}`",
             "",

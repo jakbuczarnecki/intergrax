@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P2.1-S2A — delegated provider production adoption through child execution boundary."""
+"""P2.1-S2A - delegated provider production adoption through child execution boundary."""
 
 from __future__ import annotations
 

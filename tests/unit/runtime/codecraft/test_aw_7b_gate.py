@@ -1,7 +1,7 @@
 # © Artur Czarnecki. All rights reserved.
 # Intergrax framework – proprietary and confidential.
 
-"""AW-7B-GATE — CodeCraft safety prerequisite qualification tests."""
+"""AW-7B-GATE - CodeCraft safety prerequisite qualification tests."""
 
 from __future__ import annotations
 

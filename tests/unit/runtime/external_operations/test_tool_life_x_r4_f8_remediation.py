@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""TOOL-LIFE-X R4 F8 — bundle isolation, Class B identity, UNKNOWN without coordinator."""
+"""TOOL-LIFE-X R4 F8 - bundle isolation, Class B identity, UNKNOWN without coordinator."""
 
 from __future__ import annotations
 

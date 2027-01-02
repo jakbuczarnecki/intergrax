@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PROD-Q-R1-R7-D1-R6 — ActivationDomainCoordinator qualification."""
+"""PROD-Q-R1-R7-D1-R6 - ActivationDomainCoordinator qualification."""
 
 from __future__ import annotations
 

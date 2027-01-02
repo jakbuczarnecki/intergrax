@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-6C-R6-R5-H2-R1 — canonical orchestration tool MSE operation identifier ownership."""
+"""UCA-6C-R6-R5-H2-R1 - canonical orchestration tool MSE operation identifier ownership."""
 
 from __future__ import annotations
 

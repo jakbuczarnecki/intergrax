@@ -1,4 +1,4 @@
-"""PostgreSQL lab adapter — reads ``external_sor.external_reality`` by correlation id."""
+"""PostgreSQL lab adapter - reads ``external_sor.external_reality`` by correlation id."""
 
 from __future__ import annotations
 

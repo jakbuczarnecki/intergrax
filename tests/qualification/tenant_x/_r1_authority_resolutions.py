@@ -118,11 +118,11 @@ def _resolution_for(mechanism: TenantAuthorityMechanism) -> R1AuthorityMechanism
             owner_disposition=TenantAuthorityOwnerDisposition.OWNER_CONFIRMED,
             authority_class=R1MechanismAuthorityClass.OBSERVABILITY_NON_TENANT,
             canonical_contract="agents/external_contractor_adapter/external_work_adapter.py",
-            notes="Default substitution for adapter telemetry — not production tenant admission",
+            notes="Default substitution for adapter telemetry \u2014 not production tenant admission",
             owner_evidence=("production_composition_boundary: agents tier-2 adapter telemetry only",),
-            scope_evidence_refs=("structural: default label on observability path — no admission authority",),
+            scope_evidence_refs=("structural: default label on observability path \u2014 no admission authority",),
             production_classification_evidence=(
-                "not reachable as canonical root tenant admission — observability-only contract",
+                "not reachable as canonical root tenant admission \u2014 observability-only contract",
             ),
         )
     if mid.startswith("APPLICATION_BOUNDARY|"):
@@ -135,11 +135,11 @@ def _resolution_for(mechanism: TenantAuthorityMechanism) -> R1AuthorityMechanism
             owner_disposition=TenantAuthorityOwnerDisposition.OWNER_CONFIRMED,
             authority_class=R1MechanismAuthorityClass.APPLICATION_LOCAL_INGRESS,
             canonical_contract="applications/*/host/* (Tier-3 ingress only)",
-            notes="Application-local demo/offline literals — cannot override platform root admission",
+            notes="Application-local demo/offline literals \u2014 cannot override platform root admission",
             owner_evidence=("production_composition_boundary: Tier-3 application ingress",),
             scope_evidence_refs=("explicit: application host wiring bounded outside platform root",),
             production_classification_evidence=(
-                "test/conformance-only and Tier-3 paths — not platform composition root",
+                "test/conformance-only and Tier-3 paths \u2014 not platform composition root",
             ),
         )
     if "decision_finalization_conformance.py" in mid:
@@ -152,10 +152,10 @@ def _resolution_for(mechanism: TenantAuthorityMechanism) -> R1AuthorityMechanism
             owner_disposition=TenantAuthorityOwnerDisposition.OWNER_CONFIRMED,
             authority_class=R1MechanismAuthorityClass.CONFORMANCE_OR_QUALIFICATION_ONLY,
             canonical_contract="intergrax/runtime/execution/decision_finalization_conformance.py",
-            notes="Conformance factory defaults — isolated tenant-a/b fixtures, not runtime admission",
+            notes="Conformance factory defaults \u2014 isolated tenant-a/b fixtures, not runtime admission",
             owner_evidence=("qualification_historical: conformance module entrypoint only",),
             scope_evidence_refs=("explicit: conformance factory tenant-a/b fixtures",),
-            production_classification_evidence=("conformance-only entrypoint — not production root",),
+            production_classification_evidence=("conformance-only entrypoint \u2014 not production root",),
         )
     if "environment_wiring.py" in mid and "mint_positive" in mid:
         return R1AuthorityMechanismResolution(
@@ -171,7 +171,7 @@ def _resolution_for(mechanism: TenantAuthorityMechanism) -> R1AuthorityMechanism
             owner_evidence=("production_composition_boundary: wire_application_environment",),
             scope_evidence_refs=("structural: normalized host tenant propagated to resolve_hosted_sandbox_session",),
             production_classification_evidence=(
-                "Tier-3 host composition ingress — subordinate to root admission; not competing platform root",
+                "Tier-3 host composition ingress \u2014 subordinate to root admission; not competing platform root",
             ),
         )
     if "agent_platform_admin_routes.py" in mid:
@@ -184,7 +184,7 @@ def _resolution_for(mechanism: TenantAuthorityMechanism) -> R1AuthorityMechanism
             owner_disposition=TenantAuthorityOwnerDisposition.OWNER_CONFIRMED,
             authority_class=R1MechanismAuthorityClass.APPLICATION_LOCAL_INGRESS,
             canonical_contract="intergrax/applications/_shared/agent_platform_admin_routes.py",
-            notes="Application admin ingress — bounded Tier-3 request identity",
+            notes="Application admin ingress \u2014 bounded Tier-3 request identity",
             owner_evidence=("production_composition_boundary: intergrax/applications/_shared",),
             scope_evidence_refs=("explicit: admin route request identity binding",),
             production_classification_evidence=("application Tier-3 boundary outside platform root",),
@@ -199,10 +199,10 @@ def _resolution_for(mechanism: TenantAuthorityMechanism) -> R1AuthorityMechanism
             owner_disposition=TenantAuthorityOwnerDisposition.OWNER_CONFIRMED,
             authority_class=R1MechanismAuthorityClass.APPLICATION_LOCAL_INGRESS,
             canonical_contract="intergrax/cli/external_work.py",
-            notes="CLI attestation retry context — operator tooling, not competing root selector",
+            notes="CLI attestation retry context \u2014 operator tooling, not competing root selector",
             owner_evidence=("production_composition_boundary: CLI operator tooling",),
-            scope_evidence_refs=("explicit: attestation retry context — subordinate to admitted execution",),
-            production_classification_evidence=("operator CLI — not root admission port",),
+            scope_evidence_refs=("explicit: attestation retry context \u2014 subordinate to admitted execution",),
+            production_classification_evidence=("operator CLI \u2014 not root admission port",),
         )
     if "agent_capability_intake.py" in mid:
         return R1AuthorityMechanismResolution(
@@ -216,7 +216,7 @@ def _resolution_for(mechanism: TenantAuthorityMechanism) -> R1AuthorityMechanism
             canonical_contract="intergrax/runtime/task/agent_capability_intake.py",
             notes=(
                 "task_envelope_from_task_context uses tenant_id=user_id=routing sentinel for "
-                "Agent.can_handle — not customer/execution/governance/provider/state tenant"
+                "Agent.can_handle \u2014 not customer/execution/governance/provider/state tenant"
             ),
             owner_evidence=("canonical_contract: intergrax/runtime/task/agent_capability_intake.py",),
             scope_evidence_refs=(
@@ -225,7 +225,7 @@ def _resolution_for(mechanism: TenantAuthorityMechanism) -> R1AuthorityMechanism
                 "structural: contracts/task_envelope.py::task_envelope_for_capability_routing same sentinel",
             ),
             production_classification_evidence=(
-                "NON_AUTHORITATIVE_ROUTING — capability match / agent selection pre-check only",
+                "NON_AUTHORITATIVE_ROUTING \u2014 capability match / agent selection pre-check only",
                 "no RootExecutionAuthorityAdmissionRequest port",
             ),
         )
@@ -244,18 +244,18 @@ def _resolution_for(mechanism: TenantAuthorityMechanism) -> R1AuthorityMechanism
             owner_disposition=TenantAuthorityOwnerDisposition.OWNER_CANDIDATE,
             authority_class=R1MechanismAuthorityClass.INTEGRATION_DEMO_OR_DEV_SEAM,
             canonical_contract=contract,
-            notes="VectorStore client pins scope.tenant_id on first write — not platform root admission",
-            owner_evidence=("structural: integration provider construction seam — INTEGRATIONS tier",),
+            notes="VectorStore client pins scope.tenant_id on first write \u2014 not platform root admission",
+            owner_evidence=("structural: integration provider construction seam \u2014 INTEGRATIONS tier",),
             scope_evidence_refs=(
                 "structural: _tenant_id assigned from VectorStoreScope.tenant_id on first add_records only",
-                "structural: validate_scope/validate_records — cannot rewrite scope tenant independently",
+                "structural: validate_scope/validate_records \u2014 cannot rewrite scope tenant independently",
             ),
             production_classification_evidence=(
-                "not reachable from canonical production admission — provider-local vector scope only",
-                "cannot select root tenant — no RootExecutionAuthorityAdmission port",
-                "cannot override admitted tenant — validate_scope enforces scope tenant",
-                "cannot create execution authority — VectorStore contract only",
-                "cannot bypass Integration Catalog — factory returns catalog-wrapped RestVectorStoreIntegration",
+                "not reachable from canonical production admission \u2014 provider-local vector scope only",
+                "cannot select root tenant \u2014 no RootExecutionAuthorityAdmission port",
+                "cannot override admitted tenant \u2014 validate_scope enforces scope tenant",
+                "cannot create execution authority \u2014 VectorStore contract only",
+                "cannot bypass Integration Catalog \u2014 factory returns catalog-wrapped RestVectorStoreIntegration",
             ),
         )
     if "allow_all.py" in mid:
@@ -268,10 +268,10 @@ def _resolution_for(mechanism: TenantAuthorityMechanism) -> R1AuthorityMechanism
             owner_disposition=TenantAuthorityOwnerDisposition.OWNER_CONFIRMED,
             authority_class=R1MechanismAuthorityClass.INTEGRATION_DEMO_OR_DEV_SEAM,
             canonical_contract="intergrax/fastapi_core/auth/providers/allow_all.py",
-            notes="Development auth provider — not production tenant mint authority",
+            notes="Development auth provider \u2014 not production tenant mint authority",
             owner_evidence=("explicit dev-only provider registration: allow_all auth provider",),
-            scope_evidence_refs=("structural: dev auth provider — no tenant mint",),
-            production_classification_evidence=("explicit dev-only provider — not production admission",),
+            scope_evidence_refs=("structural: dev auth provider \u2014 no tenant mint",),
+            production_classification_evidence=("explicit dev-only provider \u2014 not production admission",),
         )
     if "observability_bridge.py" in mid:
         return R1AuthorityMechanismResolution(
@@ -283,10 +283,10 @@ def _resolution_for(mechanism: TenantAuthorityMechanism) -> R1AuthorityMechanism
             owner_disposition=TenantAuthorityOwnerDisposition.OWNER_CONFIRMED,
             authority_class=R1MechanismAuthorityClass.OBSERVABILITY_NON_TENANT,
             canonical_contract="**/tracking/observability_bridge.py",
-            notes="Tracking label default — LEGAL_NON_TENANT on critical admission paths",
+            notes="Tracking label default \u2014 LEGAL_NON_TENANT on critical admission paths",
             owner_evidence=("production_composition_boundary: observability tracking only",),
-            scope_evidence_refs=("structural: tracking default label — no execution authority",),
-            production_classification_evidence=("observability-only — no execution/provider/state authority",),
+            scope_evidence_refs=("structural: tracking default label \u2014 no execution authority",),
+            production_classification_evidence=("observability-only \u2014 no execution/provider/state authority",),
         )
     if "rag/evaluation/load_soak.py" in mid or "rag/bootstrap/entry_point_load.py" in mid:
         return R1AuthorityMechanismResolution(
@@ -298,10 +298,10 @@ def _resolution_for(mechanism: TenantAuthorityMechanism) -> R1AuthorityMechanism
             owner_disposition=TenantAuthorityOwnerDisposition.OWNER_CONFIRMED,
             authority_class=R1MechanismAuthorityClass.EVALUATION_OR_LOAD_HARNESS,
             canonical_contract="intergrax/rag/evaluation/*",
-            notes="RAG load/evaluation harness literals — not cross-tenant production authority",
+            notes="RAG load/evaluation harness literals \u2014 not cross-tenant production authority",
             owner_evidence=("qualification_historical: RAG evaluation harness entrypoints",),
             scope_evidence_refs=("explicit: load/evaluation harness literals",),
-            production_classification_evidence=("evaluation harness — not production composition root",),
+            production_classification_evidence=("evaluation harness \u2014 not production composition root",),
         )
     if "tools/providers/records/service.py" in mid:
         return R1AuthorityMechanismResolution(
@@ -338,10 +338,10 @@ def _resolution_for(mechanism: TenantAuthorityMechanism) -> R1AuthorityMechanism
             owner_disposition=TenantAuthorityOwnerDisposition.OWNER_CONFIRMED,
             authority_class=R1MechanismAuthorityClass.CONFORMANCE_OR_QUALIFICATION_ONLY,
             canonical_contract="intergrax/runtime/**/**_evidence.py",
-            notes="Harness baseline evidence builders — qualification-only tenant literals",
+            notes="Harness baseline evidence builders \u2014 qualification-only tenant literals",
             owner_evidence=("qualification_historical: maturity/l4 evidence builders",),
             scope_evidence_refs=("explicit: qualification evidence harness tenants",),
-            production_classification_evidence=("qualification-only builders — not runtime admission",),
+            production_classification_evidence=("qualification-only builders \u2014 not runtime admission",),
         )
     return R1AuthorityMechanismResolution(
         mechanism_id=mid,
@@ -352,7 +352,7 @@ def _resolution_for(mechanism: TenantAuthorityMechanism) -> R1AuthorityMechanism
         owner_disposition=TenantAuthorityOwnerDisposition.OWNER_UNRESOLVED,
         authority_class=R1MechanismAuthorityClass.SANCTIONED_SEMANTIC_AUTHORITY,
         canonical_contract="UNKNOWN",
-        notes="No R1 overlay — BLOCKER",
+        notes="No R1 overlay \u2014 BLOCKER",
         owner_evidence=(),
         scope_evidence_refs=("unresolved: no bounded R1 evidence attached",),
         production_classification_evidence=(),

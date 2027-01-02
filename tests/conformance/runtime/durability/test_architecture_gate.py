@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Architecture gate — conformance suite stays provider-neutral."""
+"""Architecture gate - conformance suite stays provider-neutral."""
 
 from __future__ import annotations
 

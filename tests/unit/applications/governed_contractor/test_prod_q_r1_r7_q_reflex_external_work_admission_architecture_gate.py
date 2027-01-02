@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Architecture gates — reflex strict external-work admission (PROD-Q-R1-R7-Q IMPL-01)."""
+"""Architecture gates - reflex strict external-work admission (PROD-Q-R1-R7-Q IMPL-01)."""
 
 from __future__ import annotations
 

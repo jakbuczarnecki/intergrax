@@ -1,4 +1,4 @@
-"""Thin scenario proof runner — configure, invoke application, evaluate, write artifacts."""
+"""Thin scenario proof runner - configure, invoke application, evaluate, write artifacts."""
 
 from __future__ import annotations
 
@@ -74,7 +74,7 @@ async def _run() -> int:
     provider_client = OrderProviderClient()
 
     if not _llm_credentials_available():
-        print("REAL MODEL WOW GATE: NOT RUN — credentials unavailable", file=sys.stderr)
+        print("REAL MODEL WOW GATE: NOT RUN \u2014 credentials unavailable", file=sys.stderr)
         return 2
 
     safe_fixture = build_safe_read_fixture()

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B3-C — AC-01 forged execution identity abuse."""
+"""EE-B3-C - AC-01 forged execution identity abuse."""
 
 from __future__ import annotations
 

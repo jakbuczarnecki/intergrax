@@ -6,7 +6,7 @@ Each row describes the net change of the path in the package, read from its diff
 row is the latest commit that changed the path. The evidence file exercises the module or, for a test-file row, is
 that file; it was run on the tree that carries the rows. Path-exact; not an independent replay and not an
 independent audit. The rows of the P233 module are joined at the end; they and the rows re-headed by P233 are
-IMPLEMENTED — PENDING VERIFICATION: their evidence was not run.
+IMPLEMENTED - PENDING VERIFICATION: their evidence was not run.
 """
 
 from __future__ import annotations

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""W2-C — retry budget, per-attempt rate limit, retry storm containment."""
+"""W2-C - retry budget, per-attempt rate limit, retry storm containment."""
 
 from __future__ import annotations
 

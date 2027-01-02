@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""R4 systemic RCA — authoritative catalog→trusted effect classification (no Class B default)."""
+"""R4 systemic RCA - authoritative catalog→trusted effect classification (no Class B default)."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P0 — platform-wide execution bypass inventory static gates."""
+"""P0 - platform-wide execution bypass inventory static gates."""
 
 from __future__ import annotations
 
@@ -151,13 +151,13 @@ def test_p0_frozen_child_execution_runner_import_surface() -> None:
     """Only proven canonical adapters + one documented composition bypass may import ChildExecutionRunner."""
     found = _modules_importing_child_execution_runner()
     assert found == _FROZEN_CHILD_RUNNER_IMPORTS, (
-        "ChildExecutionRunner import surface changed — update P0 inventory and this gate together. "
+        "ChildExecutionRunner import surface changed \u2014 update P0 inventory and this gate together. "
         f"found={sorted(found)} expected={sorted(_FROZEN_CHILD_RUNNER_IMPORTS)}"
     )
 
 
 def test_p0_by01_factory_no_longer_constructs_child_execution_runner() -> None:
-    """BY-01 closed in U4 — factory must not mint ChildExecutionRunner locally."""
+    """BY-01 closed in U4 - factory must not mint ChildExecutionRunner locally."""
     source = _PRODUCTION_AGENT_CAPABILITY_RUNTIME.read_text(encoding="utf-8")
     assert "DelegatedSubtaskServiceFactory" in source
     assert "ChildExecutionRunner" not in source
@@ -166,7 +166,7 @@ def test_p0_by01_factory_no_longer_constructs_child_execution_runner() -> None:
 
 
 def test_p0_compensation_worker_routes_through_admitted_execution_port() -> None:
-    """EP-16 closure — worker must not invoke tools outside admitted execution."""
+    """EP-16 closure - worker must not invoke tools outside admitted execution."""
     source = _COMPENSATION_WORKER.read_text(encoding="utf-8")
     assert "drain_pending_compensation_jobs" in source
     assert "CompensationSideEffectExecutionPort" in source

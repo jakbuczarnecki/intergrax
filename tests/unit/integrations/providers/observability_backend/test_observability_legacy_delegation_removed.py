@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Regression guards — observability integration owns catalog behavior (no legacy delegates)."""
+"""Regression guards - observability integration owns catalog behavior (no legacy delegates)."""
 
 from __future__ import annotations
 

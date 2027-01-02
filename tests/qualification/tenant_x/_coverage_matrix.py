@@ -25,7 +25,7 @@ TENANT_PROOF_COVERAGE_MATRIX: Final[tuple[ProofCoverageRow, ...]] = (
         historical_evidence_sha="e2d7a40b291c658677cc6d981183e20957c7cf0e",
         current_head_replay_needed=True,
         missing_proof=False,
-        notes="GOV-X2 local tenant audit — global TENANT-X replay required",
+        notes="GOV-X2 local tenant audit \u2014 global TENANT-X replay required",
     ),
     ProofCoverageRow(
         concern="state",
@@ -45,7 +45,7 @@ TENANT_PROOF_COVERAGE_MATRIX: Final[tuple[ProofCoverageRow, ...]] = (
     ),
     ProofCoverageRow(
         concern="credentials/secrets",
-        existing_executable_evidence="sparse — CredentialBroker architecture only",
+        existing_executable_evidence="sparse \u2014 CredentialBroker architecture only",
         historical_evidence_sha="",
         current_head_replay_needed=True,
         missing_proof=True,
@@ -81,7 +81,7 @@ TENANT_PROOF_COVERAGE_MATRIX: Final[tuple[ProofCoverageRow, ...]] = (
         historical_evidence_sha="",
         current_head_replay_needed=False,
         missing_proof=True,
-        notes="P0 synthetic probes only — platform-wide replay pending",
+        notes="P0 synthetic probes only \u2014 platform-wide replay pending",
     ),
     ProofCoverageRow(
         concern="cross-tenant denial",

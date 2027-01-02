@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UE-8B2R2 — partial reservation shared-backing fallback semantics."""
+"""UE-8B2R2 - partial reservation shared-backing fallback semantics."""
 
 from __future__ import annotations
 

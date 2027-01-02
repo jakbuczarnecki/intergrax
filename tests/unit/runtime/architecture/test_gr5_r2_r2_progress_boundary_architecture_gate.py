@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-5-R2-R2 — architecture proof for mandatory progress boundary wiring."""
+"""GR-5-R2-R2 - architecture proof for mandatory progress boundary wiring."""
 
 from __future__ import annotations
 

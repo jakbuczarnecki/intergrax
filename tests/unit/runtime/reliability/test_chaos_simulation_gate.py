@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""IDEAL-22.5 / IDEAL-26.2 — chaos simulation catalog gate."""
+"""IDEAL-22.5 / IDEAL-26.2 - chaos simulation catalog gate."""
 
 from __future__ import annotations
 

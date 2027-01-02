@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ERL Phase 3 — reconciliation framework foundation contract tests."""
+"""ERL Phase 3 - reconciliation framework foundation contract tests."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Platform-attached scenario composition — DiagnosticReadService → investigation input."""
+"""Platform-attached scenario composition - DiagnosticReadService → investigation input."""
 
 from __future__ import annotations
 
@@ -40,7 +40,7 @@ def resolve_incident_investigation_input(
     """
     Resolve canonical investigation input from DiagnosticReadService without scenario fixtures.
 
-    Fails clearly when any Problem is missing — no synthetic fallback to standalone mode.
+    Fails clearly when any Problem is missing - no synthetic fallback to standalone mode.
     """
     normalized_ids = _normalize_problem_ids(problem_ids)
     details: list = []
@@ -67,7 +67,7 @@ def resolve_incident_investigation_input(
 
 
 def scenario_execution_tenant_id(bundle: ScenarioRuntimeBundle) -> str:
-    """Tenant for investigation execution — platform input in attached mode, fixture tenant otherwise."""
+    """Tenant for investigation execution - platform input in attached mode, fixture tenant otherwise."""
     if bundle.investigation_input is not None:
         return bundle.investigation_input.tenant_id
     return STANDALONE_SCENARIO_TENANT_ID

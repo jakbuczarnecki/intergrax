@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-12-A4 — residual catalog, vector, and memory control-plane classification gates."""
+"""GR-12-A4 - residual catalog, vector, and memory control-plane classification gates."""
 
 from __future__ import annotations
 

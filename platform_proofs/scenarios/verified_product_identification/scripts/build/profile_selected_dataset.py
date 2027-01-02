@@ -1,4 +1,4 @@
-"""Deprecated import path — use scripts.dataset.diagnostics.profile_selected_dataset."""
+"""Deprecated import path - use scripts.dataset.diagnostics.profile_selected_dataset."""
 
 from platform_proofs.scenarios.verified_product_identification.scripts.dataset.diagnostics.profile_selected_dataset import *  # noqa: F403
 

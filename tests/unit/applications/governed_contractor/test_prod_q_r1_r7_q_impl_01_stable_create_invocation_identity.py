@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PROD-Q-R1-R7-Q-IMPL-01 — stable CREATE invocation identity (orchestrator + PIS gate path)."""
+"""PROD-Q-R1-R7-Q-IMPL-01 - stable CREATE invocation identity (orchestrator + PIS gate path)."""
 
 from __future__ import annotations
 
@@ -65,7 +65,7 @@ _PROVIDER: Final = "gec3_deterministic_fake"
 _CREATE_IDEMP: Final = "idem-impl01-create"
 _OTHER_IDEMP: Final = "idem-impl01-other-create"
 
-# NOT PROVEN — pytest=0 until operator authorization (one foreground process, -p no:xdist):
+# NOT PROVEN - pytest=0 until operator authorization (one foreground process, -p no:xdist):
 # uv run pytest -p no:xdist -q \
 #     tests/unit/applications/governed_contractor/test_prod_q_r1_r7_q_impl_01_stable_create_invocation_identity.py
 

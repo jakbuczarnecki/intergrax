@@ -1,4 +1,4 @@
-"""Deprecated import path — use scripts.proof.proof_tooling.run_proof_50."""
+"""Deprecated import path - use scripts.proof.proof_tooling.run_proof_50."""
 
 from platform_proofs.scenarios.verified_product_identification.scripts.proof.proof_tooling.run_proof_50 import *  # noqa: F403
 

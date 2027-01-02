@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-5F/R4 Final reconstruction quality — mandatory regression matrix (qualification only)."""
+"""NPSC-5F/R4 Final reconstruction quality - mandatory regression matrix (qualification only)."""
 
 from __future__ import annotations
 

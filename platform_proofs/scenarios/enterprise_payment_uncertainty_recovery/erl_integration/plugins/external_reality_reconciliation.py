@@ -1,4 +1,4 @@
-"""Scenario reconciliation plugin — ``ReconciliationStrategy`` + ``ReconciliationProbeExecutor``."""
+"""Scenario reconciliation plugin - ``ReconciliationStrategy`` + ``ReconciliationProbeExecutor``."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-5-R2-R3 — continuation identity must not use Task runtime authority."""
+"""GR-5-R2-R3 - continuation identity must not use Task runtime authority."""
 
 from __future__ import annotations
 

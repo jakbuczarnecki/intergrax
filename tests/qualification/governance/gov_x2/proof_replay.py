@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GOV-X2 exact proof-node replay — derived from ``gov_x2_all_proof_pytest_node_ids()`` only."""
+"""GOV-X2 exact proof-node replay - derived from ``gov_x2_all_proof_pytest_node_ids()`` only."""
 
 from __future__ import annotations
 

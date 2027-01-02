@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PLUG-03 — external replacement qualification gates and targeted proofs."""
+"""PLUG-03 - external replacement qualification gates and targeted proofs."""
 
 from __future__ import annotations
 

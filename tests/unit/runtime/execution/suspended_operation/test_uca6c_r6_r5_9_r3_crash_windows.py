@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-6C-R6-R5.9-R3 — crash windows W1–W6 on canonical re-entry path."""
+"""UCA-6C-R6-R5.9-R3 - crash windows W1–W6 on canonical re-entry path."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P0C-1 — identity continuity across process restart."""
+"""P0C-1 - identity continuity across process restart."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-3 — canonical inner governance enforcement proofs."""
+"""GR-3 - canonical inner governance enforcement proofs."""
 
 from __future__ import annotations
 

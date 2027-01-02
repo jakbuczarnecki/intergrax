@@ -2,7 +2,7 @@
 
 """AFS-W7-05-P233 dispositions: product paths of the integration branch that had no row or a stale row head.
 
-IMPLEMENTED — PENDING VERIFICATION: no evidence file named here was run for these rows, and they are not an
+IMPLEMENTED - PENDING VERIFICATION: no evidence file named here was run for these rows, and they are not an
 independent replay or audit. Each row states, from a comparison of syntax trees, what the latest commit of the path
 did and how its evidence file relates to the module; where no test exercises a path the row says so. The head of a
 row is that latest commit. Rows are grouped by the unit of work that made it. The last group was added by

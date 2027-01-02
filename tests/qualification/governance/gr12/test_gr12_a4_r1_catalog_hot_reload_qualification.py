@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-12-A4-R1 — catalog hot reload CLA-04 qualification gates (superseded by R1-R1 SSOT)."""
+"""GR-12-A4-R1 - catalog hot reload CLA-04 qualification gates (superseded by R1-R1 SSOT)."""
 
 from __future__ import annotations
 

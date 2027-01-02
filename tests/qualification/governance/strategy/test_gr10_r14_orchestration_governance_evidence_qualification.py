@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-10-R14 — ORCHESTRATION Governance Evidence enterprise qualification."""
+"""GR-10-R14 - ORCHESTRATION Governance Evidence enterprise qualification."""
 
 from __future__ import annotations
 

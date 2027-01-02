@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PDC-D7-R012 — lease/fencing proven across OS processes over a shared SQLite ledger.
+"""PDC-D7-R012 - lease/fencing proven across OS processes over a shared SQLite ledger.
 
 Two independent processes run the real ``LongRunningScheduler`` against one on-disk
 ``SQLiteTaskCheckpointStore``. A file barrier releases both at once to maximize

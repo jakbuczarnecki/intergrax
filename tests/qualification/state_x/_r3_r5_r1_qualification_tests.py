@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""STATE-X-R3-R5-R1 — checkpoint provider provenance & sanctioned composition."""
+"""STATE-X-R3-R5-R1 - checkpoint provider provenance & sanctioned composition."""
 
 from __future__ import annotations
 

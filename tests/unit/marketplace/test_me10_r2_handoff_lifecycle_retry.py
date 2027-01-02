@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ME-10-R2 — handoff admission lifecycle, retry safety, outcome uncertainty."""
+"""ME-10-R2 - handoff admission lifecycle, retry safety, outcome uncertainty."""
 
 from __future__ import annotations
 
@@ -141,7 +141,7 @@ def _delivery(
 
 
 def test_reproducer_consumer_fail_then_retry_not_duplicate_skipped() -> None:
-    """Phase A — must fail before R2 lifecycle fix."""
+    """Phase A - must fail before R2 lifecycle fix."""
     consumer = _RecordingConsumer("consumer-B")
     consumer.set_fail_first_n(1)
     service = _delivery(consumer)
@@ -379,7 +379,7 @@ def test_lifecycle_semantics_with_trace_provider() -> None:
 
 
 class _StandaloneLifecycleAdmission:
-    """Custom structural provider — does not subclass or delegate to reference impl."""
+    """Custom structural provider - does not subclass or delegate to reference impl."""
 
     def __init__(self) -> None:
         self._delivered: dict[str, CapabilityHandoffEnvelope] = {}

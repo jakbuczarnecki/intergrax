@@ -1,4 +1,4 @@
-"""Lab-only VPI execution correlation minting — outside scenario application layer."""
+"""Lab-only VPI execution correlation minting - outside scenario application layer."""
 
 from __future__ import annotations
 

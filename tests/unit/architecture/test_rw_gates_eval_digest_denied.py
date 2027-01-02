@@ -1,4 +1,4 @@
-"""NT-RW-GATES-DIGEST-DENY — tampered eval digests are rejected."""
+"""NT-RW-GATES-DIGEST-DENY - tampered eval digests are rejected."""
 
 from __future__ import annotations
 

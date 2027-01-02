@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""HARDENING-1 — gate modules that previously blocked ``tests/unit`` collection."""
+"""HARDENING-1 - gate modules that previously blocked ``tests/unit`` collection."""
 
 from __future__ import annotations
 

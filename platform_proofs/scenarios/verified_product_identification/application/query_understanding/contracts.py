@@ -31,7 +31,7 @@ MAX_RAW_QUERY_CHARS = 4096
 
 @dataclass(frozen=True, slots=True)
 class RawProductIdentificationRequest:
-    """Scenario-owned immutable raw user request — no benchmark or provider fields."""
+    """Scenario-owned immutable raw user request - no benchmark or provider fields."""
 
     raw_text: str
     correlation_id: str | None = None
@@ -142,7 +142,7 @@ class ExtractedSoftPreferenceRecord:
 
 @dataclass(frozen=True, slots=True)
 class QueryInterpretationCandidate:
-    """Optional interpreter output — merged under deterministic authority."""
+    """Optional interpreter output - merged under deterministic authority."""
 
     identifiers: tuple[ExtractedIdentifierRecord, ...] = ()
     required_constraints: tuple[ExtractedConstraintRecord, ...] = ()
@@ -178,7 +178,7 @@ def raw_input_fingerprint(raw_text: str) -> str:
 
 @dataclass(frozen=True, slots=True)
 class ProductIdentificationQueryUnderstandingResult:
-    """Authoritative query-understanding outcome — not a verification decision."""
+    """Authoritative query-understanding outcome - not a verification decision."""
 
     query: ProductIdentificationQuery | None
     issues: tuple[QueryUnderstandingIssue, ...]

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MEM-FINAL-AUDIT-5D — composite STI adapter/backend qualification identity binding."""
+"""MEM-FINAL-AUDIT-5D - composite STI adapter/backend qualification identity binding."""
 
 from __future__ import annotations
 

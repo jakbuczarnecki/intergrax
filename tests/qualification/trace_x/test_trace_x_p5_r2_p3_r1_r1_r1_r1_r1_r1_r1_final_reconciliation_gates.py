@@ -128,7 +128,7 @@ def test_txp5r2p3r1r1r1r1r1r1r1r1_q08_lock_forbids_target_runtime_compatibility_
     lock = _LOCK_DOC.read_text(encoding="utf-8")
     assert "runtime handoff only" in lock.lower() or "Runtime handoff only" in lock
     assert "no runtime target compatibility" in lock.lower() or "NO target compatibility runtime" in lock
-    assert "STOP — ARCHITECTURE DECISION REQUIRED" in lock
+    assert "STOP \u2014 ARCHITECTURE DECISION REQUIRED" in lock
 
 
 def test_txp5r2p3r1r1r1r1r1r1r1r1_q09_capability_identity_once_on_common_intent() -> None:

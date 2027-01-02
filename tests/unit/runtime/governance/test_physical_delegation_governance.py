@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-5D/R2 — runtime physical delegation governance tests."""
+"""NPSC-5D/R2 - runtime physical delegation governance tests."""
 
 from __future__ import annotations
 

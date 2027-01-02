@@ -302,7 +302,7 @@ def test_prod_q_p0_int_d7_timeout_terminates_owned_child_after_parent_exits(
         pytest.skip(
             "Windows: after parent exit, bounded subprocess cannot verify owned "
             "descendant termination without a job-object ownership mechanism "
-            "(STOP — ARCHITECTURE DECISION REQUIRED)"
+            "(STOP \u2014 ARCHITECTURE DECISION REQUIRED)"
         )
     unrelated = subprocess.Popen(
         [sys.executable, "-c", "import time; time.sleep(120)"],

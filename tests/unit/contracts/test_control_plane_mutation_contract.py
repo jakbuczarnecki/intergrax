@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""CP13 — typed core fields on control-plane mutation contracts."""
+"""CP13 - typed core fields on control-plane mutation contracts."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""APP-CON-5 — hook timeout, error→BLOCK, audit events."""
+"""APP-CON-5 - hook timeout, error→BLOCK, audit events."""
 
 from __future__ import annotations
 

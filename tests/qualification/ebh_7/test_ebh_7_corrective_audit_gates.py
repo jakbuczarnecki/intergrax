@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-7 corrective audit — findings register and traceability behavioral integrity."""
+"""EBH-7 corrective audit - findings register and traceability behavioral integrity."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""APP-CON-6 — task finisher attaches run_artifact_bundle.v1."""
+"""APP-CON-6 - task finisher attaches run_artifact_bundle.v1."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""QUAL-X-P2 closed-world ingress matrix (G1–G8) — regression linkage catalog only."""
+"""QUAL-X-P2 closed-world ingress matrix (G1–G8) - regression linkage catalog only."""
 
 from __future__ import annotations
 
@@ -163,7 +163,7 @@ QUAL_X_P2_INGRESS_CATALOG: tuple[QualXP2IngressEntry, ...] = (
             ),
         ),
         strength=QualXP2EvidenceStrength.DIRECT,
-        coverage_gap="CTRL-X W4 node referenced via catalog row — collectability enforced in P2 batch.",
+        coverage_gap="CTRL-X W4 node referenced via catalog row \u2014 collectability enforced in P2 batch.",
         frz_criteria=("FRZ-EXE-03", "FRZ-TEN-03", "FRZ-REG-03"),
     ),
     QualXP2IngressEntry(

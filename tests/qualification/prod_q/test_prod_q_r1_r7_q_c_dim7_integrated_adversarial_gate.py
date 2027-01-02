@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""R7-Q §C dimension 7 — integrated strict-path adversarial gate (DENY, stale, CAS, idempotency)."""
+"""R7-Q §C dimension 7 - integrated strict-path adversarial gate (DENY, stale, CAS, idempotency)."""
 
 from __future__ import annotations
 

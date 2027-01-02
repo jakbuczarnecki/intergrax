@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-FINAL-ARCH — shared paths, allowlists, and scan helpers."""
+"""EE-FINAL-ARCH - shared paths, allowlists, and scan helpers."""
 
 from __future__ import annotations
 

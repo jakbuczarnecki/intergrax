@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-8 architecture gates — evidence boundary and authority separation."""
+"""GR-8 architecture gates - evidence boundary and authority separation."""
 
 from __future__ import annotations
 

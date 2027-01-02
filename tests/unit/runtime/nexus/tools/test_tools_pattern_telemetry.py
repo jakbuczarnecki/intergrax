@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""TOOL-ENG-27 — tool invocation pattern trace payload."""
+"""TOOL-ENG-27 - tool invocation pattern trace payload."""
 
 from __future__ import annotations
 

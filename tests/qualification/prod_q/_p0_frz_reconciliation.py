@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""FRZ-PRD / FRZ-SEC / FRZ-REL reconciliation for PROD-Q-P0 (evidence state only — not PASS)."""
+"""FRZ-PRD / FRZ-SEC / FRZ-REL reconciliation for PROD-Q-P0 (evidence state only - not PASS)."""
 
 from __future__ import annotations
 
@@ -172,7 +172,7 @@ _FRZ_ROWS: tuple[tuple[str, str, str, ProductionReadinessEvidenceState, ProdQFin
         ProductionReadinessEvidenceState.SUPPORTING_HISTORICAL_EVIDENCE_REVALIDATED,
         ProdQFindingDisposition.TRACKED_FREEZE_DEBT,
         (ProductionReadinessFamily.PQ_F22,),
-        ("TENANT-X 5ccb72fc", "FRZ-TEN-01..12 PASS — not reopened"),
+        ("TENANT-X 5ccb72fc", "FRZ-TEN-01..12 PASS \u2014 not reopened"),
     ),
     (
         "FRZ-SEC-02",
@@ -208,7 +208,7 @@ _FRZ_ROWS: tuple[tuple[str, str, str, ProductionReadinessEvidenceState, ProdQFin
         ProductionReadinessEvidenceState.SUPPORTING_HISTORICAL_EVIDENCE_REVALIDATED,
         ProdQFindingDisposition.TRACKED_FREEZE_DEBT,
         (ProductionReadinessFamily.PQ_F19,),
-        ("AW-7C-P0-3B-PHYSQ deaafee1 — scoped only",),
+        ("AW-7C-P0-3B-PHYSQ deaafee1 \u2014 scoped only",),
     ),
     (
         "FRZ-SEC-06",

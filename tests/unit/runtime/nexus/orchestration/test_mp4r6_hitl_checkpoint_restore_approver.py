@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-4R6 — generic checkpoint restore must not synthesize approver authority."""
+"""MP-4R6 - generic checkpoint restore must not synthesize approver authority."""
 
 from __future__ import annotations
 

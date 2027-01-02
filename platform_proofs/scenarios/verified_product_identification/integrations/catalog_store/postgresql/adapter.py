@@ -1,4 +1,4 @@
-"""PostgreSQL reference catalog bootstrap adapter — provider imports isolated here."""
+"""PostgreSQL reference catalog bootstrap adapter - provider imports isolated here."""
 
 from __future__ import annotations
 

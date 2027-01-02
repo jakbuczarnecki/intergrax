@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-5C — coordination intent architecture gates."""
+"""NPSC-5C - coordination intent architecture gates."""
 
 from __future__ import annotations
 

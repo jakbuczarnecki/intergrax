@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DG-001C — public launcher / bootstrap diagnostic visibility qualification."""
+"""DG-001C - public launcher / bootstrap diagnostic visibility qualification."""
 
 from __future__ import annotations
 

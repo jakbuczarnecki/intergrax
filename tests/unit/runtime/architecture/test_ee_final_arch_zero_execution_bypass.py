@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-FINAL-ARCH — zero supported production execution bypass."""
+"""EE-FINAL-ARCH - zero supported production execution bypass."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""SKILL-X Batch E — integrated authority, cross-tenant durable adversarial, replay trust."""
+"""SKILL-X Batch E - integrated authority, cross-tenant durable adversarial, replay trust."""
 
 from __future__ import annotations
 

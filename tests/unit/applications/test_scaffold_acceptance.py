@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Phase N.9 — scaffold acceptance (lab + product profiles, structural gate)."""
+"""Phase N.9 - scaffold acceptance (lab + product profiles, structural gate)."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-6C-R5.9-R1-R1 — durable restart identity cross-source correlation."""
+"""UCA-6C-R5.9-R1-R1 - durable restart identity cross-source correlation."""
 
 from __future__ import annotations
 

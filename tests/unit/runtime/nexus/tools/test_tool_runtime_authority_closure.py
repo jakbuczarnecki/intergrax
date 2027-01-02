@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P0-SAFETY-1D — empty-scope and direct StaticToolScopePolicy closure."""
+"""P0-SAFETY-1D - empty-scope and direct StaticToolScopePolicy closure."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""Immutable offer-level fusion contracts — ranking utility, not verification."""
+"""Immutable offer-level fusion contracts - ranking utility, not verification."""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ from intergrax.rag.retrieval.fusion import reciprocal_rank_contribution
 
 @dataclass(frozen=True, slots=True)
 class OfferFusionConfiguration:
-    """RRF configuration — ``rrf_k=60`` is the standard conservative baseline, not VPI-tuned."""
+    """RRF configuration - ``rrf_k=60`` is the standard conservative baseline, not VPI-tuned."""
 
     rrf_k: int = 60
 
@@ -48,7 +48,7 @@ class OfferChannelEvidence:
 
 @dataclass(frozen=True, slots=True)
 class FusedOfferCandidate:
-    """Fused offer-level candidate — fusion_score ranks offers, it is not identity confidence."""
+    """Fused offer-level candidate - fusion_score ranks offers, it is not identity confidence."""
 
     source_ref: SourceRecordRef
     offer_id: ProductOfferId
@@ -87,7 +87,7 @@ class FusedOfferCandidateCollection:
 
 @dataclass(frozen=True, slots=True)
 class OfferCandidateFusionRequest:
-    """Validated fusion request — query-independent after retrieval."""
+    """Validated fusion request - query-independent after retrieval."""
 
     candidates: MultiChannelCandidateCollection
     limit: int

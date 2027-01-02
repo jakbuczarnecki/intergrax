@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""QUAL-X-FINAL — closed-world invariant ↔ proof disposition (P3/P4/P5 owners only)."""
+"""QUAL-X-FINAL - closed-world invariant ↔ proof disposition (P3/P4/P5 owners only)."""
 
 from __future__ import annotations
 
@@ -39,8 +39,8 @@ class QualXFinalInvariantDisposition(StrEnum):
     MISSING_PROOF = "MISSING PROOF"
     STALE_INVENTORY = "STALE INVENTORY"
     UNJUSTIFIED_ALLOWLIST = "UNJUSTIFIED ALLOWLIST"
-    FUTURE_STAGE_NOT_YET_APPLICABLE = "FUTURE STAGE — NOT YET APPLICABLE"
-    DIMENSION_B_LIVE_QUALIFICATION = "DIMENSION B — LIVE QUALIFICATION"
+    FUTURE_STAGE_NOT_YET_APPLICABLE = "FUTURE STAGE \u2014 NOT YET APPLICABLE"
+    DIMENSION_B_LIVE_QUALIFICATION = "DIMENSION B \u2014 LIVE QUALIFICATION"
     EVIDENCE_REQUIRED = "EVIDENCE REQUIRED"
     REG_01_PLATFORM_BLOCKED = "REG-01 PLATFORM BLOCKED"
 
@@ -194,7 +194,7 @@ QUAL_X_FINAL_CLOSED_WORLD_INVENTORY: tuple[QualXFinalClosedWorldRow, ...] = (
         stage="QUAL-X-P3",
         semantic_owner="HARDENING-3 (consumer: QUAL-X-P3)",
         contract_or_ssot=("testing_support/architecture/contracts_runtime_layer_boundary/reconciliation.py"),
-        production_enforcement="Same as HARDENING-3 — no duplicate allowlist",
+        production_enforcement="Same as HARDENING-3 \u2014 no duplicate allowlist",
         test_gate="test_qual_x_p3_hardening_3_contract_runtime_import_allowlist_bidirectional",
         evidence_sha=QUAL_X_FINAL_PLATFORM_REG_BATCH_EXECUTION_SHA,
         evidence_provenance=QualXFinalEvidenceProvenance.PYTEST_EXECUTION_AT_EVIDENCE_SHA,
@@ -284,7 +284,7 @@ QUAL_X_FINAL_CLOSED_WORLD_INVENTORY: tuple[QualXFinalClosedWorldRow, ...] = (
         stage="QUAL-X-FINAL",
         semantic_owner="QUAL_X_P5_CLEAN_CHECKOUT_PROCEDURE",
         contract_or_ssot="P5 dimension_a_execution_command",
-        production_enforcement="N/A — qualification execution",
+        production_enforcement="N/A \u2014 qualification execution",
         test_gate="535 delegated nodes @ EXECUTION_SHA",
         evidence_sha=QUAL_X_FINAL_DIMENSION_A_EXECUTION_SHA,
         evidence_provenance=QualXFinalEvidenceProvenance.REUSED_HISTORICAL_PYTEST_EXECUTION,
@@ -301,7 +301,7 @@ QUAL_X_FINAL_CLOSED_WORLD_INVENTORY: tuple[QualXFinalClosedWorldRow, ...] = (
         contract_or_ssot="tests/qualification/prod_q/* (Dimension B selections)",
         production_enforcement="applications GCA HTTP surfaces",
         test_gate="test_prod_q_r1_r7_q_c_dim8_cross_tenant_integrated_gate.py",
-        evidence_sha="—",
+        evidence_sha="\u2014",
         evidence_provenance=QualXFinalEvidenceProvenance.NOT_APPLICABLE,
         qualification_gate_introduced_sha=None,
         frz_criterion="FRZ-REG-08",
@@ -356,7 +356,7 @@ def qual_x_final_provenance_violations() -> tuple[str, ...]:
         if row.disposition is QualXFinalInvariantDisposition.CURRENT_EXECUTABLE_PROOF:
             if row.evidence_provenance is not QualXFinalEvidenceProvenance.PYTEST_EXECUTION_AT_EVIDENCE_SHA:
                 violations.append(f"{row.row_id}: CURRENT_EXECUTABLE_PROOF requires pytest_execution provenance")
-            if not row.evidence_sha or row.evidence_sha == "—":
+            if not row.evidence_sha or row.evidence_sha == "\u2014":
                 violations.append(f"{row.row_id}: CURRENT_EXECUTABLE_PROOF requires evidence_sha")
         if row.disposition is QualXFinalInvariantDisposition.VALID_REUSED_EVIDENCE:
             if row.evidence_provenance is not QualXFinalEvidenceProvenance.REUSED_HISTORICAL_PYTEST_EXECUTION:
@@ -371,7 +371,7 @@ def qual_x_final_provenance_violations() -> tuple[str, ...]:
             if not row.qualification_gate_introduced_sha:
                 violations.append(f"{row.row_id}: EVIDENCE_REQUIRED requires qualification_gate_introduced_sha")
         if row.evidence_sha == QUAL_X_FINAL_BATCH_START_HEAD:
-            violations.append(f"{row.row_id}: BATCH_START_HEAD is evidence-only — not a pytest execution SHA")
+            violations.append(f"{row.row_id}: BATCH_START_HEAD is evidence-only \u2014 not a pytest execution SHA")
     return tuple(violations)
 
 

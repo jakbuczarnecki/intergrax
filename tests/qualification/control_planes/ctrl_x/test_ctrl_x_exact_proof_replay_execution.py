@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""CTRL-X — execute catalog proof nodes (non-recursive)."""
+"""CTRL-X - execute catalog proof nodes (non-recursive)."""
 
 from __future__ import annotations
 

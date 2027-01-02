@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MEM-FINAL-AUDIT-5D-R2 — SessionTurnIndex plugin identity hardening."""
+"""MEM-FINAL-AUDIT-5D-R2 - SessionTurnIndex plugin identity hardening."""
 
 from __future__ import annotations
 

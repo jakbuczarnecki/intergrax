@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B4-B — STOP_ACCEPTING_NEW_WORK rejects new root admission."""
+"""EE-B4-B - STOP_ACCEPTING_NEW_WORK rejects new root admission."""
 
 from __future__ import annotations
 

@@ -65,7 +65,7 @@ def _execute_rejection_runner(
             evidence_source=_EVIDENCE_OWNER,
             failure_detail=None,
         )
-    except Exception as exc:  # noqa: BLE001 — qualification must not swallow into PASS
+    except Exception as exc:  # noqa: BLE001 - qualification must not swallow into PASS
         return FinalAdversarialExecutionResult(
             adversarial_class=adversarial_class,
             executed=True,

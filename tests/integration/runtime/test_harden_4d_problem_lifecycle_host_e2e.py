@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""HARDEN-4D — product-host resolve → RESOLVED → recurrence reopen E2E."""
+"""HARDEN-4D - product-host resolve → RESOLVED → recurrence reopen E2E."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DS-MIG-05 — canonical Decision application profile migration gates."""
+"""DS-MIG-05 - canonical Decision application profile migration gates."""
 
 from __future__ import annotations
 

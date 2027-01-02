@@ -179,7 +179,7 @@ class SqliteFileDocumentStore(ConditionalDocumentStore):
         """Release adapter lifecycle; durable file-backed state is retained."""
 
     def truncate_storage(self) -> None:
-        """Test-harness cleanup — removes all rows; not part of durable close semantics."""
+        """Test-harness cleanup - removes all rows; not part of durable close semantics."""
         with self._lock:
             with self._connect() as conn:
                 conn.execute("DELETE FROM diagnostic_documents")

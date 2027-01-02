@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""AW-5B — PostgreSQL worker accounting qualification (fresh schema, migration, concurrency)."""
+"""AW-5B - PostgreSQL worker accounting qualification (fresh schema, migration, concurrency)."""
 
 from __future__ import annotations
 

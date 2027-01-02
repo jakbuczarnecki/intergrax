@@ -231,10 +231,10 @@ def build_human_report(
         [
             "",
             "## H1-A collection",
-            f"{report.collection_result.verdict.value} — {report.collection_result.summary}",
+            f"{report.collection_result.verdict.value} \u2014 {report.collection_result.summary}",
             "",
             "## H1-B core health",
-            f"{report.unit_results.verdict.value} — {report.unit_results.summary}",
+            f"{report.unit_results.verdict.value} \u2014 {report.unit_results.summary}",
             "",
             "## H1-C repeatability",
         ]
@@ -291,7 +291,7 @@ def build_human_report(
             ),
             "",
             "## H1-K local integration",
-            f"{local_gate.verdict.value} — {local_gate.summary}",
+            f"{local_gate.verdict.value} \u2014 {local_gate.summary}",
         ]
     )
     if local_gate.details:

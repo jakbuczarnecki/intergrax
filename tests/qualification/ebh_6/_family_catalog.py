@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-6 architecture-family recertification catalog — mechanical SSOT for matrix rows."""
+"""EBH-6 architecture-family recertification catalog - mechanical SSOT for matrix rows."""
 
 from __future__ import annotations
 
@@ -17,13 +17,13 @@ from tests.qualification.ebh_6._evidence_manifest import (
 class FamilyEvidenceFreshness(StrEnum):
     HISTORICAL = "HISTORICAL @ scoped SHA"
     CURRENT = "CURRENT @ EBH-6 HEAD"
-    MISSING = "MISSING — EBH-6 obligation"
+    MISSING = "MISSING \u2014 EBH-6 obligation"
 
 
 class FamilyIndependentDisposition(StrEnum):
-    PENDING = "PENDING — L9 Protocol 03"
+    PENDING = "PENDING \u2014 L9 Protocol 03"
     REPLAY_PASS = "REPLAY PASS (drift-only)"
-    NOT_APPLICABLE_WITH_EVIDENCE = "N/A — WITH EVIDENCE"
+    NOT_APPLICABLE_WITH_EVIDENCE = "N/A \u2014 WITH EVIDENCE"
 
 
 class ImplementerProposedDisposition(StrEnum):
@@ -32,7 +32,7 @@ class ImplementerProposedDisposition(StrEnum):
     PASS = "PASS (proposed)"
     PASS_SCOPED = "PASS scoped (proposed)"
     REPLAY_PASS_SCOPED = "REPLAY PASS scoped (proposed)"
-    NA_WITH_EVIDENCE = "N/A — WITH EVIDENCE (proposed)"
+    NA_WITH_EVIDENCE = "N/A \u2014 WITH EVIDENCE (proposed)"
     PENDING_TO_REPLAY_PASS = "PENDING→REPLAY PASS (proposed)"
 
 
@@ -100,7 +100,7 @@ _EBH6_FAMILY_CATALOG_BASE: tuple[ArchitectureFamilyRecertRow, ...] = (
         ("intergrax/runtime/", "intergrax/contracts/"),
         EBH5_INDEPENDENT_AUDIT_SHA[:12] + "…",
         FamilyEvidenceFreshness.CURRENT,
-        "EBH6-BLK-L9-OWN-01 — EE final arch scoped replay (platform duplicate scan → DUP-X)",
+        "EBH6-BLK-L9-OWN-01 \u2014 EE final arch scoped replay (platform duplicate scan → DUP-X)",
         (
             _nid(
                 "tests/unit/runtime/architecture/test_ee_final_arch_owner_uniqueness.py",
@@ -112,7 +112,7 @@ _EBH6_FAMILY_CATALOG_BASE: tuple[ArchitectureFamilyRecertRow, ...] = (
             ),
         ),
         "P1",
-        "FRZ-OWN scoped @ EE-FINAL-ARCH + EE-A1 — not DUP-X closed-world duplicate scan",
+        "FRZ-OWN scoped @ EE-FINAL-ARCH + EE-A1 \u2014 not DUP-X closed-world duplicate scan",
         FamilyIndependentDisposition.PENDING,
         ImplementerProposedDisposition.PENDING,
     ),
@@ -148,7 +148,7 @@ _EBH6_FAMILY_CATALOG_BASE: tuple[ArchitectureFamilyRecertRow, ...] = (
         ("intergrax/runtime/nexus/",),
         EBH5_INDEPENDENT_AUDIT_SHA[:12] + "…",
         FamilyEvidenceFreshness.CURRENT,
-        "Path B remediated @ HEAD — Q2-D2 independently accepted (AFS-W7-11); APP-TYP E02-AUD-01 pending",
+        "Path B remediated @ HEAD \u2014 Q2-D2 independently accepted (AFS-W7-11); APP-TYP E02-AUD-01 pending",
         (
             _Q2D2_REMEDIATION_NID,
             _nid(
@@ -161,7 +161,7 @@ _EBH6_FAMILY_CATALOG_BASE: tuple[ArchitectureFamilyRecertRow, ...] = (
             ),
         ),
         "P3-if-mandatory",
-        "Q2-D2 Path B accepted (AFS-W7-11) + APP-TYP registry (E02-OP-01) — APP-TYP acceptance pending",
+        "Q2-D2 Path B accepted (AFS-W7-11) + APP-TYP registry (E02-OP-01) \u2014 APP-TYP acceptance pending",
         FamilyIndependentDisposition.PENDING,
         ImplementerProposedDisposition.PASS_SCOPED,
     ),
@@ -190,7 +190,7 @@ _EBH6_FAMILY_CATALOG_BASE: tuple[ArchitectureFamilyRecertRow, ...] = (
         ("tests/qualification/ebh_5/",),
         EBH5_INDEPENDENT_AUDIT_SHA,
         FamilyEvidenceFreshness.CURRENT,
-        "51 matrix rows NOT YET QUALIFIED — EBH-7 scope",
+        "51 matrix rows NOT YET QUALIFIED \u2014 EBH-7 scope",
         (_nid(_EBH5_RPLG, "test_ebh5_rpl_g_config_x_active_blockers_remain_empty"),),
         "P4",
         "Hardcoding re-audit only; matrix drift documented",
@@ -225,7 +225,7 @@ _EBH6_FAMILY_CATALOG_BASE: tuple[ArchitectureFamilyRecertRow, ...] = (
         "EBH6-BLK-L9-GOV-01",
         (_nid(_EBH6_FAM, "test_ebh6_family_row_count_closed_world"),),
         "P1",
-        "Subset replay — no new bypass",
+        "Subset replay \u2014 no new bypass",
         FamilyIndependentDisposition.PENDING,
         ImplementerProposedDisposition.PENDING,
     ),
@@ -273,7 +273,7 @@ _EBH6_FAMILY_CATALOG_BASE: tuple[ArchitectureFamilyRecertRow, ...] = (
         "",
         (_nid(_EBH6_FAM, "test_ebh6_family_row_count_closed_world"),),
         "P1",
-        "Policy unchanged — consumer impact not EVOL scope",
+        "Policy unchanged \u2014 consumer impact not EVOL scope",
         FamilyIndependentDisposition.PENDING,
         ImplementerProposedDisposition.NA_WITH_EVIDENCE,
     ),
@@ -310,7 +310,7 @@ _EBH6_FAMILY_CATALOG_BASE: tuple[ArchitectureFamilyRecertRow, ...] = (
             ),
         ),
         "P1",
-        "Spot-check only — CTRL-X CLOSED @ historical SHA",
+        "Spot-check only \u2014 CTRL-X CLOSED @ historical SHA",
         FamilyIndependentDisposition.PENDING,
         ImplementerProposedDisposition.PENDING,
     ),
@@ -411,7 +411,7 @@ _EBH6_FAMILY_CATALOG_BASE: tuple[ArchitectureFamilyRecertRow, ...] = (
         "QUAL-X not closed by EBH-6",
         (_nid(_EBH6_MECH, "test_ebh6_exit_mandatory_docs_present"),),
         "P5",
-        "EBH-6 gates only — not QUAL-X closure",
+        "EBH-6 gates only \u2014 not QUAL-X closure",
         FamilyIndependentDisposition.PENDING,
         ImplementerProposedDisposition.PENDING_TO_REPLAY_PASS,
     ),
@@ -443,7 +443,7 @@ _EBH6_FAMILY_CATALOG_BASE: tuple[ArchitectureFamilyRecertRow, ...] = (
         "EBH6-BLK-L9-TEN-01",
         (_nid(_EBH6_FAM, "test_ebh6_family_row_count_closed_world"),),
         "P1",
-        "Spot-check — no global TEN promotion",
+        "Spot-check \u2014 no global TEN promotion",
         FamilyIndependentDisposition.PENDING,
         ImplementerProposedDisposition.REPLAY_PASS_SCOPED,
     ),
@@ -497,7 +497,7 @@ def _merge_catalog_with_l9_bundles(
         gates = bundle.gate_test_ids if bundle.gate_test_ids else row.gate_test_ids
         missing = row.missing_proof
         if bundle.blocker_id and bundle.gate_test_ids:
-            missing = f"{bundle.blocker_id} — invariant gates @ HEAD (implementer L9 annex)"
+            missing = f"{bundle.blocker_id} \u2014 invariant gates @ HEAD (implementer L9 annex)"
         elif bundle.gate_test_ids and missing.startswith("EBH6-BLK"):
             missing = ""
         merged.append(

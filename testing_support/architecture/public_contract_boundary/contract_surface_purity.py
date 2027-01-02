@@ -36,7 +36,7 @@ _CSP_DEBT_EXPIRED_STAGES = frozenset(
     },
 )
 
-# Governed temporary exceptions only — prefer empty registry.
+# Governed temporary exceptions only - prefer empty registry.
 CONTRACT_SURFACE_PURITY_DEBT: tuple[ContractSurfacePurityDebtEntry, ...] = ()
 
 

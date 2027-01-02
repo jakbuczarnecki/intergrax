@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-7D — cross-slice architecture gates for Multiplayer Tier-3 consumability.
+"""MP-7D - cross-slice architecture gates for Multiplayer Tier-3 consumability.
 
 Aggregates predecessor evidence/status consistency and regression invariants.
 Does not duplicate full MP-7A/B/C assertion suites.
@@ -140,7 +140,7 @@ def test_mp7d_certification_doc_closed() -> None:
     assert "ENTERPRISE CERTIFIED / CLOSED" in text or (
         "FINAL REFERENCE-CONSUMER BOUNDARY ENTERPRISE CERTIFICATION PASSED" in text
     )
-    assert "MP-7 — ENTERPRISE BOUNDARY CERTIFIED / CLOSED" in text
+    assert "MP-7 \u2014 ENTERPRISE BOUNDARY CERTIFIED / CLOSED" in text
     assert "Tier-3 consumability boundary" in text or "Tier-3 consumability" in text.lower()
     assert "not LKW product adoption" in text.lower() or (
         "not full product adoption" in text.lower()
@@ -192,7 +192,7 @@ def test_mp7d_status_markers_in_ssot_docs() -> None:
         text = path.read_text(encoding="utf-8-sig")
         missing = [marker for marker in required if marker not in text]
         assert not missing, f"{name}: missing markers: {missing}"
-        assert "MP-7 — IN PROGRESS" not in text, (
+        assert "MP-7 \u2014 IN PROGRESS" not in text, (
             f"{name}: MP-7 must not remain IN PROGRESS after MP-7D"
         )
 

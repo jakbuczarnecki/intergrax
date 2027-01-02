@@ -109,7 +109,7 @@ async def test_organization_profile_store_protocol_documents_concurrency() -> No
 
 
 def test_organization_revision_semantics_not_exposed_on_store_contract() -> None:
-    """Stale optimistic revision is N/A — store uses overwrite semantics only."""
+    """Stale optimistic revision is N/A - store uses overwrite semantics only."""
     import inspect
 
     source = inspect.getsource(InMemoryOrganizationProfileStore.save_profile)

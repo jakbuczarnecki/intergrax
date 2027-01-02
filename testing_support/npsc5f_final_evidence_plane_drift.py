@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-5F Final — Evidence Plane production drift tri-classifier (qualification only)."""
+"""NPSC-5F Final - Evidence Plane production drift tri-classifier (qualification only)."""
 
 from __future__ import annotations
 
@@ -14,11 +14,11 @@ from testing_support.npsc5f_r1_protected_drift import git_changed_paths
 
 # Evidence Plane scoped re-freeze: NPSC-5F R3+Final requalification after Class C v1→v2.
 # Prior EE-FINAL-02 baseline: ``7a3569c64e892588992635c9cee10c264a9fc200``.
-# H9 pre-gate: qualified compatible evolution (W5 event-delivery, GR-3-R2 adjacent) — sentinel advance.
+# H9 pre-gate: qualified compatible evolution (W5 event-delivery, GR-3-R2 adjacent) - sentinel advance.
 # Prior H9 interim baseline: ``48a33db23fafab89b5fdb4ff217dfcb113dd6cc5``.
 # OBS-RECONSTRUCTION-1: factual reconstruction relocation to Evidence Plane (read-only, contract-first).
 # OBS-ASOF-REBASE-R1: E-scoped lineage port + fail-closed disable of current lineage at historical E.
-# HARDENING_9_NPSC5F: OBS-CONTRACT-BOUNDARY-1 / R1 — contract-owned runtime_event, reconstruction DTOs,
+# HARDENING_9_NPSC5F: OBS-CONTRACT-BOUNDARY-1 / R1 - contract-owned runtime_event, reconstruction DTOs,
 # positioned evidence boundary; qualified re-freeze @ ``a2b33ba965c57cd3c812720f7b5f84b40b2b32f1``.
 # HARDENING_9_NPSC5F V2: OBS-CONTRACT-BOUNDARY-2, persistence port type graph, runtime history bounds
 # (78f4350c8, 1d2936c4c, 550227883); qualified re-freeze @ ``22c4793da4ba751fff6c93f780a7f6848650a5d9``.
@@ -26,7 +26,7 @@ from testing_support.npsc5f_r1_protected_drift import git_changed_paths
 # Prior OBS-ASOF-REBASE-R1 baseline: ``52b9dc41ed7dd83e5516d852f1ef7295cc0b10af``.
 # HARDENING_9_NPSC5F V4: OBS-RUNTIME-HISTORY-BOUNDS-R3 (``39265e263``) + platform-owned validation
 # (``82d7989bf``); Nexus metric-scope wiring classified unrelated (``intergrax/runtime/nexus/``).
-# HARDENING_9_NPSC5F: OBS-DELIVERY-QOS-SCALE (``97503fd39``, ``b84eb1c2b``) — admission port,
+# HARDENING_9_NPSC5F: OBS-DELIVERY-QOS-SCALE (``97503fd39``, ``b84eb1c2b``) - admission port,
 # CRITICAL reserved capacity, atomic non-critical admission; qualified re-freeze @ ``1c21eb774…``.
 # HARDENING_9_NPSC5F_EVENT_DELIVERY_QOS_R2_R3: R2 shutdown linearization (``f6b4b542b``),
 # R3 fail-closed pending enqueue drain timeout (``eba9f6bff``); qualified re-freeze @ ``eba9f6bff…``.
@@ -154,7 +154,7 @@ def is_explicitly_unrelated_path(path: str) -> bool:
 
 
 def classify_evidence_plane_drift_path(path: str) -> EvidencePlaneDriftClass:
-    """Classify one changed path — never treats whole ``intergrax/runtime`` as sentinel."""
+    """Classify one changed path - never treats whole ``intergrax/runtime`` as sentinel."""
     normalized = _normalize_repo_path(path)
     if not normalized:
         return EvidencePlaneDriftClass.UNRELATED

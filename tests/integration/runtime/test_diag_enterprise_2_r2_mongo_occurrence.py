@@ -75,7 +75,7 @@ def test_mongo_occurrence_persistence_matrix(mongo_e2_r2_lifecycle: None) -> Non
         problem_persistence = document_store_problem_persistence_for_tests(store)
         problem = sample_problem(tenant_id=_TENANT, observed_at=_OBSERVED_AT)
 
-        # M1 — append unique occurrences
+        # M1 - append unique occurrences
         subjects = tuple(_sample_subject_ref(tenant_id=_TENANT) for _ in range(3))
         occurrences = sample_occurrences(
             subject_refs=subjects,
@@ -91,7 +91,7 @@ def test_mongo_occurrence_persistence_matrix(mongo_e2_r2_lifecycle: None) -> Non
                 is ProblemOccurrenceAppendResult.CREATED
             )
 
-        # M2 — duplicate retry
+        # M2 - duplicate retry
         assert (
             persistence.append_if_absent(
                 tenant_id=_TENANT,
@@ -101,7 +101,7 @@ def test_mongo_occurrence_persistence_matrix(mongo_e2_r2_lifecycle: None) -> Non
             is ProblemOccurrenceAppendResult.ALREADY_EXISTS
         )
 
-        # M3 — pagination
+        # M3 - pagination
         page = persistence.query_occurrences(
             tenant_id=_TENANT,
             problem_id=problem.problem_id,
@@ -117,7 +117,7 @@ def test_mongo_occurrence_persistence_matrix(mongo_e2_r2_lifecycle: None) -> Non
         )
         assert len(page2.items) == 1
 
-        # M4 — wrong tenant/problem cursor reject
+        # M4 - wrong tenant/problem cursor reject
         other_problem = sample_problem(tenant_id=_TENANT)
         forged = ProblemOccurrenceQueryCursorCodec(
             secret=TEST_PROBLEM_LIST_CURSOR_SECRET,
@@ -141,7 +141,7 @@ def test_mongo_occurrence_persistence_matrix(mongo_e2_r2_lifecycle: None) -> Non
         )
         assert scan.occurrence_count == 3
 
-        # M5 — restart/recreate persistence instance
+        # M5 - restart/recreate persistence instance
         restarted = document_store_occurrence_persistence_for_tests(store)
         scan_restarted = scan_occurrence_aggregate(
             restarted,
@@ -150,7 +150,7 @@ def test_mongo_occurrence_persistence_matrix(mongo_e2_r2_lifecycle: None) -> Non
         )
         assert scan_restarted.occurrence_count == scan.occurrence_count
 
-        # M6 — S1 crash recovery via retry
+        # M6 - S1 crash recovery via retry
         crash_subject = _sample_subject_ref(tenant_id=_TENANT)
         crash_occurrence = sample_occurrences(
             subject_refs=(crash_subject,),
@@ -192,7 +192,7 @@ def test_mongo_occurrence_persistence_matrix(mongo_e2_r2_lifecycle: None) -> Non
         )
         assert scan_after_s1.occurrence_count == 4
 
-        # M7 — concurrent duplicate
+        # M7 - concurrent duplicate
         dup_subject = _sample_subject_ref(tenant_id=_TENANT)
         dup_occurrence = sample_occurrences(
             subject_refs=(dup_subject,),
@@ -223,7 +223,7 @@ def test_mongo_occurrence_persistence_matrix(mongo_e2_r2_lifecycle: None) -> Non
             key=str,
         )
 
-        # M8 — concurrent distinct occurrences
+        # M8 - concurrent distinct occurrences
         distinct_a = sample_occurrences(
             subject_refs=(_sample_subject_ref(tenant_id=_TENANT),),
             observed_at=_OBSERVED_AT + timedelta(hours=3),
@@ -264,7 +264,7 @@ def test_mongo_occurrence_persistence_matrix(mongo_e2_r2_lifecycle: None) -> Non
         )
         assert final_scan.occurrence_count == 7
 
-        # M9 — Problem aggregate reconciliation from durable rows
+        # M9 - Problem aggregate reconciliation from durable rows
         agg_problem = sample_problem(
             tenant_id=_TENANT,
             occurrence_count=0,

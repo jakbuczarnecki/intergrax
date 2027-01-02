@@ -251,7 +251,7 @@ def _seed_host_authority(
         operation_ids=(),
         clock=clock,
     )
-    # Membership without authority grant — identity/membership ≠ mutation authority.
+    # Membership without authority grant - identity/membership ≠ mutation authority.
     bundle.membership.create(
         CreateWorkspaceMembershipCommand(
             tenant_id=TENANT_A,

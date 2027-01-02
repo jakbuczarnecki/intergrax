@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-4.1 — execution boundary hardening architecture gates."""
+"""NPSC-4.1 - execution boundary hardening architecture gates."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Pluggable experiment evaluators — one finding per provider."""
+"""Pluggable experiment evaluators - one finding per provider."""
 
 from __future__ import annotations
 

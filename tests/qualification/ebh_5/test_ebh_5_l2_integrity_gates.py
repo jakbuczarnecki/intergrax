@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-5 L2 integrity gates — inventory, matrix, CONFIG-X reconciliation."""
+"""EBH-5 L2 integrity gates - inventory, matrix, CONFIG-X reconciliation."""
 
 from __future__ import annotations
 

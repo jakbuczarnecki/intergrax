@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P0-SAFETY-1E — authoritative tool scope provenance closure."""
+"""P0-SAFETY-1E - authoritative tool scope provenance closure."""
 
 from __future__ import annotations
 

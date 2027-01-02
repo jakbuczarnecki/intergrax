@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-6E-C1 — contract-driven read composition and canonical documentation gates."""
+"""MP-6E-C1 - contract-driven read composition and canonical documentation gates."""
 
 from __future__ import annotations
 
@@ -92,7 +92,7 @@ _MP6E_C1_Q1_REQUIRED_MARKERS: tuple[str, ...] = (
     "collaborative_activity_read_port_contract",
     "authorization is upstream of provider",
     "READ COMMITTED",
-    "MP-6E — CLOSED / RECERTIFIED",
+    "MP-6E \u2014 CLOSED / RECERTIFIED",
     "BLOCKING FINDINGS: NONE",
 )
 
@@ -213,7 +213,7 @@ def test_mp6e_c1_adr_repair_helper_documents_sequences() -> None:
     repaired = repair_mojibake(sample)
     assert "â" not in repaired
     assert "Â" not in repaired
-    assert "—" in repaired
+    assert "\u2014" in repaired
     assert "→" in repaired
     assert "§" in repaired
     assert "·" in repaired

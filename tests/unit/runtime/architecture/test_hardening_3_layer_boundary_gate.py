@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""HARDENING-3 — contracts must not depend on runtime (one-way layer boundary)."""
+"""HARDENING-3 - contracts must not depend on runtime (one-way layer boundary)."""
 
 from __future__ import annotations
 

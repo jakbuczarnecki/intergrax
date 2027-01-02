@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""C1 pre-cert export integrity — 133 pairs / 19 bundles."""
+"""C1 pre-cert export integrity - 133 pairs / 19 bundles."""
 
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ def test_ebh6_pre_cert_pair_export_complete() -> None:
             "PASS_CANDIDATE",
             "FINDING",
             "EVIDENCE_REQUIRED",
-            "N/A — WITH EVIDENCE",
+            "N/A \u2014 WITH EVIDENCE",
         }
 
 

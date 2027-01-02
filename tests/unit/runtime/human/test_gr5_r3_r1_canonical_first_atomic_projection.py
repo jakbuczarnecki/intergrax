@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-5-R3-R1 — canonical-first resolution and atomic Task projection."""
+"""GR-5-R3-R1 - canonical-first resolution and atomic Task projection."""
 
 from __future__ import annotations
 

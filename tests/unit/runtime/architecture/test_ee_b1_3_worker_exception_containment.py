@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B1.3 — strict vs resilient exception containment."""
+"""EE-B1.3 - strict vs resilient exception containment."""
 
 from __future__ import annotations
 

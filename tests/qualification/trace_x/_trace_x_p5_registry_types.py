@@ -74,7 +74,7 @@ class ProvenanceGap:
     classification: Literal[
         "IN-SCOPE BLOCKER",
         "TRACKED FREEZE DEBT",
-        "ENVIRONMENT/TEST ISSUE — EVIDENCE REQUIRED",
+        "ENVIRONMENT/TEST ISSUE \u2014 EVIDENCE REQUIRED",
     ]
     summary: str
     proposed_child: str | None = None

@@ -1,4 +1,4 @@
-"""Composition root — only boundary that binds PostgreSQL and Qdrant adapters."""
+"""Composition root - only boundary that binds PostgreSQL and Qdrant adapters."""
 
 from __future__ import annotations
 

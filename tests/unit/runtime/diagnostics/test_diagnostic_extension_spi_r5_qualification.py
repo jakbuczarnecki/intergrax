@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DIAG R5 qualification matrix — extension SPI (A1–A7)."""
+"""DIAG R5 qualification matrix - extension SPI (A1–A7)."""
 
 from __future__ import annotations
 

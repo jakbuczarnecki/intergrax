@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""HARNESS-01-R5-W3-R1 — typed contract and reflection gates for W3 seams."""
+"""HARNESS-01-R5-W3-R1 - typed contract and reflection gates for W3 seams."""
 
 from __future__ import annotations
 

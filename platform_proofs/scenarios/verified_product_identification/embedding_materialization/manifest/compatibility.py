@@ -1,4 +1,4 @@
-"""Embedding artifact compatibility identity — fail closed on drift."""
+"""Embedding artifact compatibility identity - fail closed on drift."""
 
 from __future__ import annotations
 

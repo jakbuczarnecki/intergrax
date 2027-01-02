@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""B6-F10 canonical inputs — closed normative sets parsed from authoritative sources @ HEAD."""
+"""B6-F10 canonical inputs - closed normative sets parsed from authoritative sources @ HEAD."""
 
 from __future__ import annotations
 

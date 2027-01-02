@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-10-R10 — orchestration decision-bound consequential effect E2E proofs."""
+"""GR-10-R10 - orchestration decision-bound consequential effect E2E proofs."""
 
 from __future__ import annotations
 

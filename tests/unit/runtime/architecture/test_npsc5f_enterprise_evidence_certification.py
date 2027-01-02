@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-5F — Enterprise Evidence Plane certification (architecture freeze gates)."""
+"""NPSC-5F - Enterprise Evidence Plane certification (architecture freeze gates)."""
 
 from __future__ import annotations
 
@@ -141,7 +141,7 @@ def test_npsc5f_cert_persistence_roots_have_no_execution_control_calls() -> None
 
 
 def test_npsc5f_cert_single_durable_runtime_event_append_entry_in_events_layer() -> None:
-    """Durable ``RuntimeEvent`` commit flows: bus → port → adapter/store — not parallel writers."""
+    """Durable ``RuntimeEvent`` commit flows: bus → port → adapter/store - not parallel writers."""
     producers: list[str] = []
     for path in _EVENTS_TOP_LEVEL.glob("*.py"):
         if path.name in {"evidence_persistence_adapter.py", "persistence_contract.py"}:

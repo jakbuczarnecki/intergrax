@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DS-EXEC-00 — prove ordinary Execution works without Decision capability.
+"""DS-EXEC-00 - prove ordinary Execution works without Decision capability.
 
 Decision integration may exist in Execution (DS-EXEC-01 optional host hook),
 but ordinary flows must remain constructible and executable without it.

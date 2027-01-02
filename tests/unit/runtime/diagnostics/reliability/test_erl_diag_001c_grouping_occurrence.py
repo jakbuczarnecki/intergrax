@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ERL-DIAG-001C — reliability grouping and occurrence identity tests."""
+"""ERL-DIAG-001C - reliability grouping and occurrence identity tests."""
 
 from __future__ import annotations
 

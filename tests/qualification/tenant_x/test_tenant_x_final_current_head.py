@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""TENANT-X-FINAL current-HEAD gate — run after FINAL evidence is stable."""
+"""TENANT-X-FINAL current-HEAD gate - run after FINAL evidence is stable."""
 
 from __future__ import annotations
 

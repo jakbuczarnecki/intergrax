@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""IntegrationProfile builders — vendor setup isolated to fixtures."""
+"""IntegrationProfile builders - vendor setup isolated to fixtures."""
 
 from __future__ import annotations
 

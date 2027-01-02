@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PostgreSQL task checkpoint store — HEP contract negatives (P4-A C04)."""
+"""PostgreSQL task checkpoint store - HEP contract negatives (P4-A C04)."""
 
 from __future__ import annotations
 

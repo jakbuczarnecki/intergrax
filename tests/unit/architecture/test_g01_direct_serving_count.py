@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PT-G01 (S7a) — direct-serving count gate (DP-19, EQOA-A4-040).
+"""PT-G01 (S7a) - direct-serving count gate (DP-19, EQOA-A4-040).
 
 Direct ``uvicorn.run`` entrypoints are non-production and counted: the closed list below may shrink,
 not grow. Production serving goes through ``run_hosted_application``, so the two production serving

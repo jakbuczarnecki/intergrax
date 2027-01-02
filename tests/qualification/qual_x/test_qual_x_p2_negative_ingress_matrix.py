@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""QUAL-X-P2 — governance / security / tenant negative ingress regression matrix (Q04/Q08)."""
+"""QUAL-X-P2 - governance / security / tenant negative ingress regression matrix (Q04/Q08)."""
 
 from __future__ import annotations
 

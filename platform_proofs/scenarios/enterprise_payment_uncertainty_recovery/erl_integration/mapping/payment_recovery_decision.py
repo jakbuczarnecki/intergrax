@@ -1,4 +1,4 @@
-"""Payment recovery rules — platform ``RecoveryDecision`` plus scenario business execution."""
+"""Payment recovery rules - platform ``RecoveryDecision`` plus scenario business execution."""
 
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ def decide_payment_recovery(
     """
     Map platform resolution to lifecycle recommendation and execute payment recovery.
 
-    Driven by ``resolution_decision.action`` — never by scenario variant identifiers.
+    Driven by ``resolution_decision.action`` - never by scenario variant identifiers.
     """
     action = resolution_decision.action
     rationale = resolution_decision.rationale

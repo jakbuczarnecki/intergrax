@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ORCH-MAINT-03 — TaskPriority on queue contracts."""
+"""ORCH-MAINT-03 - TaskPriority on queue contracts."""
 
 from __future__ import annotations
 

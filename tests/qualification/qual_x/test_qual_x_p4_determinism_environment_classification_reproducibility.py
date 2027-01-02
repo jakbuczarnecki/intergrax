@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""QUAL-X-P4 — determinism, environment classification & reproducibility (Q09, Q10)."""
+"""QUAL-X-P4 - determinism, environment classification & reproducibility (Q09, Q10)."""
 
 from __future__ import annotations
 

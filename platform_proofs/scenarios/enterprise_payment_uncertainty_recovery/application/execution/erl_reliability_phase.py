@@ -1,4 +1,4 @@
-"""ERL admission through recovery — platform orchestration with scenario plugins."""
+"""ERL admission through recovery - platform orchestration with scenario plugins."""
 
 from __future__ import annotations
 

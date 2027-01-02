@@ -16,7 +16,7 @@ class ProductIdentifierType(StrEnum):
 
 
 class ProductIdentifierIdentityScope(StrEnum):
-    """Cross-offer product identity comparability — distinct from exact retrieval."""
+    """Cross-offer product identity comparability - distinct from exact retrieval."""
 
     GLOBAL = "global"
     MANUFACTURER_SCOPED = "manufacturer_scoped"
@@ -55,7 +55,7 @@ class ProductOfferId:
 
 @dataclass(frozen=True, slots=True)
 class ProductIdentifier:
-    """Typed identifier used for exact lookup — not a derived search token."""
+    """Typed identifier used for exact lookup - not a derived search token."""
 
     identifier_type: ProductIdentifierType
     value: str

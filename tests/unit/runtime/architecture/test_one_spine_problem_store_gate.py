@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Architecture gate — production code must not construct side Problem stores (DIAG-FOUNDATION-5)."""
+"""Architecture gate - production code must not construct side Problem stores (DIAG-FOUNDATION-5)."""
 
 from __future__ import annotations
 

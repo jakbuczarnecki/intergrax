@@ -41,4 +41,4 @@ def test_ebh5_rpl_f_matrix_matches_registry() -> None:
             assert len(disp.proof_pytest_nodes) >= 1
         else:
             assert disp.gate == RplGateStatus.NA
-            assert disp.normative_na_rationale.strip().startswith("N/A — WITH EVIDENCE")
+            assert disp.normative_na_rationale.strip().startswith("N/A \u2014 WITH EVIDENCE")

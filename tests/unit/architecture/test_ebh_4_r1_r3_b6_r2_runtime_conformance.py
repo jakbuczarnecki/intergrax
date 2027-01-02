@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-4-R1-R3-B6-R2 — runtime contract conformance (closed-world)."""
+"""EBH-4-R1-R3-B6-R2 - runtime contract conformance (closed-world)."""
 
 from __future__ import annotations
 

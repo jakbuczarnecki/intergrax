@@ -171,9 +171,9 @@ def write_qualification_artifacts(
         ]
     )
     final_report = report_md + "\n## Repair acceptance\n\n" + (
-        "PASS — bounded reverse alignment correction observed."
+        "PASS \u2014 bounded reverse alignment correction observed."
         if summary["status"] == QualificationStatus.PASS.value
-        else "FAIL — repair chain incomplete."
+        else "FAIL \u2014 repair chain incomplete."
     )
 
     files: list[tuple[str, str]] = [

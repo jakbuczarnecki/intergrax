@@ -1,7 +1,7 @@
 # © Artur Czarnecki. All rights reserved.
 
 """
-Harness CFG simulation — abstract multi-agent pipeline (ORCH-CONFIG).
+Harness CFG simulation - abstract multi-agent pipeline (ORCH-CONFIG).
 
 Maps the session's *business narrative* (evidence review → correspondence draft) to
 generic acceptance stubs. No Tier-2/Tier-3 product implementation required.
@@ -51,7 +51,7 @@ _SINGLE = "acceptance.harness.intake"
 
 
 def _simulation_environment() -> ApplicationEnvironmentProfile:
-    """CFG-06 / CFG-04 / CFG-18 profile — product-agnostic harness wiring."""
+    """CFG-06 / CFG-04 / CFG-18 profile - product-agnostic harness wiring."""
     return ApplicationEnvironmentProfile.lab_defaults(profile_id="harness.cfg.sim").model_copy(
         update={
             "graph_spec": ApplicationGraphSpec(

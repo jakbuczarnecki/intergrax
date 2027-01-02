@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""OBS-EVIDENCE-PERSISTENCE-CONTRACT-CLEANUP — ``EvidencePersistencePort`` contract purity gates."""
+"""OBS-EVIDENCE-PERSISTENCE-CONTRACT-CLEANUP - ``EvidencePersistencePort`` contract purity gates."""
 
 from __future__ import annotations
 
@@ -73,7 +73,7 @@ def test_list_positioned_for_task_grouped_by_run_returns_contract_task_runtime_e
 
 
 class _CustomEvidencePersistence(EvidencePersistencePort):
-    """Pluginability proof — custom provider returns contract-owned grouped runs."""
+    """Pluginability proof - custom provider returns contract-owned grouped runs."""
 
     def append(self, event, *, tenant_id: str):
         raise NotImplementedError

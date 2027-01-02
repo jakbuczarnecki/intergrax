@@ -160,7 +160,7 @@ class _FakeSelectionStrategy:
 
 
 class _LastIdentitySelectionStrategy:
-    """Test-only alternate strategy — selects last considered identity."""
+    """Test-only alternate strategy - selects last considered identity."""
 
     @property
     def strategy_id(self) -> AgentSelectionStrategyId:

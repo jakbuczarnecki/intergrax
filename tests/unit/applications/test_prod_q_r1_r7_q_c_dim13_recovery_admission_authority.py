@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""R7-Q §C DIM13 — recovery admission authority (no Applications private adapter inspection)."""
+"""R7-Q §C DIM13 - recovery admission authority (no Applications private adapter inspection)."""
 
 from __future__ import annotations
 

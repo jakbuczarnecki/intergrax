@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B2 — child / fan-out partial failure (no successful sibling replay)."""
+"""EE-B2 - child / fan-out partial failure (no successful sibling replay)."""
 
 from __future__ import annotations
 

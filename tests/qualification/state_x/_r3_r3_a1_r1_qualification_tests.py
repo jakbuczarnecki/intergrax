@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""STATE-X-R3-R3-A1-R1 — CodeCraft authority shortcut removal."""
+"""STATE-X-R3-R3-A1-R1 - CodeCraft authority shortcut removal."""
 
 from __future__ import annotations
 

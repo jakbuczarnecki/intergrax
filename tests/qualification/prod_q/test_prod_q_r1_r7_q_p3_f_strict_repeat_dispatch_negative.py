@@ -1,12 +1,12 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PROD-Q-R1-R7-Q-P3-INTEGRATION-GATE — IG-F01 (strict composition repeat dispatch negative).
+"""PROD-Q-R1-R7-Q-P3-INTEGRATION-GATE - IG-F01 (strict composition repeat dispatch negative).
 
 Coverage class: **strict production composition boundary** (lifecycle-owned SQLite PIS +
 ``build_governed_external_work_production_runtime`` + ``ExternalWorkAdapter._tracked_execute``).
 **HTTP-level re-entry with stable invocation_id: NOT PROVEN** (orchestrator mints fresh IDs).
 
-Status: IMPLEMENTED — NOT EXECUTED — AWAITING OPERATOR AUTHORIZATION.
+Status: IMPLEMENTED - NOT EXECUTED - AWAITING OPERATOR AUTHORIZATION.
 """
 
 from __future__ import annotations

@@ -2,7 +2,7 @@
 
 """Model qualification contract for R6 multi-model live qualification.
 
-The execution pipeline depends only on ``ModelQualificationContract`` — not on
+The execution pipeline depends only on ``ModelQualificationContract`` - not on
 concrete providers or registry entries. Extend the matrix by registering new
 ``RegisteredModelQualification`` instances (or another contract implementation)
 without changing the pipeline or cohort executor.

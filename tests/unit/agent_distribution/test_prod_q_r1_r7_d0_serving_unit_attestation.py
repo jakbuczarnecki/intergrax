@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PROD-Q-R1-R7-D0 — serving-unit attestation and READY reuse safety."""
+"""PROD-Q-R1-R7-D0 - serving-unit attestation and READY reuse safety."""
 
 from __future__ import annotations
 

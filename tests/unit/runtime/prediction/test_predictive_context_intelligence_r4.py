@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PREDICTIVE R4 — predictive context intelligence layer qualification."""
+"""PREDICTIVE R4 - predictive context intelligence layer qualification."""
 
 from __future__ import annotations
 

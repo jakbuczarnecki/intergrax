@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-1-R1 — atomic AttemptId + ExecutionId resolution for meaningful side effects."""
+"""GR-1-R1 - atomic AttemptId + ExecutionId resolution for meaningful side effects."""
 
 from __future__ import annotations
 

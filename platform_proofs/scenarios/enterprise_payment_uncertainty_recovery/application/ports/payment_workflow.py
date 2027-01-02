@@ -1,4 +1,4 @@
-"""Payment workflow port — coordinates capture request without reliability decisions."""
+"""Payment workflow port - coordinates capture request without reliability decisions."""
 
 from __future__ import annotations
 
@@ -19,5 +19,5 @@ class PaymentWorkflowPort(Protocol):
         context: ScenarioExecutionContext,
         order: OrderSnapshot,
     ) -> PaymentCaptureRequest:
-        """Initiate payment capture for the order (integration boundary — no ERL logic)."""
+        """Initiate payment capture for the order (integration boundary - no ERL logic)."""
         ...

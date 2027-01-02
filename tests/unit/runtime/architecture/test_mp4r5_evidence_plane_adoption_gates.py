@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-4R5 — canonical Evidence Plane adoption boundaries for Multiplayer."""
+"""MP-4R5 - canonical Evidence Plane adoption boundaries for Multiplayer."""
 
 from __future__ import annotations
 

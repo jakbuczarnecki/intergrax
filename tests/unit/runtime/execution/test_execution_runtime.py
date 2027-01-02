@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UE-10R1 — canonical root execution runtime tests."""
+"""UE-10R1 - canonical root execution runtime tests."""
 
 from __future__ import annotations
 

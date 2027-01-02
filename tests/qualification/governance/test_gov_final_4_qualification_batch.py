@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GOV-FINAL-4 batch integrity — catalog coverage and evidence collectability."""
+"""GOV-FINAL-4 batch integrity - catalog coverage and evidence collectability."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ERL-DIAG-001D-H — fact-bound default classification (no guessing)."""
+"""ERL-DIAG-001D-H - fact-bound default classification (no guessing)."""
 
 from __future__ import annotations
 
@@ -176,7 +176,7 @@ def test_custom_plugins_may_still_escalate_and_use_strong_recommendations() -> N
 
 
 class _RequestApprovalRecommendationPlugin:
-    """External plugin — may infer REQUEST_APPROVAL when policy facts exist outside defaults."""
+    """External plugin - may infer REQUEST_APPROVAL when policy facts exist outside defaults."""
 
     @property
     def strategy_id(self) -> ReliabilityDiagnosticRecommendationStrategyId:

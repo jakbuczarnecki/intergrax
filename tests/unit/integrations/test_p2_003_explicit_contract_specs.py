@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P2-003 — explicit integration contract declaration architecture gates."""
+"""P2-003 - explicit integration contract declaration architecture gates."""
 
 from __future__ import annotations
 

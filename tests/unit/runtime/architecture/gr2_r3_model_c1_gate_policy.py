@@ -47,7 +47,7 @@ EXECUTION_RUNTIME_IMPORT_ALLOWLIST: frozenset[str] = INTERNAL_ROOT_ENGINE_ALLOWL
     }
 )
 
-# Upstream evidence / host composition — not production root-start authority minting.
+# Upstream evidence / host composition - not production root-start authority minting.
 AUTHORITY_RESOLUTION_ALLOWLIST: frozenset[str] = frozenset(
     {
         "intergrax/runtime/execution/host_root_launch_evidence.py",
@@ -67,7 +67,7 @@ LEGACY_EXECUTE_ROOT_TASK_IMPORT_ALLOWLIST: frozenset[str] = frozenset(
     }
 )
 
-# Harness / scheduler / eval orchestration — not Tier-3 production host root entry.
+# Harness / scheduler / eval orchestration - not Tier-3 production host root entry.
 LEGACY_UNIFIED_TASK_RUNNER_IMPORT_ALLOWLIST: frozenset[str] = frozenset(
     {
         "intergrax/runtime/task/unified_task_runner.py",

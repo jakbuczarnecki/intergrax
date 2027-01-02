@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-10-R9-ADR1 — canonical MSE authority contract ADR gates (post R9-R1 baseline)."""
+"""GR-10-R9-ADR1 - canonical MSE authority contract ADR gates (post R9-R1 baseline)."""
 
 from __future__ import annotations
 

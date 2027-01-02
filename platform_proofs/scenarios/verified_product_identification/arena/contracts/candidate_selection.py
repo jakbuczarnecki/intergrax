@@ -7,7 +7,7 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True, slots=True)
 class EmbeddingArenaCandidateSelection:
-    """Explicit finalist/challenger subset — composition boundary only."""
+    """Explicit finalist/challenger subset - composition boundary only."""
 
     candidate_ids: tuple[str, ...]
 

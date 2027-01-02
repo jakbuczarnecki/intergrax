@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-5 — gap acquisition service single-pass handoff."""
+"""UCA-5 - gap acquisition service single-pass handoff."""
 
 from __future__ import annotations
 

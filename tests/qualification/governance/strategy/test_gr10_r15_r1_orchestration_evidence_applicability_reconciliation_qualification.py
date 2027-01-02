@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-10-R15-R1 — GR-8 evidence applicability vs GR-10/GR-13 certification scope."""
+"""GR-10-R15-R1 - GR-8 evidence applicability vs GR-10/GR-13 certification scope."""
 
 from __future__ import annotations
 

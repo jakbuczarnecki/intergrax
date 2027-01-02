@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-2E-R6-R1-R3 — usage observability & routing profile typed contract closure."""
+"""EBH-2E-R6-R1-R3 - usage observability & routing profile typed contract closure."""
 
 from __future__ import annotations
 
@@ -73,7 +73,7 @@ class _InMemoryRunStatsReader:
 
 
 class ExternalUsageTrackableAdapter:
-    """Structural usage-trackable adapter — no BaseLLMAdapter inheritance."""
+    """Structural usage-trackable adapter - no BaseLLMAdapter inheritance."""
 
     provider = "external-provider"
     model = "ext-usage-model"

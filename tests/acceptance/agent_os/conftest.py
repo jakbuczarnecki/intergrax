@@ -13,7 +13,7 @@ from echo.echo_agent import EchoAgent
 
 @pytest.fixture(autouse=True)
 def _reset_adaptive_signal_store() -> None:
-    """FLOW-MAINT-03 — avoid Windows ``signals.db`` lock flake on teardown."""
+    """FLOW-MAINT-03 - avoid Windows ``signals.db`` lock flake on teardown."""
     from intergrax.runtime.adaptive.signal_store import reset_default_signal_store_for_tests
 
     reset_default_signal_store_for_tests()

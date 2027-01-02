@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GAP-TEN-UNK-05 — structural disposition vs behavioral tenant E2E."""
+"""GAP-TEN-UNK-05 - structural disposition vs behavioral tenant E2E."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ GAP_TEN_UNK_05_SURFACE_IDS: Final[frozenset[str]] = frozenset(
 )
 
 EBH7_UNKNOWN_ROLE_DISPOSITIONS: Final[dict[str, TenantUnknownRoleDisposition]] = {
-    surface_id: "N/A_WITH_EVIDENCE — declarative credential DTO; propagation classified @ TENANT-X inventory"
+    surface_id: "N/A_WITH_EVIDENCE \u2014 declarative credential DTO; propagation classified @ TENANT-X inventory"
     for surface_id in sorted(GAP_TEN_UNK_05_SURFACE_IDS)
 }
 

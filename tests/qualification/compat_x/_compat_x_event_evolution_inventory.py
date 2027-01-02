@@ -474,7 +474,7 @@ def _iter_production_python_sources() -> list[Path]:
             rel_parts = file_path.relative_to(_REPO_ROOT).parts
             if any(part in _PRODUCTION_SCAN_EXCLUDE for part in rel_parts):
                 continue
-            # Generated Docker image context; mirrors canonical ``intergrax/`` — not an independent SSOT tree.
+            # Generated Docker image context; mirrors canonical ``intergrax/`` - not an independent SSOT tree.
             if "docker" in rel_parts and "runtime-context" in rel_parts:
                 continue
             paths.append(file_path)

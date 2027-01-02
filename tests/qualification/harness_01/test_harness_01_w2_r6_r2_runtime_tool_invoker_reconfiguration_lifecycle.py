@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""HARNESS-01-R5-W2-R6-R2 — RuntimeToolInvoker reconfiguration lifecycle ownership."""
+"""HARNESS-01-R5-W2-R6-R2 - RuntimeToolInvoker reconfiguration lifecycle ownership."""
 
 from __future__ import annotations
 

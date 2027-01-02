@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PDC-D1-R018 — skill disable / remove / upgrade on the host lifecycle authority.
+"""PDC-D1-R018 - skill disable / remove / upgrade on the host lifecycle authority.
 
 Skill lifecycle stays separate from agent lifecycle (SKILL-X F-04): these operations act on
 ``SkillHostLifecycleService`` only and never touch distribution-plane agent installations.

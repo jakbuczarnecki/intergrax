@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MEM-XINT-6 — enterprise cross-layer Memory × RAG × Tools × Session × CE certification."""
+"""MEM-XINT-6 - enterprise cross-layer Memory × RAG × Tools × Session × CE certification."""
 
 from __future__ import annotations
 

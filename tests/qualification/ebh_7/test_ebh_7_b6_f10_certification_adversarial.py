@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""B6-F10 adversarial gates — injected defects must yield computed FAIL (no declarative PASS)."""
+"""B6-F10 adversarial gates - injected defects must yield computed FAIL (no declarative PASS)."""
 
 from __future__ import annotations
 

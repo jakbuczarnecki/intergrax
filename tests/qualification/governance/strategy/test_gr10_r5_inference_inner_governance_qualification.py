@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-10-R5 — INFERENCE Inner Governance enterprise qualification (semantics only)."""
+"""GR-10-R5 - INFERENCE Inner Governance enterprise qualification (semantics only)."""
 
 from __future__ import annotations
 
@@ -47,36 +47,36 @@ _INFERENCE_INNER_OPERATIONS: tuple[_InferenceInnerOperation, ...] = (
         action="model/provider structured invocation",
         governance_permission_required=True,
         boundary="PRE_MODEL via enforce_pre_model_before_structured_inference",
-        classification="governed execution — Policy evaluation row",
+        classification="governed execution \u2014 Policy evaluation row",
     ),
     _InferenceInnerOperation(
         action="inference profile / adapter resolution",
         governance_permission_required=False,
         boundary="configuration resolution feeding PRE_MODEL evaluation context",
-        classification="configuration — not a separate Governance permission",
+        classification="configuration \u2014 not a separate Governance permission",
     ),
     _InferenceInnerOperation(
         action="structured-output capability inspection",
         governance_permission_required=False,
         boundary="adapter.supports_structured_output() before PRE_MODEL",
-        classification="configuration / local capability introspection — no provider I/O",
+        classification="configuration / local capability introspection \u2014 no provider I/O",
     ),
     _InferenceInnerOperation(
         action="meaningful external side effect",
         governance_permission_required=False,
-        boundary="NOT_APPLICABLE — not on inference-only seam",
+        boundary="NOT_APPLICABLE \u2014 not on inference-only seam",
         classification="NOT_APPLICABLE",
     ),
     _InferenceInnerOperation(
         action="tool invocation",
         governance_permission_required=False,
-        boundary="NOT_APPLICABLE — no tool runtime on InferenceExecutor path",
+        boundary="NOT_APPLICABLE \u2014 no tool runtime on InferenceExecutor path",
         classification="NOT_APPLICABLE",
     ),
     _InferenceInnerOperation(
         action="agent decision / UAEP inner guard",
         governance_permission_required=False,
-        boundary="NOT_APPLICABLE — agentic implementation, not inference strategy requirement",
+        boundary="NOT_APPLICABLE \u2014 agentic implementation, not inference strategy requirement",
         classification="NOT_APPLICABLE",
     ),
 )

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""W6-E execution runtime integration boundary — contracts, isolation, ownership."""
+"""W6-E execution runtime integration boundary - contracts, isolation, ownership."""
 
 from __future__ import annotations
 

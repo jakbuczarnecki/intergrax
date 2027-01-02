@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Cross-domain qualification helpers — execution via sanctioned proof runner (no direct test_* calls)."""
+"""Cross-domain qualification helpers - execution via sanctioned proof runner (no direct test_* calls)."""
 
 from __future__ import annotations
 

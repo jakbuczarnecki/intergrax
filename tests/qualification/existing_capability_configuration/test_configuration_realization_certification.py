@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""INT-CONFIG-REAL-X-CERT — adversarial configuration realization certification matrix."""
+"""INT-CONFIG-REAL-X-CERT - adversarial configuration realization certification matrix."""
 
 from __future__ import annotations
 

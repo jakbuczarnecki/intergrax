@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PDC-D3-R023 — ModelCatalog is the single context-window source; provider tables are fallbacks."""
+"""PDC-D3-R023 - ModelCatalog is the single context-window source; provider tables are fallbacks."""
 
 from __future__ import annotations
 

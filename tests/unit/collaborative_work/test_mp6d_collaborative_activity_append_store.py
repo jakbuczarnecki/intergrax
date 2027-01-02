@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-6D — atomic Collaborative Activity append store qualification."""
+"""MP-6D - atomic Collaborative Activity append store qualification."""
 
 from __future__ import annotations
 

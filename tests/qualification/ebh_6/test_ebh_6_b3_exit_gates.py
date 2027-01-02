@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-6 B3 exit gates — 133 group reconciliation + layer status (EX-01 honest)."""
+"""EBH-6 B3 exit gates - 133 group reconciliation + layer status (EX-01 honest)."""
 
 from __future__ import annotations
 

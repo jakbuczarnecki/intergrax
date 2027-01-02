@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""COMPAT-X-R3-R1 mechanical gates — envelope version authority (qualification only)."""
+"""COMPAT-X-R3-R1 mechanical gates - envelope version authority (qualification only)."""
 
 from __future__ import annotations
 
@@ -145,7 +145,7 @@ _SUSPICIOUS_CONSTRUCTOR_KWARG_SPLAT_NAMES: Final = frozenset(
     {"raw", "data", "payload", "record", "row"},
 )
 
-# Each rule binds (module suffix, exact enclosing qualname) — never module-wide trust.
+# Each rule binds (module suffix, exact enclosing qualname) - never module-wide trust.
 _CONSTRUCTOR_POSITIVE_EVIDENCE_RULES: Final = (
     (
         "applications/_shared/application_guardrail_middleware.py",

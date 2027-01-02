@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""APP-PROD-6 — environment state usage lint wiring."""
+"""APP-PROD-6 - environment state usage lint wiring."""
 
 from __future__ import annotations
 

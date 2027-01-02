@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""HARDEN-1D — DocumentStoreProblemPersistence must not report false write success."""
+"""HARDEN-1D - DocumentStoreProblemPersistence must not report false write success."""
 
 from __future__ import annotations
 

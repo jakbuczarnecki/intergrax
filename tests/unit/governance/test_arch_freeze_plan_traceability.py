@@ -297,7 +297,9 @@ def test_superseded_without_authority_ref_is_rejected(sandbox: Sandbox) -> None:
     )
 
 
-@pytest.mark.parametrize("ref", ["TBD", "pending", "Pending.", "`PENDING`", "?", "none", "N/A", "todo", "—", "unknown"])
+@pytest.mark.parametrize(
+    "ref", ["TBD", "pending", "Pending.", "`PENDING`", "?", "none", "N/A", "todo", "\u2014", "unknown"]
+)
 def test_superseded_with_placeholder_authority_ref_is_rejected(ref: str) -> None:
     rows = [{"TASK_ID": "T-X", "V21_QUALIFICATION": f"SUPERSEDED_BY_CURRENT_AUTHORITY - authority_ref: {ref}"}]
     errors: list[str] = []
@@ -424,7 +426,7 @@ def test_f1_well_formed_and_empty_dependency_cells_are_accepted(sandbox: Sandbox
     sandbox.set_deps("T-B1-INV", "[ T-B0-SSOT-REFRESH , PT-Q21 ]")
     assert v.collect()[0] == []
     sandbox.add_row("T-AF2-NEW-NODE", "[]")
-    sandbox.add_row("T-AF2-NEW-TWO", "—")
+    sandbox.add_row("T-AF2-NEW-TWO", "\u2014")
     assert v.collect()[0] == []
 
 
@@ -658,7 +660,7 @@ def test_h5_duplicate_frz_row_is_an_error(sandbox: Sandbox, real_attr: str, labe
 # AFS-W7-05-P16: the checklist status vocabulary (OPEN, PASS, BLOCKED, N/A with evidence)
 # --------------------------------------------------------------------------------------
 
-_NA = "N/A — WITH EVIDENCE"
+_NA = "N/A \u2014 WITH EVIDENCE"
 _PLG = "FRZ-PLG-02"
 
 
@@ -698,7 +700,7 @@ def test_p16_checklist_and_matrix_disagreement_is_rejected(sandbox: Sandbox, sta
     assert any(f"matrix cross-check: {_PLG} status differs" in e for e in _errors())
 
 
-@pytest.mark.parametrize("evidence", ["", "—", "-", "TBD", "`N/A`"])
+@pytest.mark.parametrize("evidence", ["", "\u2014", "-", "TBD", "`N/A`"])
 def test_p16_not_applicable_row_without_evidence_is_rejected(sandbox: Sandbox, evidence: str) -> None:
     _set_status(sandbox, v._CHECKLIST, _PLG, _NA, evidence)
     _set_status(sandbox, v._MATRIX, _PLG, _NA)

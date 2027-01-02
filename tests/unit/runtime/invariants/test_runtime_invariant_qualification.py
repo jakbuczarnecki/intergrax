@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""RI-01 qualification gate — foundation packs + composition proof."""
+"""RI-01 qualification gate - foundation packs + composition proof."""
 
 from __future__ import annotations
 

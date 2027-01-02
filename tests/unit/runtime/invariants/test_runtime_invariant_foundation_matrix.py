@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""RI-T1 … RI-T15 — runtime invariant foundation matrix."""
+"""RI-T1 … RI-T15 - runtime invariant foundation matrix."""
 
 from __future__ import annotations
 

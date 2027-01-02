@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-10-R12 — ORCHESTRATION Continuation enterprise qualification."""
+"""GR-10-R12 - ORCHESTRATION Continuation enterprise qualification."""
 
 from __future__ import annotations
 
@@ -63,30 +63,30 @@ def test_gr10_r12_continuation_inventory_has_no_gap_rows() -> None:
     assert GR10_ORCHESTRATION_CONTINUATION_INVENTORY
     for row in GR10_ORCHESTRATION_CONTINUATION_INVENTORY:
         assert row.coverage in {
-            "QUALIFIED — sole pause/wait/resolve/resume authority",
-            "QUALIFIED — PAUSE_REQUESTED→PAUSED→WAITING_FOR_HUMAN only",
-            "QUALIFIED — canonical-first then Task projection",
-            "QUALIFIED — current episode RESUMED only",
-            "projection only — not resume authority",
-            "QUALIFIED — capability bundle; not parallel engine",
-            "QUALIFIED — NEEDS_INPUT projects wait; port owns pause",
-            "QUALIFIED — Task CREATED only after canonical RESUMED",
-            "QUALIFIED — MSE+HITL gate requires port RESUMED",
-            "projection only — eligibility; not resume authority",
-            "QUALIFIED — refuses continuable HITL slots",
-            "QUALIFIED — active store / injected port only",
-            "QUALIFIED — fail-closed without active store",
-            "QUALIFIED — resolution only; RESUME_AUTHORIZED ≠ RESUMED",
-            "projection only — terminal authority may block; never resume permission",
-            "QUALIFIED — production requires durable store; shared canonical store",
-            "QUALIFIED — production requires store.is_durable; no type whitelist",
-            "QUALIFIED — contract ABC; custom durable provider via composition",
-            "QUALIFIED — reference restart durability; named vendor adapter N/A",
-            "N/A — lab/test only; production rejects even when explicit",
-            "N/A — reconnect only; is_durable=False; not production",
-            "QUALIFIED — explicit production_mode; durable store enforced in production",
-            "QUALIFIED — mode propagated; host_execution path reuses qualified host",
-            "QUALIFIED — no second NexusLoop; host continuation authority reused",
+            "QUALIFIED \u2014 sole pause/wait/resolve/resume authority",
+            "QUALIFIED \u2014 PAUSE_REQUESTED→PAUSED→WAITING_FOR_HUMAN only",
+            "QUALIFIED \u2014 canonical-first then Task projection",
+            "QUALIFIED \u2014 current episode RESUMED only",
+            "projection only \u2014 not resume authority",
+            "QUALIFIED \u2014 capability bundle; not parallel engine",
+            "QUALIFIED \u2014 NEEDS_INPUT projects wait; port owns pause",
+            "QUALIFIED \u2014 Task CREATED only after canonical RESUMED",
+            "QUALIFIED \u2014 MSE+HITL gate requires port RESUMED",
+            "projection only \u2014 eligibility; not resume authority",
+            "QUALIFIED \u2014 refuses continuable HITL slots",
+            "QUALIFIED \u2014 active store / injected port only",
+            "QUALIFIED \u2014 fail-closed without active store",
+            "QUALIFIED \u2014 resolution only; RESUME_AUTHORIZED ≠ RESUMED",
+            "projection only \u2014 terminal authority may block; never resume permission",
+            "QUALIFIED \u2014 production requires durable store; shared canonical store",
+            "QUALIFIED \u2014 production requires store.is_durable; no type whitelist",
+            "QUALIFIED \u2014 contract ABC; custom durable provider via composition",
+            "QUALIFIED \u2014 reference restart durability; named vendor adapter N/A",
+            "N/A \u2014 lab/test only; production rejects even when explicit",
+            "N/A \u2014 reconnect only; is_durable=False; not production",
+            "QUALIFIED \u2014 explicit production_mode; durable store enforced in production",
+            "QUALIFIED \u2014 mode propagated; host_execution path reuses qualified host",
+            "QUALIFIED \u2014 no second NexusLoop; host continuation authority reused",
         }
         if row.production and row.coverage.startswith("QUALIFIED"):
             if not row.projection_only and "refuses" not in row.coverage:

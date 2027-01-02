@@ -1,7 +1,7 @@
 # © Artur Czarnecki. All rights reserved.
 # Intergrax framework – proprietary and confidential.
 
-"""Phase M.9 harness follow-up tests — full adapters, tools, slash_command."""
+"""Phase M.9 harness follow-up tests - full adapters, tools, slash_command."""
 
 from __future__ import annotations
 

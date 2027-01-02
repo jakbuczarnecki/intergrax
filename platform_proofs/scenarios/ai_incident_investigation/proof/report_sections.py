@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Scenario #1 specialized HTML report sections — evidence-first comprehension layer."""
+"""Scenario #1 specialized HTML report sections - evidence-first comprehension layer."""
 
 from __future__ import annotations
 
@@ -54,7 +54,7 @@ _RESOLUTION_LABELS: dict[ClaimResolution, str] = {
 }
 
 _INITIAL_HYPOTHESIS = (
-    "H1 — Production overload looked plausible because workload increased while throughput fell."
+    "H1 \u2014 Production overload looked plausible because workload increased while throughput fell."
 )
 _CHALLENGE_SUMMARY = (
     "The verifier rejected correlation as sufficient causal evidence "
@@ -158,7 +158,7 @@ def _hypothesis_cards(dispositions: dict[str, ClaimResolution]) -> str:
         label = _RESOLUTION_LABELS.get(resolution, resolution.value.upper())
         cards.append(
             '<article class="incident-hypothesis-card">'
-            f"<p><strong>{escape_report_html(code)}</strong> — {escape_report_html(title)}</p>"
+            f"<p><strong>{escape_report_html(code)}</strong> \u2014 {escape_report_html(title)}</p>"
             f'<p class="disposition">{escape_report_html(label)}</p>'
             "</article>"
         )
@@ -166,7 +166,7 @@ def _hypothesis_cards(dispositions: dict[str, ClaimResolution]) -> str:
     h3_label = _RESOLUTION_LABELS.get(h3_resolution, h3_resolution.value.upper())
     cards.append(
         '<article class="incident-hypothesis-card">'
-        "<p><strong>H3</strong> — Equipment/process degradation</p>"
+        "<p><strong>H3</strong> \u2014 Equipment/process degradation</p>"
         f'<p class="disposition">{escape_report_html(h3_label)}</p>'
         "</article>"
     )
@@ -175,16 +175,16 @@ def _hypothesis_cards(dispositions: dict[str, ClaimResolution]) -> str:
 
 def _journey_html(*, resolved_path: bool, challenge_open: bool) -> str:
     steps = [
-        "Initial H1 plausible — workload rose while throughput fell.",
-        "Critic challenge — correlation alone is not causation.",
+        "Initial H1 plausible \u2014 workload rose while throughput fell.",
+        "Critic challenge \u2014 correlation alone is not causation.",
         "Targeted follow-up via platform tools.",
         "Comparison, attendance, and telemetry gathered.",
     ]
     if resolved_path:
-        steps.append("Final dispositions — H1 superseded, H2 rejected, H3 supported.")
+        steps.append("Final dispositions \u2014 H1 superseded, H2 rejected, H3 supported.")
     else:
         steps.append(
-            "Final dispositions — H1 superseded, H2 rejected, H3 insufficient evidence."
+            "Final dispositions \u2014 H1 superseded, H2 rejected, H3 insufficient evidence."
         )
         if challenge_open:
             steps[-1] += " Challenge remains OPEN."
@@ -260,7 +260,7 @@ def _evaluator_highlight_html(
     return (
         f'<div class="incident-evaluator-summary verdict-panel {verdict_css}">'
         f"<p><strong>{escape_report_html(EVALUATOR_DISPLAY_NAME)}</strong></p>"
-        f"<p><strong>{escape_report_html(verdict)}</strong> — "
+        f"<p><strong>{escape_report_html(verdict)}</strong> \u2014 "
         f"{passed_count}/{total_count} checks passed</p>"
         "<p class=\"muted\">Representative checks:</p>"
         f"<ul>{items}</ul>"

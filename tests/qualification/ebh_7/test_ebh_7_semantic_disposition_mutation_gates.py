@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Disposition SSOT mutation gates — fail-closed detection of false EXACT / stale SHA."""
+"""Disposition SSOT mutation gates - fail-closed detection of false EXACT / stale SHA."""
 
 from __future__ import annotations
 

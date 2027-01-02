@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-5F-B3A-C2 — complete typed workspace authority propagation gates."""
+"""MP-5F-B3A-C2 - complete typed workspace authority propagation gates."""
 
 from __future__ import annotations
 

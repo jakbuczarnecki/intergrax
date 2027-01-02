@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-7-A5 — external-effect repeat eligibility foundation tests."""
+"""GR-7-A5 - external-effect repeat eligibility foundation tests."""
 
 from __future__ import annotations
 

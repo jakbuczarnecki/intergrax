@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NT-RW-GATES-BRIDGE — every trace-bridged event passes the canonical write guard (EX-L-13)."""
+"""NT-RW-GATES-BRIDGE - every trace-bridged event passes the canonical write guard (EX-L-13)."""
 
 from __future__ import annotations
 

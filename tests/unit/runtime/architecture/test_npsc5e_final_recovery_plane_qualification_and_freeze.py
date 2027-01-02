@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-5E Final — recovery plane (R1+R2+R3) qualification and freeze."""
+"""NPSC-5E Final - recovery plane (R1+R2+R3) qualification and freeze."""
 
 from __future__ import annotations
 

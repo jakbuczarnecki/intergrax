@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-7 RPL-H semantic evidence — verdicts derived from inspected proof bindings, not name heuristics."""
+"""EBH-7 RPL-H semantic evidence - verdicts derived from inspected proof bindings, not name heuristics."""
 
 from __future__ import annotations
 
@@ -58,7 +58,7 @@ def _legacy_evidence(concern_id: str) -> RplConcernSemanticEvidence:
         alternate_backends="Legacy EBH-5 behavioral alternate exercised",
         tenant_gov_assertions="Inspected in legacy behavioral proof",
         lifecycle="Inspected in legacy behavioral proof",
-        notes="Legacy EBH-5 QUALIFIED — preserved",
+        notes="Legacy EBH-5 QUALIFIED \u2014 preserved",
     )
 
 
@@ -67,7 +67,7 @@ def _integration_dual_slug_evidence(entry_concern: str) -> RplConcernSemanticEvi
 
     norm = normative_rpl_row(entry_concern)
     entry = catalog_by_concern_id()[entry_concern]
-    lifecycle = "RPL-C/D/E @ Package C v2 — profile selection, lifecycle parity, fail-closed isolation"
+    lifecycle = "RPL-C/D/E @ Package C v2 \u2014 profile selection, lifecycle parity, fail-closed isolation"
     notes = "Dual-slug catalog providers; live vendor Path B out of dev-ci scope"
     return RplConcernSemanticEvidence(
         concern_id=entry.concern_id,
@@ -93,7 +93,7 @@ def _package_c_factory_evidence(concern_id: str) -> RplConcernSemanticEvidence:
             verdict=norm.semantic_verdict,
             positive_test="tests/qualification/ebh_5/test_ebh_5_behavioral_package_c.py",
             negative_test="tests/qualification/ebh_5/test_ebh_5_behavioral_package_c.py",
-            production_selection_path="Factory ownership — behavioral node missing",
+            production_selection_path="Factory ownership \u2014 behavioral node missing",
             alternate_backends="Not demonstrated",
             tenant_gov_assertions="Not inspected",
             lifecycle="Not inspected",

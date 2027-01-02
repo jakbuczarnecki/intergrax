@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NT-WF-C01..C05 — colocated serving structural drain protocol (FRZ-RPL-04)."""
+"""NT-WF-C01..C05 - colocated serving structural drain protocol (FRZ-RPL-04)."""
 
 from __future__ import annotations
 

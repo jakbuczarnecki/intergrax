@@ -1,4 +1,4 @@
-"""Qdrant search bootstrap integration — skipped when provider or Gate 0 unavailable."""
+"""Qdrant search bootstrap integration - skipped when provider or Gate 0 unavailable."""
 
 from __future__ import annotations
 

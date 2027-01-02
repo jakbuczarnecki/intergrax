@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""TOOL-LIFE-X L3-R10 — canonical commit-authority-loss decision and host integration."""
+"""TOOL-LIFE-X L3-R10 - canonical commit-authority-loss decision and host integration."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-4 — import architecture gates for qualification coordination."""
+"""UCA-4 - import architecture gates for qualification coordination."""
 
 from __future__ import annotations
 

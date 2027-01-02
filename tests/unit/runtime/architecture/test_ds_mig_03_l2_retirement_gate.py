@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DS-MIG-03 — production runtime/critic must not retain L2 human verification."""
+"""DS-MIG-03 - production runtime/critic must not retain L2 human verification."""
 
 from __future__ import annotations
 

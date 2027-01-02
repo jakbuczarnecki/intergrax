@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ME-RB2 — marketplace contracts must not import implementation packages."""
+"""ME-RB2 - marketplace contracts must not import implementation packages."""
 
 from __future__ import annotations
 

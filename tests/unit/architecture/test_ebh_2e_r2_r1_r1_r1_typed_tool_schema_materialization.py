@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-2E-R2-R1-R1-R1 — typed tool schema materialization without cast."""
+"""EBH-2E-R2-R1-R1-R1 - typed tool schema materialization without cast."""
 
 from __future__ import annotations
 

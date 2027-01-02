@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""AW-1A — Autonomous Work core semantic contract tests."""
+"""AW-1A - Autonomous Work core semantic contract tests."""
 
 from __future__ import annotations
 

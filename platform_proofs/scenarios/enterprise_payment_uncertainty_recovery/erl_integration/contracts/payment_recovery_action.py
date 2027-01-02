@@ -1,4 +1,4 @@
-"""Scenario payment recovery execution — business actions behind platform recovery decisions."""
+"""Scenario payment recovery execution - business actions behind platform recovery decisions."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from typing import Protocol
 
 
 class PaymentRecoveryBusinessAction(StrEnum):
-    """Enterprise workflow steps — not platform lifecycle verbs."""
+    """Enterprise workflow steps - not platform lifecycle verbs."""
 
     RESUME_FULFILLMENT = "resume_fulfillment"
     RELEASE_RESERVATION = "release_reservation"
@@ -16,7 +16,7 @@ class PaymentRecoveryBusinessAction(StrEnum):
 
 
 class PaymentRecoveryExecutionStatus(StrEnum):
-    """Scenario-local execution tracking — never exported to ``intergrax/``."""
+    """Scenario-local execution tracking - never exported to ``intergrax/``."""
 
     SUCCESS = "success"
     WAITING = "waiting"
@@ -25,7 +25,7 @@ class PaymentRecoveryExecutionStatus(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class PaymentRecoveryActionResult:
-    """Outcome of a scenario recovery action — complements platform ``RecoveryDecision``."""
+    """Outcome of a scenario recovery action - complements platform ``RecoveryDecision``."""
 
     action: PaymentRecoveryBusinessAction
     status: PaymentRecoveryExecutionStatus
@@ -33,7 +33,7 @@ class PaymentRecoveryActionResult:
 
 
 class PaymentRecoveryActionPort(Protocol):
-    """Execute payment recovery business steps — replaceable lab or production adapter."""
+    """Execute payment recovery business steps - replaceable lab or production adapter."""
 
     def execute(
         self,

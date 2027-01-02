@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-FINAL-ARCH — plugin capability contracts without execution authority injection."""
+"""EE-FINAL-ARCH - plugin capability contracts without execution authority injection."""
 
 from __future__ import annotations
 

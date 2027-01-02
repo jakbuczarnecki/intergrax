@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P2-C-ID-R1 — revision-bound package closure contract authority."""
+"""P2-C-ID-R1 - revision-bound package closure contract authority."""
 
 from __future__ import annotations
 

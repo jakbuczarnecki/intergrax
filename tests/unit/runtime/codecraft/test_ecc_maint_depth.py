@@ -1,7 +1,7 @@
 # © Artur Czarnecki. All rights reserved.
 # Intergrax framework – proprietary and confidential.
 
-"""ECC-MAINT-02 — dedicated codegen LLM adapter wiring."""
+"""ECC-MAINT-02 - dedicated codegen LLM adapter wiring."""
 
 from __future__ import annotations
 

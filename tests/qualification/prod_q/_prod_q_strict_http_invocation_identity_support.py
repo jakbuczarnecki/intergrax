@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Shared helpers — PROD-Q-R1 strict HTTP invocation identity qualification."""
+"""Shared helpers - PROD-Q-R1 strict HTTP invocation identity qualification."""
 
 from __future__ import annotations
 
@@ -253,7 +253,7 @@ def follow_up_strict_http_run_request_json(
 
 @runtime_checkable
 class _OwnedStrictHttpInvocationSessionCloseTarget(Protocol):
-    """Narrow regression-only close surface — not a production session substitute."""
+    """Narrow regression-only close surface - not a production session substitute."""
 
     def close(self) -> None: ...
 

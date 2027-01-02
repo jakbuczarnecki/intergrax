@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-5 RPL-G regression gates — prohibited coupling reintroduction."""
+"""EBH-5 RPL-G regression gates - prohibited coupling reintroduction."""
 
 from __future__ import annotations
 

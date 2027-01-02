@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B4-A — readiness semantics."""
+"""EE-B4-A - readiness semantics."""
 
 from __future__ import annotations
 

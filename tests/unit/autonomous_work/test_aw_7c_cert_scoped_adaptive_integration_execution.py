@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""AW-7C-CERT — adversarial scoped adaptive integration execution qualification."""
+"""AW-7C-CERT - adversarial scoped adaptive integration execution qualification."""
 
 from __future__ import annotations
 

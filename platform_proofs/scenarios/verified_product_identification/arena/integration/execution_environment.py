@@ -1,4 +1,4 @@
-"""Arena execution environment validation — integration/runtime composition."""
+"""Arena execution environment validation - integration/runtime composition."""
 
 from __future__ import annotations
 

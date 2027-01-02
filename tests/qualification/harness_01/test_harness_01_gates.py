@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""HARNESS-01 — canonical execution path and zero-bypass qualification gates."""
+"""HARNESS-01 - canonical execution path and zero-bypass qualification gates."""
 
 from __future__ import annotations
 
@@ -182,7 +182,7 @@ def test_harness_01_matrix_rows_classify_bypass_status() -> None:
 
 
 def test_harness_01_zero_bypass_findings_index_reports_no_blocker_rows() -> None:
-    """Reporting layer only — PASS must not depend on this alone."""
+    """Reporting layer only - PASS must not depend on this alone."""
     severities = {row.severity for row in HARNESS_01_ZERO_BYPASS_FINDINGS}
     assert "BLOCKER" not in severities
 
@@ -340,7 +340,7 @@ def test_harness_01_runtime_tier_no_direct_vendor_llm_imports() -> None:
 
 
 def _mapped_evidence_test_function_defined(path_part: str, func: str) -> bool:
-    """AST existence check — must not require importing optional evidence-module deps."""
+    """AST existence check - must not require importing optional evidence-module deps."""
     file_path = _REPO_ROOT / path_part
     if not file_path.is_file():
         return False
