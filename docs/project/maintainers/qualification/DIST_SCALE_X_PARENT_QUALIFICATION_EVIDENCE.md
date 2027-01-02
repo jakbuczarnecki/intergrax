@@ -33,6 +33,8 @@
 | 15 | Failure envelope | [P7 failure](DIST_SCALE_X_FAILURE_ENVELOPE.md) | — | same | **PASS** (ENVELOPE_ONLY) |
 | 16 | Blockers = 0 | this matrix | — | — | **PASS (SCOPED)** — no open implementation blockers |
 
+**Note on row 4 (Overload), added 2027-01-02 by the ENTERPRISE CAMPAIGN.** The status cell is the record of its time and is not changed. It must be read with the later finding: the durable task queue has no admission limit, so rejection of work and producer backpressure at that queue are **NOT PROVEN** ([`PHYSICAL_DOCKER_RUN_20270101_PART6_OVERLOAD.md`](enterprise_campaign/ECS-S5-34/PHYSICAL_DOCKER_RUN_20270101_PART6_OVERLOAD.md), section "No admission limit"). The Operator accepted the missing limit as a limitation: OPD-150 in [`OPERATOR_DECISIONS_2026-12-26.md`](enterprise_campaign/OPERATOR_DECISIONS_2026-12-26.md), section 11. That acceptance is not a proof.
+
 ## Proof bundle index (T-L9-02)
 
 | Class | Location |
