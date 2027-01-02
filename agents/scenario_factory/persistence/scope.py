@@ -39,6 +39,7 @@ CLONE_LINEAGE_KIND = "clone-lineage"
 #: A scenario started from a family and the reuse counted for it (SFP-S12-03).
 FAMILY_INSTANTIATION_KIND = "family-instantiation"
 FAMILY_REUSE_KIND = "family-reuse"
+TAKEOVER_KIND = "takeover"
 ADMISSION_DOSSIER_KIND = "admission-dossier"
 RUN_REPORT_KIND = "run-report"
 VALUE_REPORT_KIND = "value-report"

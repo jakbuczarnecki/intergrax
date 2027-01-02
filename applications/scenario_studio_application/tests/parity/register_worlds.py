@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import base64
+from dataclasses import replace
 from datetime import datetime
 from typing import Any
 
@@ -18,6 +19,7 @@ from agents.scenario_factory.regeneration.service import FreezeRequest, Regenera
 from agents.scenario_factory.register import IntegrationReuse, IntegrationUse, ReuseOrder
 from agents.scenario_factory.tests.blueprint.support import evidence, principal
 from agents.scenario_factory.tests.customer_model import support as model_support
+from agents.scenario_factory.tests.intake.support import MarkerScannerDouble
 from agents.scenario_factory.tests.links import support as link_support
 from agents.scenario_factory.tests.register import support as register_support
 from agents.scenario_factory.tests.resolution.support import AUTHOR
@@ -364,3 +366,28 @@ def seed_judge(studio: studio_support.Studio) -> dict[str, Any]:
         at=at,
     )
     return {"scenario_id": "regen-1", "run_id": "run-1", "results": []}
+
+
+DESCRIPTION = b"# Orders\n\n## Problem\n\nInvoices are matched by hand.\n\n## Goals\n\n- match every invoice\n"
+
+
+def seed_takeover(studio: studio_support.Studio) -> dict[str, Any]:
+    studio.walk_to("DRAFT")
+    studio.ports = replace(studio.ports, malware_scanner=MarkerScannerDouble())
+    document = {
+        "source_id": "description",
+        "origin": "description.md",
+        "content_base64": base64.b64encode(DESCRIPTION).decode("ascii"),
+    }
+    return {
+        "scenario_id": studio_support.SCENARIO,
+        "mission_id": "mission-1",
+        "scenario_name": "orders",
+        "documents": [document],
+    }
+
+
+def seed_takeover_read(studio: studio_support.Studio) -> dict[str, Any]:
+    command = seed_takeover(studio)
+    studio.ok("sfx.takeover_take", **command)
+    return {"scenario_id": studio_support.SCENARIO}

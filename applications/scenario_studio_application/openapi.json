@@ -2777,6 +2777,53 @@
         "title": "CapabilityKind",
         "type": "string"
       },
+      "CapabilityNeed": {
+        "additionalProperties": false,
+        "properties": {
+          "capability_id": {
+            "anyOf": [
+              {
+                "maxLength": 256,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capability Id"
+          },
+          "outcome": {
+            "enum": [
+              "direct_reuse",
+              "realization_required",
+              "missing_capability",
+              "blocked",
+              "scope_unavailable",
+              "unavailable",
+              "conflict",
+              "incomplete"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          },
+          "statement_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Statement Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "statement_id",
+          "outcome",
+          "capability_id"
+        ],
+        "title": "CapabilityNeed",
+        "type": "object"
+      },
       "CapabilityResolution": {
         "additionalProperties": false,
         "properties": {
@@ -5594,6 +5641,36 @@
           "replacement_package_id"
         ],
         "title": "Deprecation",
+        "type": "object"
+      },
+      "DescriptionUpload": {
+        "additionalProperties": false,
+        "properties": {
+          "content_base64": {
+            "maxLength": 1400000,
+            "title": "Content Base64",
+            "type": "string"
+          },
+          "origin": {
+            "maxLength": 512,
+            "minLength": 1,
+            "title": "Origin",
+            "type": "string"
+          },
+          "source_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Source Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_id",
+          "origin",
+          "content_base64"
+        ],
+        "title": "DescriptionUpload",
         "type": "object"
       },
       "Detail": {
@@ -12611,6 +12688,48 @@
         "title": "NonFunctionalTargets",
         "type": "object"
       },
+      "NotTaken": {
+        "additionalProperties": false,
+        "properties": {
+          "line_end": {
+            "maximum": 9007199254740991,
+            "minimum": 1,
+            "title": "Line End",
+            "type": "integer"
+          },
+          "line_start": {
+            "maximum": 9007199254740991,
+            "minimum": 1,
+            "title": "Line Start",
+            "type": "integer"
+          },
+          "reason": {
+            "enum": [
+              "UNRECOGNIZED_SECTION",
+              "EXPECTED_RESULT_WITHHELD",
+              "FENCED_BLOCK",
+              "PLACEHOLDER"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "source_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Source Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_id",
+          "reason",
+          "line_start",
+          "line_end"
+        ],
+        "title": "NotTaken",
+        "type": "object"
+      },
       "OfferedPort": {
         "additionalProperties": false,
         "description": "A declared output: a result of the specification or an event other scenarios may use.",
@@ -12695,6 +12814,50 @@
           "data_classification"
         ],
         "title": "OpenOpportunityScenarioCommand",
+        "type": "object"
+      },
+      "OpenQuestion": {
+        "additionalProperties": false,
+        "properties": {
+          "group": {
+            "enum": [
+              "problem",
+              "objective",
+              "story",
+              "conditions",
+              "actors",
+              "inputs",
+              "outputs",
+              "business_rules",
+              "decision_points",
+              "integrations_required",
+              "non_functional",
+              "acceptance_criteria",
+              "unclassified"
+            ],
+            "title": "Group",
+            "type": "string"
+          },
+          "question_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Question Id",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question_id",
+          "group",
+          "text"
+        ],
+        "title": "OpenQuestion",
         "type": "object"
       },
       "OpenScenarioCommand": {
@@ -20520,6 +20683,114 @@
         "title": "ScenarioSummary",
         "type": "object"
       },
+      "ScenarioTakeoverRecord": {
+        "additionalProperties": false,
+        "description": "A scenario continued in the factory from its description; code is never part of it.",
+        "properties": {
+          "canonical_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Canonical Digest",
+            "type": "string"
+          },
+          "capability_match": {
+            "enum": [
+              "MEASURED",
+              "NOT_MEASURED"
+            ],
+            "title": "Capability Match",
+            "type": "string"
+          },
+          "capability_needs": {
+            "items": {
+              "$ref": "#/components/schemas/CapabilityNeed"
+            },
+            "title": "Capability Needs",
+            "type": "array"
+          },
+          "content_screening": {
+            "enum": [
+              "MALWARE_SCAN_CLEAN",
+              "MALWARE_SCAN_NOT_MEASURED"
+            ],
+            "title": "Content Screening",
+            "type": "string"
+          },
+          "given_by": {
+            "$ref": "#/components/schemas/PrincipalRef"
+          },
+          "not_taken": {
+            "items": {
+              "$ref": "#/components/schemas/NotTaken"
+            },
+            "title": "Not Taken",
+            "type": "array"
+          },
+          "open_questions": {
+            "items": {
+              "$ref": "#/components/schemas/OpenQuestion"
+            },
+            "title": "Open Questions",
+            "type": "array"
+          },
+          "scenario_name": {
+            "maxLength": 64,
+            "pattern": "^[a-z][a-z0-9_]*$",
+            "title": "Scenario Name",
+            "type": "string"
+          },
+          "schema_version": {
+            "const": "sfx.scenario_takeover_record.v1",
+            "title": "Schema Version",
+            "type": "string"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/TakeoverSource"
+            },
+            "minItems": 1,
+            "title": "Sources",
+            "type": "array"
+          },
+          "statements": {
+            "items": {
+              "$ref": "#/components/schemas/TakeoverStatement"
+            },
+            "title": "Statements",
+            "type": "array"
+          },
+          "tenant_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Tenant Id",
+            "type": "string"
+          },
+          "workspace_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "canonical_digest",
+          "schema_version",
+          "tenant_id",
+          "workspace_id",
+          "scenario_name",
+          "given_by",
+          "content_screening",
+          "sources",
+          "statements",
+          "open_questions",
+          "capability_match",
+          "capability_needs",
+          "not_taken"
+        ],
+        "title": "ScenarioTakeoverRecord",
+        "type": "object"
+      },
       "ScenarioTestPlan": {
         "additionalProperties": false,
         "description": "SFX-CON-07. Sandbox test plan with negative and security cases.",
@@ -22930,6 +23201,182 @@
           "cause_code"
         ],
         "title": "SuspendCommand",
+        "type": "object"
+      },
+      "TakeOverCommand": {
+        "additionalProperties": false,
+        "properties": {
+          "documents": {
+            "items": {
+              "$ref": "#/components/schemas/DescriptionUpload"
+            },
+            "title": "Documents",
+            "type": "array"
+          },
+          "mission_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Mission Id",
+            "type": "string"
+          },
+          "scenario_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Scenario Id",
+            "type": "string"
+          },
+          "scenario_name": {
+            "maxLength": 64,
+            "pattern": "^[a-z][a-z0-9_]*$",
+            "title": "Scenario Name",
+            "type": "string"
+          },
+          "workspace_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workspace_id",
+          "scenario_id",
+          "mission_id",
+          "scenario_name",
+          "documents"
+        ],
+        "title": "TakeOverCommand",
+        "type": "object"
+      },
+      "TakeoverQuery": {
+        "additionalProperties": false,
+        "properties": {
+          "scenario_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Scenario Id",
+            "type": "string"
+          },
+          "workspace_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workspace_id",
+          "scenario_id"
+        ],
+        "title": "TakeoverQuery",
+        "type": "object"
+      },
+      "TakeoverSource": {
+        "additionalProperties": false,
+        "properties": {
+          "content_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Content Digest",
+            "type": "string"
+          },
+          "origin": {
+            "maxLength": 512,
+            "minLength": 1,
+            "title": "Origin",
+            "type": "string"
+          },
+          "source_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Source Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_id",
+          "origin",
+          "content_digest"
+        ],
+        "title": "TakeoverSource",
+        "type": "object"
+      },
+      "TakeoverStatement": {
+        "additionalProperties": false,
+        "properties": {
+          "group": {
+            "enum": [
+              "problem",
+              "objective",
+              "story",
+              "conditions",
+              "actors",
+              "inputs",
+              "outputs",
+              "business_rules",
+              "decision_points",
+              "integrations_required",
+              "non_functional",
+              "acceptance_criteria",
+              "unclassified"
+            ],
+            "title": "Group",
+            "type": "string"
+          },
+          "line_end": {
+            "maximum": 9007199254740991,
+            "minimum": 1,
+            "title": "Line End",
+            "type": "integer"
+          },
+          "line_start": {
+            "maximum": 9007199254740991,
+            "minimum": 1,
+            "title": "Line Start",
+            "type": "integer"
+          },
+          "section": {
+            "maxLength": 200,
+            "minLength": 0,
+            "title": "Section",
+            "type": "string"
+          },
+          "source_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Source Id",
+            "type": "string"
+          },
+          "statement_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Statement Id",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "statement_id",
+          "group",
+          "text",
+          "source_id",
+          "section",
+          "line_start",
+          "line_end"
+        ],
+        "title": "TakeoverStatement",
         "type": "object"
       },
       "TaskCheckpointRef": {
@@ -45007,6 +45454,342 @@
           "sfx"
         ],
         "x-sfx-authority-level": "L2"
+      }
+    },
+    "/v1/sfx/takeover_read": {
+      "post": {
+        "operationId": "sfx.takeover_read",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "mode",
+            "required": false,
+            "schema": {
+              "default": "MANUAL",
+              "title": "Mode",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "level",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Level"
+            }
+          },
+          {
+            "in": "query",
+            "name": "workspace",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Workspace"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TakeoverQuery"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "canonical_digest": {
+                      "type": "string"
+                    },
+                    "operation_id": {
+                      "const": "sfx.takeover_read",
+                      "type": "string"
+                    },
+                    "record": {
+                      "$ref": "#/components/schemas/ScenarioTakeoverRecord"
+                    },
+                    "schema_id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "operation_id",
+                    "schema_id",
+                    "canonical_digest",
+                    "record"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The operation succeeded"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          }
+        },
+        "summary": "sfx.takeover_read (L0)",
+        "tags": [
+          "sfx"
+        ],
+        "x-sfx-authority-level": "L0"
+      }
+    },
+    "/v1/sfx/takeover_take": {
+      "post": {
+        "operationId": "sfx.takeover_take",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "mode",
+            "required": false,
+            "schema": {
+              "default": "MANUAL",
+              "title": "Mode",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "level",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Level"
+            }
+          },
+          {
+            "in": "query",
+            "name": "workspace",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Workspace"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TakeOverCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "canonical_digest": {
+                      "type": "string"
+                    },
+                    "operation_id": {
+                      "const": "sfx.takeover_take",
+                      "type": "string"
+                    },
+                    "record": {
+                      "$ref": "#/components/schemas/ScenarioTakeoverRecord"
+                    },
+                    "schema_id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "operation_id",
+                    "schema_id",
+                    "canonical_digest",
+                    "record"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The operation succeeded"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          }
+        },
+        "summary": "sfx.takeover_take (L1)",
+        "tags": [
+          "sfx"
+        ],
+        "x-sfx-authority-level": "L1"
       }
     },
     "/v1/sfx/validate": {

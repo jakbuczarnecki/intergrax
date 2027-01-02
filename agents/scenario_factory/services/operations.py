@@ -69,6 +69,8 @@ from ..resolution.errors import ResolutionError
 from ..resolution.strategy_decision import require_strategy_decision
 from ..safety import GateRequest
 from ..specification.validator import SpecificationInvalidError
+from ..takeover.errors import TakeoverRefused
+from ..takeover.operations import TAKEOVER_OPERATIONS
 from ..testplan import ScenarioPlanError, plan_scenario_tests
 from . import commands as c
 from .access import require_member
@@ -130,6 +132,7 @@ _OWNER_REFUSALS = (
     ScenarioPlanError,
     SfxJobConfigurationError,
     SfxPersistenceError,
+    TakeoverRefused,
 )
 
 
@@ -575,6 +578,7 @@ _OPERATIONS: tuple[Operation, ...] = (
     *LINK_OPERATIONS,
     *REGISTER_OPERATIONS,
     *REGENERATION_OPERATIONS,
+    *TAKEOVER_OPERATIONS,
 )
 
 #: Input model of every operation added here, for door schemas.

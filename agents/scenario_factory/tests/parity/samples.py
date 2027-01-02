@@ -332,6 +332,8 @@ SAMPLES: Final[dict[str, Callable[[Door], dict[str, Any]]]] = {
     ),
     "sfx.regeneration_read": lambda _: _scenario(),
     "sfx.regeneration_judge": lambda _: _scenario(run_id="run-1", results=[]),
+    "sfx.takeover_take": lambda _: _scenario(mission_id="mission-1", scenario_name="orders", documents=[]),
+    "sfx.takeover_read": lambda _: _scenario(),
     "sfx.links_propose": lambda _: _scenario(),
     "sfx.links_read": lambda _: _scenario(),
     "sfx.links_confirm": lambda _: _scenario(

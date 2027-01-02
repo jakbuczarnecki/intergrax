@@ -4,6 +4,8 @@
 
 from __future__ import annotations
 
+import base64
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -260,3 +262,23 @@ def test_the_expectations_are_frozen_by_a_person_and_hidden_from_the_generator(t
     )
     hidden = studio.refused("sfx.regeneration_read", user=studio_support.APPROVER, scenario_id="regen-1")
     assert hidden == "sfx.regeneration.author_not_independent"
+
+
+def test_a_description_is_taken_over_only_after_a_clean_scan_and_without_code(tmp_path: Path) -> None:
+    studio = studio_support.Studio(tmp_path)
+    command = register_worlds.seed_takeover(studio)
+    code = base64.b64encode(b"# Orders\n\n```python\nimport os\n```\n\ndef run():\n    return os\n")
+    coded = {**command, "documents": [{**command["documents"][0], "content_base64": code.decode("ascii")}]}
+    assert studio.refused("sfx.takeover_take", **coded).startswith("sfx.takeover.")
+
+    unscanned = build_service_layer(replace(studio.ports, malware_scanner=None))
+    content = encode({"workspace_id": studio_support.WORKSPACE, **command})
+    caller = _caller(studio_support.OPERATOR)
+    quarantined = DOORS["STUDIO"](unscanned, "sfx.takeover_take", content, caller, workspace=studio_support.WORKSPACE)
+    assert _code(quarantined).startswith("sfx.takeover.")
+    query = {"scenario_id": studio_support.SCENARIO}
+    taken = studio.ok("sfx.takeover_take", **command)
+    assert studio.ok("sfx.takeover_read", **query) == taken
+    assert studio.ok("sfx.takeover_take", **command) == taken
+    foreign = _send(studio, "sfx.takeover_read", query, _caller("other", tenant_id="tenant-b"))
+    assert "by hand" not in str(foreign) and "sfx.error" in foreign

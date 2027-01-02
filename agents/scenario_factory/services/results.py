@@ -60,6 +60,7 @@ from ..register.contracts import IntegrationUse, IntegrationUseApproval, Scenari
 from ..register.operations import IntegrationUseView, RegisterPageView
 from ..safety.recorded import SafetyReportRecord
 from ..scheduling.contracts import DiagnosisSchedule
+from ..takeover.records import ScenarioTakeoverRecord
 from ..value.contracts import CommercialHandoff
 from .approval_reads import ApprovalPackageView, PendingApprovalListView, RejectionListView, RejectionSummary
 from .customer_map_doors import CustomerMapPageView, NextStepPageView, RediagnosisView
@@ -184,6 +185,8 @@ RESULT_TYPES: Final[dict[str, tuple[type[BaseModel], ...]]] = {
     "sfx.regeneration_freeze": (RegenerationComparisonRecord,),
     "sfx.regeneration_read": (RegenerationComparisonRecord,),
     "sfx.regeneration_judge": (RegenerationComparisonRecord,),
+    "sfx.takeover_take": (ScenarioTakeoverRecord,),
+    "sfx.takeover_read": (ScenarioTakeoverRecord,),
     "sfx.links_propose": (LinkProposalsView,),
     "sfx.links_read": (LinkDeclarationView,),
     "sfx.links_confirm": (ScenarioLinkDeclaration,),

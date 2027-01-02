@@ -60,6 +60,10 @@ NOT_SENT: dict[str, str] = {
         for name in ("regeneration_freeze", "regeneration_read", "regeneration_judge")
     },
     **{
+        f"sfx.{name}": "takeover of described scenarios: no Studio screen yet; API, MCP and CLI carry it"
+        for name in ("takeover_take", "takeover_read")
+    },
+    **{
         f"sfx.{name}": "scenario links and the kill switch: no Studio screen yet; API, MCP and CLI carry it"
         for name in ("links_propose", "links_read", "links_confirm", "deployment_suspend")
     },

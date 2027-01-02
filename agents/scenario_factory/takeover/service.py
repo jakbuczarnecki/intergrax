@@ -10,7 +10,7 @@ and the record says that no malware scan was measured.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Final, Literal
@@ -23,6 +23,7 @@ from ..discovery.interview import GROUP_QUESTIONS
 from ..intake import (
     IntakeScope,
     ScreeningLimits,
+    SourceIntakeManifest,
     SourceIntakeService,
     SourceUpload,
     screen_upload,
@@ -95,7 +96,9 @@ def take_over_upload(
     claims: Sequence[CapabilityClaim] = (),
     catalog: CatalogSnapshotSource | None = None,
     measured_at: datetime | None = None,
+    keep_manifest: Callable[[SourceIntakeManifest], None] | None = None,
 ) -> ScenarioTakeoverRecord:
+    """``keep_manifest`` stores what intake released, also when another document is refused."""
     # Code is refused before intake, so that it is never released to the content store.
     texts = [_checked_text(document) for document in documents]
     _require_count(documents)
@@ -114,6 +117,8 @@ def take_over_upload(
             for document in documents
         ],
     )
+    if keep_manifest is not None:
+        keep_manifest(outcome.manifest)
     refused = [source for source in outcome.manifest.sources if source.validation_status != "SCAN_PASS"]
     if refused:
         reasons = ", ".join(reason.value for reason in outcome.findings[refused[0].source_id])

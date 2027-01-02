@@ -141,7 +141,8 @@ class Transition:
 
 
 def _transitions(objects: Any) -> list[Transition]:
-    bodies = (json.loads(item.body) for item in objects.values())
+    # Released source documents are stored as text; a lifecycle record is always a JSON object.
+    bodies = (json.loads(item.body) for item in objects.values() if bytes(item.body).startswith(b"{"))
     return sorted(
         Transition(
             body["scenario_id"],
@@ -1063,6 +1064,8 @@ WORLDS: dict[str, Build] = {
     "sfx.regeneration_freeze": _studio_world(register_worlds.seed_freeze),
     "sfx.regeneration_read": _studio_world(register_worlds.seed_expectations_read),
     "sfx.regeneration_judge": _studio_world(register_worlds.seed_judge, user_id=studio_support.APPROVER),
+    "sfx.takeover_take": _studio_world(register_worlds.seed_takeover),
+    "sfx.takeover_read": _studio_world(register_worlds.seed_takeover_read),
     "sfx.links_propose": _studio_world(register_worlds.seed_link_proposals),
     "sfx.links_read": _studio_world(register_worlds.seed_link_read),
     "sfx.links_confirm": _studio_world(register_worlds.seed_link_confirm, user_id=studio_support.APPROVER),
