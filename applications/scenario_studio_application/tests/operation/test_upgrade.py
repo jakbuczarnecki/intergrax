@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 from agents.scenario_factory.tests.persistence import support as stores
 
+from scenario_studio_application.host import approval_rights, membership
 from scenario_studio_application.operation.__main__ import main
 from scenario_studio_application.operation.backup import back_up, sha256_of
 from scenario_studio_application.operation.errors import OperationRefused
@@ -130,3 +131,22 @@ def test_the_upgrade_command(
 
     assert main(["upgrade"]) == 0
     assert "from format 0 to 1" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("command", [membership.main, approval_rights.main])
+def test_the_operator_commands_mark_a_new_directory_and_refuse_an_older_one(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, command: object
+) -> None:
+    arguments = ["--tenant", "tenant-a", "--workspace", "workspace-a", "--principal", "user-1"]
+    monkeypatch.setenv("SCENARIO_STUDIO_HOST_TENANT_ID", "tenant-a")
+    monkeypatch.setenv("SCENARIO_STUDIO_DATA_DIR", str(tmp_path / "data"))
+    if command is approval_rights.main:
+        assert membership.main(arguments) == 0
+    assert command(arguments) == 0  # type: ignore[operator]
+    marker = read_marker(tmp_path / "data")
+    assert marker is not None and marker.format == 1
+
+    (tmp_path / "data" / MARKER).unlink()
+    with pytest.raises(SystemExit):
+        command(arguments)  # type: ignore[operator]
+    assert read_marker(tmp_path / "data") is None
