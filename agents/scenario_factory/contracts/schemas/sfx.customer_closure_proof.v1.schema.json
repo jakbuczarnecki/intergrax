@@ -54,6 +54,55 @@
       "title": "KeptClass",
       "type": "object"
     },
+    "KeptField": {
+      "additionalProperties": false,
+      "description": "A field of a kept record that a person may want to decide on.",
+      "properties": {
+        "artifact_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Artifact Id",
+          "type": "string"
+        },
+        "contains": {
+          "enum": [
+            "free_text",
+            "member_identifier"
+          ],
+          "title": "Contains",
+          "type": "string"
+        },
+        "field": {
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Field",
+          "type": "string"
+        },
+        "version": {
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "title": "Version",
+          "type": "integer"
+        },
+        "workspace_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Workspace Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "workspace_id",
+        "artifact_id",
+        "version",
+        "field",
+        "contains"
+      ],
+      "title": "KeptField",
+      "type": "object"
+    },
     "NotProvenItem": {
       "additionalProperties": false,
       "properties": {
@@ -104,6 +153,40 @@
         "actor_kind"
       ],
       "title": "PrincipalRef",
+      "type": "object"
+    },
+    "RemovedDirectory": {
+      "additionalProperties": false,
+      "description": "A directory the factory made for one job or one deployed version, named without its root.",
+      "properties": {
+        "name": {
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "store": {
+          "enum": [
+            "job_workspace",
+            "scenario_runtime"
+          ],
+          "title": "Store",
+          "type": "string"
+        },
+        "workspace_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Workspace Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "store",
+        "workspace_id",
+        "name"
+      ],
+      "title": "RemovedDirectory",
       "type": "object"
     },
     "RemovedObject": {
@@ -315,10 +398,23 @@
       "title": "Kept",
       "type": "array"
     },
+    "kept_fields": {
+      "items": {
+        "$ref": "#/$defs/KeptField"
+      },
+      "title": "Kept Fields",
+      "type": "array"
+    },
     "memberships_revoked": {
       "maximum": 9007199254740991,
       "minimum": 0,
       "title": "Memberships Revoked",
+      "type": "integer"
+    },
+    "neutral_work_items": {
+      "maximum": 9007199254740991,
+      "minimum": 0,
+      "title": "Neutral Work Items",
       "type": "integer"
     },
     "not_proven": {
@@ -327,6 +423,13 @@
       },
       "minItems": 1,
       "title": "Not Proven",
+      "type": "array"
+    },
+    "removed_directories": {
+      "items": {
+        "$ref": "#/$defs/RemovedDirectory"
+      },
+      "title": "Removed Directories",
       "type": "array"
     },
     "removed_objects": {
@@ -435,10 +538,13 @@
     "removed_objects",
     "removed_without_export",
     "deletion_proofs",
+    "removed_directories",
+    "neutral_work_items",
     "memberships_revoked",
     "authority_grants_revoked",
     "stores",
     "kept",
+    "kept_fields",
     "not_proven"
   ],
   "title": "CustomerClosureProof",

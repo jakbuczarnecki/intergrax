@@ -11,7 +11,9 @@ from intergrax.collaborative_work.decision_binding_service import (
 )
 from intergrax.collaborative_work.repository import (
     CollaborativeOperationPolicyProfileRepository,
+    CollaborativePolicyRepository,
     CreateCollaborativeOperationPolicyProfileCommand,
+    CreateCollaborativePolicyRuleCommand,
     CreatePrincipalAuthorityGrantCommand,
     CreateWorkspaceMembershipCommand,
     PrincipalAuthorityGrantScopeKey,
@@ -24,19 +26,51 @@ from intergrax.collaborative_work.repository import (
 from intergrax.contracts.collaborative_work import (
     AuthorityGrantStatus,
     CollaborativeOperationPolicyProfileStatus,
+    CollaborativePolicyRuleStatus,
     MembershipStatus,
     OperationPolicyRequirement,
+    PolicyCompositionLayer,
     PolicyLayerApplicability,
     WorkspaceMembershipRole,
 )
+from intergrax.contracts.policy_action import PolicyAction
 
 from ..canonical import canonical_digest
 from ..persistence import SfxScope
 from .contracts import CustomerMember
 from .errors import CustomerRefused
 
-DECISION_AUTHORITY = "sfx.customer.decision"
+#: Opens the decision-binding operation and nothing else; the host's rights command writes the same.
+APPROVAL_SCOPE = "sfx.decision_binding.approve"
+APPROVAL_RULE_ID = "sfx-approval-workspace-allow"
 _NOT_APPLICABLE = PolicyLayerApplicability.NOT_APPLICABLE
+
+
+def approval_profile(tenant_id: str, workspace_id: str) -> CreateCollaborativeOperationPolicyProfileCommand:
+    return CreateCollaborativeOperationPolicyProfileCommand(
+        tenant_id=tenant_id,
+        workspace_id=workspace_id,
+        operation_id=TRUSTED_OPERATION_COLLABORATIVE_DECISION_BINDING_CREATE,
+        authority_scope=APPROVAL_SCOPE,
+        workspace_policy_applicability=PolicyLayerApplicability.REQUIRED,
+        resource_policy_applicability=_NOT_APPLICABLE,
+        runtime_policy_applicability=_NOT_APPLICABLE,
+        resource_requirement=OperationPolicyRequirement.NOT_APPLICABLE,
+        meaningful_side_effect_requirement=OperationPolicyRequirement.NOT_APPLICABLE,
+        status=CollaborativeOperationPolicyProfileStatus.ACTIVE,
+    )
+
+
+def approval_rule(tenant_id: str, workspace_id: str) -> CreateCollaborativePolicyRuleCommand:
+    return CreateCollaborativePolicyRuleCommand(
+        tenant_id=tenant_id,
+        workspace_id=workspace_id,
+        policy_rule_id=APPROVAL_RULE_ID,
+        layer=PolicyCompositionLayer.WORKSPACE_POLICY,
+        authority_scope=APPROVAL_SCOPE,
+        action=PolicyAction.ALLOW,
+        status=CollaborativePolicyRuleStatus.ACTIVE,
+    )
 
 
 def _own_id(principal_id: str) -> str:
@@ -56,10 +90,12 @@ class CustomerAccess:
         memberships: WorkspaceMembershipRepository,
         authority: PrincipalAuthorityRepository,
         profiles: CollaborativeOperationPolicyProfileRepository,
+        policies: CollaborativePolicyRepository,
     ) -> None:
         self._memberships = memberships
         self._authority = authority
         self._profiles = profiles
+        self._policies = policies
 
     def is_admin(self, scope: SfxScope, principal_id: str) -> bool:
         found = self._memberships.get_for_principal(
@@ -137,25 +173,27 @@ class CustomerAccess:
             workspace_id=scope.workspace_id,
             operation_id=TRUSTED_OPERATION_COLLABORATIVE_DECISION_BINDING_CREATE,
         )
-        if found is not None:
-            if found.status is not CollaborativeOperationPolicyProfileStatus.ACTIVE:
-                raise CustomerRefused("sfx.customer.differs", "the decision operation of this workspace is not active")
+        if found is not None and found.status is not CollaborativeOperationPolicyProfileStatus.ACTIVE:
+            raise CustomerRefused("sfx.customer.differs", "the decision operation of this workspace is not active")
+        if found is not None and found.authority_scope != APPROVAL_SCOPE:
             return found.authority_scope
-        self._profiles.create(
-            CreateCollaborativeOperationPolicyProfileCommand(
-                tenant_id=scope.tenant_id,
-                workspace_id=scope.workspace_id,
-                operation_id=TRUSTED_OPERATION_COLLABORATIVE_DECISION_BINDING_CREATE,
-                authority_scope=DECISION_AUTHORITY,
-                workspace_policy_applicability=_NOT_APPLICABLE,
-                resource_policy_applicability=_NOT_APPLICABLE,
-                runtime_policy_applicability=_NOT_APPLICABLE,
-                resource_requirement=OperationPolicyRequirement.NOT_APPLICABLE,
-                meaningful_side_effect_requirement=OperationPolicyRequirement.NOT_APPLICABLE,
-                status=CollaborativeOperationPolicyProfileStatus.ACTIVE,
-            )
+        # The rule first: a profile that requires it must never stand without it.
+        self._ensure_rule(scope)
+        if found is None:
+            self._profiles.create(approval_profile(scope.tenant_id, scope.workspace_id))
+        return APPROVAL_SCOPE
+
+    def _ensure_rule(self, scope: SfxScope) -> None:
+        rule = self._policies.get_effective_rule(
+            tenant_id=scope.tenant_id,
+            workspace_id=scope.workspace_id,
+            layer=PolicyCompositionLayer.WORKSPACE_POLICY,
+            authority_scope=APPROVAL_SCOPE,
         )
-        return DECISION_AUTHORITY
+        if rule is None:
+            self._policies.create(approval_rule(scope.tenant_id, scope.workspace_id))
+        elif (rule.action, rule.status) != (PolicyAction.ALLOW, CollaborativePolicyRuleStatus.ACTIVE):
+            raise CustomerRefused("sfx.customer.differs", "another rule for approvals exists in this workspace")
 
     def _ensure_membership(self, scope: SfxScope, member: CustomerMember) -> None:
         role = WorkspaceMembershipRole(member.role)

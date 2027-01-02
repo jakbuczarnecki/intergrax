@@ -4,12 +4,14 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
 from intergrax.collaborative_work.authority import CollaborativeWorkAuthorityResolver
-from intergrax.collaborative_work.content_storage import ObjectStorageArtifactContentStore
+from intergrax.collaborative_work.content_storage import ArtifactContentStore, ObjectStorageArtifactContentStore
 from intergrax.collaborative_work.decision_binding_composition import build_collaborative_decision_binding_service
 from intergrax.collaborative_work.enforcement_gate import CollaborativeWorkEnforcementGate
 from intergrax.collaborative_work.in_memory_repository import (
@@ -23,6 +25,19 @@ from intergrax.collaborative_work.in_memory_repository import (
     open_in_memory_artifact_repositories,
 )
 from intergrax.collaborative_work.policy_source import CollaborativePolicyEvaluator
+from intergrax.collaborative_work.repository import (
+    ArtifactPublicationRepository,
+    CollaborativeDecisionBindingRepository,
+    CollaborativeOperationPolicyProfileRepository,
+    CollaborativePolicyRepository,
+    PrincipalAuthorityRepository,
+    WorkArtifactRepository,
+    WorkArtifactVersionRepository,
+    WorkItemRepository,
+    WorkspaceMembershipRepository,
+)
+from intergrax.contracts.idempotency_store import IdempotencyStore
+from intergrax.integrations.contracts.object_storage import ObjectStorage
 from intergrax.runtime.execution.in_memory_decision_finalization_persistence import (
     InMemoryDecisionFinalizationPersistence,
 )
@@ -45,6 +60,7 @@ from agents.scenario_factory.customer import (
     CustomerClosureApprovalRef,
     CustomerClosureApprovalService,
     CustomerClosureRequest,
+    CustomerFiles,
     CustomerLimits,
     CustomerMember,
     CustomerOpening,
@@ -52,6 +68,9 @@ from agents.scenario_factory.customer import (
     CustomerProfile,
 )
 from agents.scenario_factory.customer.records import scan
+from agents.scenario_factory.deployment import IncidentService
+from agents.scenario_factory.deployment.composition import deployment_storage
+from agents.scenario_factory.deployment.suspension import SuspensionBoard
 from agents.scenario_factory.execution.action_approval import ActionApprovalService
 from agents.scenario_factory.intake import (
     CustomerDataPlane,
@@ -61,11 +80,12 @@ from agents.scenario_factory.intake import (
     ProcessingRef,
     SourceIntakeService,
 )
-from agents.scenario_factory.persistence import SfxArtifactStore, SfxScope
+from agents.scenario_factory.jobs.workspace import job_directory
+from agents.scenario_factory.persistence import SfxArtifactStore, SfxScope, sfx_artifact_id
 from agents.scenario_factory.services.decisions import PlatformApprovalDecisions
 from agents.scenario_factory.tests.blueprint.support import evidence, principal
-from agents.scenario_factory.tests.deployment.stop_support import incidents
-from agents.scenario_factory.tests.deployment.support import PERSON, T0, World
+from agents.scenario_factory.tests.deployment.stop_support import TARGET, incidents
+from agents.scenario_factory.tests.deployment.support import PERSON, T0, DurableStore, World
 from agents.scenario_factory.tests.intake.support import MarkerScannerDouble, upload
 from agents.scenario_factory.tests.persistence.support import (
     SCENARIO,
@@ -185,88 +205,157 @@ class _UnusedRuntimeEvaluator:
         raise AssertionError("runtime policy is not applicable here")
 
 
+@dataclass
+class Platform:
+    """The platform stores a customer host runs on."""
+
+    memberships: WorkspaceMembershipRepository
+    authority: PrincipalAuthorityRepository
+    profiles: CollaborativeOperationPolicyProfileRepository
+    policies: CollaborativePolicyRepository
+    work_items: WorkItemRepository
+    artifacts: WorkArtifactRepository
+    versions: WorkArtifactVersionRepository
+    publication: ArtifactPublicationRepository
+    bindings: CollaborativeDecisionBindingRepository
+    objects: ObjectStorage
+    content: ArtifactContentStore
+    gate: CollaborativeWorkEnforcementGate
+    decisions: PlatformApprovalDecisions
+    ledger: IdempotencyStore
+
+
+def _in_memory(fuse: Fuse, clock: Clock) -> Platform:
+    memberships = _Memberships(fuse)
+    authority = _Authority(fuse)
+    profiles = InMemoryCollaborativeOperationPolicyProfileRepository()
+    policies = InMemoryCollaborativePolicyRepository()
+    artifacts = open_in_memory_artifact_repositories()
+    objects = DictObjectStorage()
+    gate = CollaborativeWorkEnforcementGate(
+        profile_repository=profiles,
+        authority_resolver=CollaborativeWorkAuthorityResolver(
+            membership_repository=memberships,
+            delegation_repository=InMemoryAuthorityDelegationRepository(),
+            principal_authority_repository=authority,
+            clock=clock,
+        ),
+        policy_evaluator=CollaborativePolicyEvaluator(policies),
+        runtime_policy_evaluator=_UnusedRuntimeEvaluator(),
+    )
+    return Platform(
+        memberships=memberships,
+        authority=authority,
+        profiles=profiles,
+        policies=policies,
+        work_items=InMemoryWorkItemRepository(),
+        artifacts=artifacts.artifact,
+        versions=artifacts.version,
+        publication=artifacts.publication,
+        bindings=InMemoryCollaborativeDecisionBindingRepository(),
+        objects=objects,
+        content=ObjectStorageArtifactContentStore(objects),
+        gate=gate,
+        decisions=PlatformApprovalDecisions(
+            human_records=InMemoryHumanDecisionPersistence(),
+            finalizations=InMemoryDecisionFinalizationPersistence(),
+        ),
+        ledger=InMemoryIdempotencyStore(),
+    )
+
+
 class Customer:
-    def __init__(self, root: Path) -> None:
+    def __init__(
+        self, root: Path, platform: Callable[[Fuse, Clock], Platform] = _in_memory, clock: Clock | None = None
+    ) -> None:
+        """Building a second one over the same durable platform is a restarted process."""
         self.fuse = Fuse()
-        self.clock = Clock()
-        memberships = self.memberships = _Memberships(self.fuse)
-        authority = _Authority(self.fuse)
-        profiles = InMemoryCollaborativeOperationPolicyProfileRepository()
-        work_items = InMemoryWorkItemRepository()
-        artifacts = open_in_memory_artifact_repositories()
-        bindings = InMemoryCollaborativeDecisionBindingRepository()
-        self.objects = DictObjectStorage()
+        self.clock = clock or Clock()
+        stores = self.platform = platform(self.fuse, self.clock)
         records = self.records = _Store(
-            work_items=work_items,
-            artifacts=artifacts.artifact,
-            versions=artifacts.version,
-            publication=artifacts.publication,
-            content=ObjectStorageArtifactContentStore(self.objects),
-            decision_bindings=bindings,
+            work_items=stores.work_items,
+            artifacts=stores.artifacts,
+            versions=stores.versions,
+            publication=stores.publication,
+            content=stores.content,
+            decision_bindings=stores.bindings,
         )
         records.fuse = self.fuse
-        gate = CollaborativeWorkEnforcementGate(
-            profile_repository=profiles,
-            authority_resolver=CollaborativeWorkAuthorityResolver(
-                membership_repository=memberships,
-                delegation_repository=InMemoryAuthorityDelegationRepository(),
-                principal_authority_repository=authority,
-                clock=self.clock,
-            ),
-            policy_evaluator=CollaborativePolicyEvaluator(InMemoryCollaborativePolicyRepository()),
-            runtime_policy_evaluator=_UnusedRuntimeEvaluator(),
-        )
-        decisions = PlatformApprovalDecisions(
-            human_records=InMemoryHumanDecisionPersistence(), finalizations=InMemoryDecisionFinalizationPersistence()
-        )
         wiring: dict[str, Any] = {
             "bindings": build_collaborative_decision_binding_service(
-                work_item_repository=work_items,
-                work_artifact_version_repository=artifacts.version,
-                binding_repository=bindings,
-                enforcement_gate=gate,
+                work_item_repository=stores.work_items,
+                work_artifact_version_repository=stores.versions,
+                binding_repository=stores.bindings,
+                enforcement_gate=stores.gate,
                 clock=self.clock,
             ),
-            "artifact_versions": artifacts.version,
-            "authority": gate,
-            "decisions": decisions,
+            "artifact_versions": stores.versions,
+            "authority": stores.gate,
+            "decisions": stores.decisions,
         }
         self.approvals = CustomerClosureApprovalService(**wiring)
         self.audit = AuditExportService(
             records=records,
             bindings=wiring["bindings"],
             action_approvals=ActionApprovalService(**wiring),
-            rejections=decisions,
-            ledger=InMemoryIdempotencyStore(),
+            rejections=stores.decisions,
+            ledger=stores.ledger,
             approvals=AuditExportApprovalService(**wiring),
             clock=self.clock,
         )
-        self.eraser = _Eraser(self.objects)
+        self.eraser = _Eraser(stores.objects)
         self.eraser.fuse = self.fuse
-        self.access = CustomerAccess(memberships=memberships, authority=authority, profiles=profiles)
-        self.intake = SourceIntakeService(
-            content_store=ObjectStorageArtifactContentStore(self.objects), scanner=MarkerScannerDouble()
+        self.access = CustomerAccess(
+            memberships=stores.memberships,
+            authority=stores.authority,
+            profiles=stores.profiles,
+            policies=stores.policies,
         )
+        self.intake = SourceIntakeService(content_store=stores.content, scanner=MarkerScannerDouble())
         self.plane = CustomerDataPlane(records=records, intake=self.intake, eraser=self.eraser, clock=self.clock)
         self.opening = CustomerOpening(
             host_tenant_id=TENANT, records=records, access=self.access, plane=self.plane, clock=self.clock
         )
-        open_scenario(records)
+        if WORK_ITEM not in records.work_item_ids(HOME):
+            open_scenario(records)
         self.root = root
+        self.workspace_root = root / "jobs"
+        self.runtime_root = root / "runtime"
         self.destination = root / "export"
         self.deployment: World | None = None
 
+    @property
+    def objects(self) -> DictObjectStorage:
+        """Of the in-memory platform only."""
+        assert isinstance(self.platform.objects, DictObjectStorage)
+        return self.platform.objects
+
+    @property
+    def memberships(self) -> _Memberships:
+        """Of the in-memory platform only."""
+        assert isinstance(self.platform.memberships, _Memberships)
+        return self.platform.memberships
+
     def closing(self) -> CustomerClosing:
-        assert self.deployment is not None
+        stops = (
+            IncidentService(
+                records=self.records,
+                board=SuspensionBoard(DurableStore(self.root / "documents.jsonl")),
+                clock=self.clock,
+            )
+            if self.deployment is None
+            else incidents(self.deployment)
+        )
         return CustomerClosing(
             host_tenant_id=TENANT,
             records=self.records,
             access=self.access,
             approvals=self.approvals,
-            incidents=incidents(self.deployment),
+            incidents=stops,
             audit=self.audit,
             plane=self.plane,
             eraser=self.eraser,
+            files=CustomerFiles(workspace_root=self.workspace_root, runtime_root=self.runtime_root),
             clock=self.clock,
         )
 
@@ -310,9 +399,52 @@ class Customer:
         )
         self.deploy()
 
+    def job(self, job_id: str = "job-1") -> Path:
+        """One engineering job of the customer and the directory it generated into."""
+        scope = HOME
+        record = c.EngineeringJobRecord.sealed(
+            tenant_id=TENANT,
+            workspace_id=scope.workspace_id,
+            work_item_id=WORK_ITEM,
+            scenario_id=SCENARIO,
+            artifact_id=sfx_artifact_id(SCENARIO, "engineering-job", job_id),
+            version=1,
+            created_at=_stamp(self.clock()),
+            created_by=person(ADMIN),
+            handoff_request_ref=c.ArtifactVersionRef(
+                artifact_id=sfx_artifact_id(SCENARIO, "handoff", job_id),
+                version=1,
+                schema_id="sfx.engineering_handoff_request.v1",
+                canonical_digest="sha256:" + "0" * 64,
+            ),
+            mode="DETERMINISTIC_SCAFFOLD",
+            job_state="QUEUED",
+            assignment_id="assignment-1",
+            execution_link_id=None,
+            task_checkpoint_ref=None,
+            sef_job_ref=None,
+            attempt=1,
+            max_attempts=1,
+            output=None,
+            failure=None,
+        )
+        self.records.append_envelope(scope, record)
+        directory = job_directory(self.workspace_root, scope, job_id)
+        (directory / "applications").mkdir(parents=True)
+        (directory / "applications" / "generated.py").write_text(f"# {MARKER}\n", "utf-8")
+        return directory
+
+    def runtime_directory(self) -> Path:
+        """What the deployed scenario stored for itself."""
+        assert self.deployment is not None
+        directory = deployment_storage(self.runtime_root, HOME, TARGET[2], self.deployment.new.package_checksum)
+        assert directory.is_dir()
+        (directory / "trace.db").write_text(MARKER, "utf-8")
+        return directory
+
     def deploy(self) -> None:
         sessions = SessionManager(InMemorySessionStorage())
-        backend = Backend(records=self.records, sessions=sessions, content=self.objects, bindings=None)
+        backend = Backend(records=self.records, sessions=sessions, content=DictObjectStorage(), bindings=None)
         self.deployment = World(self.root, backend)
         self.deployment.service.deploy(HOME, self.deployment.order(), deployed_by=PERSON)
 
@@ -356,7 +488,7 @@ class Customer:
             for scope in SCOPES
             for principal_id in principals
             for member in [
-                self.memberships.get_for_principal(
+                self.platform.memberships.get_for_principal(
                     tenant_id=TENANT, workspace_id=scope.workspace_id, principal_id=principal_id
                 )
             ]
