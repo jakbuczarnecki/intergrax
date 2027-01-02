@@ -1,0 +1,6 @@
+invoice_id,line_no,project_id,role,period_from,period_to,hours,hourly_rate,currency,document_type,corrects_invoice_id
+V5,1,BB,qa,2026-05-01,2026-05-31,4,70.00,CHF,INVOICE,
+V6,1,BB,dev,2026-06-01,2026-06-15,8,140.00,CHF,INVOICE,
+V6,2,BB,dev,2026-06-16,2026-06-30,8,150.00,CHF,INVOICE,
+V6,3,BB,qa,2026-06-01,2026-06-30,6,100.00,CHF,INVOICE,
+V6,4,BC,qa,2026-06-01,2026-06-30,5,95.00,CHF,INVOICE,

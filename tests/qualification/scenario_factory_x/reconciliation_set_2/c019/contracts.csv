@@ -1,0 +1,6 @@
+contract_id,project_id,role,hourly_rate,currency,valid_from,valid_to,monthly_hours_cap
+K1,M1,analyst,80.00,GBP,2026-06-01,2026-12-31,20
+K2,M1,lead,140.00,GBP,2026-06-15,2026-12-31,160
+K3,M2,analyst,85.00,GBP,2026-01-01,2026-06-15,160
+K4,M2,dev,100.00,GBP,2026-01-01,2026-12-31,160
+K5,M3,dev,105.00,GBP,2026-01-01,2026-12-31,160

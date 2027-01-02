@@ -1,0 +1,49 @@
+{
+ "losses": [
+  {
+   "kind": "UNBILLED_WORK",
+   "records": [
+    "time_entries.csv:h1"
+   ],
+   "amount": "180.00"
+  }
+ ],
+ "undecided": [
+  {
+   "records": [
+    "time_entries.csv:a2"
+   ],
+   "why": "hours not known and the billed hours are used up"
+  },
+  {
+   "records": [
+    "invoice_lines.csv:A:2"
+   ],
+   "why": "contract rate not known"
+  },
+  {
+   "records": [
+    "time_entries.csv:b2"
+   ],
+   "why": "contract rate not known"
+  },
+  {
+   "records": [
+    "invoice_lines.csv:A:3"
+   ],
+   "why": "billed rate not known"
+  },
+  {
+   "records": [
+    "time_entries.csv:e1"
+   ],
+   "why": "billable flag not known, no billed hours left"
+  },
+  {
+   "records": [
+    "invoice_lines.csv:B:3"
+   ],
+   "why": "billed hours not known"
+  }
+ ]
+}

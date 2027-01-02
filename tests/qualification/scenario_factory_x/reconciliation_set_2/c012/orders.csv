@@ -1,0 +1,6 @@
+order_id,line_no,supplier_id,item_id,quantity,unit_price,currency,ordered_on
+T1,1,B,STEEL,1000,1.10,EUR,2026-02-05
+T1,2,B,ZINC,200,3.00,EUR,2026-02-05
+T1,3,B,COPPER,300,8.40,EUR,2026-02-05
+T1,4,B,TIN,100,25.00,EUR,2026-02-05
+T1,5,B,LEAD,90,2.00,EUR,2026-02-05

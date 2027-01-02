@@ -1,0 +1,7 @@
+invoice_id,line_no,supplier_id,order_id,order_line_no,item_id,quantity,unit_price,currency,invoiced_on,document_type,corrects_invoice_id
+N1,1,T,J1,1,MOTOR,12,189000.00,JPY,2026-03-05,INVOICE,
+N1,2,T,J1,2,DRIVE,12,95000.00,JPY,2026-03-05,INVOICE,
+N1,3,T,J1,3,CABLE,1500,340.00,JPY,2026-03-05,INVOICE,
+N2,1,T,J2,1,MOTOR,4,189000.00,JPY,2026-03-19,INVOICE,
+N2,2,T,J2,2,PANEL,3,1260000.00,JPY,2026-03-19,INVOICE,
+N3,1,T,J1,3,CABLE,500,340.00,JPY,2026-03-26,INVOICE,

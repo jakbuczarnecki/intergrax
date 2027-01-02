@@ -5,12 +5,13 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 from typing import Final
 
 from .case import Case, Row
+from .cover import Allowed, Billed, Cover
 from .errors import refused
 from .netting import BilledShape, NetLine, below, money_terms, net_lines, quantity_terms, unique_rows
 from .outcome import (
@@ -66,40 +67,6 @@ def _rate_problem(contract: Row, currency: str) -> UndecidedCode | None:
     return None if contract.texts["currency"] == currency else "other_currency"
 
 
-@dataclass(slots=True)
-class _Billed:
-    """One invoice line and the hours of it that no time entry has used yet."""
-
-    line: NetLine
-    left: Decimal
-
-    def covers(self, project: str, role: str, day: date) -> bool:
-        row = self.line.row
-        start, end = row.dates["period_from"], row.dates["period_to"]
-        return (
-            row.texts["project_id"] in ("", project)
-            and row.texts["role"] in ("", role)
-            and (start is None or start <= day)
-            and (end is None or end >= day)
-        )
-
-    @property
-    def known(self) -> bool:
-        row = self.line.row
-        stated = all((row.texts["project_id"], row.texts["role"], row.dates["period_from"], row.dates["period_to"]))
-        return stated and self.line.blocked is None and self.line.quantity is not None
-
-
-@dataclass(slots=True)
-class _Allowed:
-    """One billable entry within its contract and cap."""
-
-    row: Row
-    allowed: Decimal
-    uncovered: Decimal
-    sources: list[_Billed] = field(default_factory=list)
-
-
 def evaluate_time(case: Case) -> Outcome:
     outcome = Outcome()
     contracts = case.rows["contracts.csv"]
@@ -147,10 +114,10 @@ def _underbilled(case: Case, line: NetLine, contract: Row, outcome: Outcome) -> 
     outcome.calculations.append(Calculation(("UNDERBILLED_RATE",), records, amount, expressed))
 
 
-def _billable(case: Case, outcome: Outcome) -> tuple[list[Row], set[tuple[str, str]]]:
-    """The billable entries, and the (project, role) pairs with an entry that may or may not count."""
+def _billable(case: Case, outcome: Outcome) -> tuple[list[Row], list[Row]]:
+    """The billable entries in date order, and the entries that may or may not count."""
     entries: list[Row] = []
-    doubtful: set[tuple[str, str]] = set()
+    doubtful: list[Row] = []
     for row in unique_rows(case.rows["time_entries.csv"], outcome):
         billable = row.texts["billable"]
         if billable not in ("yes", "no", ""):
@@ -162,7 +129,7 @@ def _billable(case: Case, outcome: Outcome) -> tuple[list[Row], set[tuple[str, s
         if stated and row.texts["project_id"] and row.texts["role"]:
             entries.append(row)
             continue
-        doubtful.add((row.texts["project_id"], row.texts["role"]))
+        doubtful.append(row)
         if day is None or case.period_from <= day <= case.period_to:
             outcome.open([row], "missing_value", "the entry lacks a value that says whether it is billable work")
     entries.sort(key=lambda item: (item.dates["worked_on"] or date.max, item.ref.key))
@@ -171,7 +138,7 @@ def _billable(case: Case, outcome: Outcome) -> tuple[list[Row], set[tuple[str, s
 
 def _unbilled(case: Case, lines: Sequence[NetLine], contracts: Sequence[Row], outcome: Outcome) -> None:
     entries, doubtful = _billable(case, outcome)
-    billed = [_Billed(line, line.quantity if line.quantity is not None else Decimal(0)) for line in lines]
+    billed = [Billed(line, line.quantity if line.quantity is not None else Decimal(0)) for line in lines]
     billed.sort(
         key=lambda item: (
             item.line.row.dates["period_to"] or date.max,
@@ -179,8 +146,9 @@ def _unbilled(case: Case, lines: Sequence[NetLine], contracts: Sequence[Row], ou
             item.line.row.ref.key,
         )
     )
+    cover = Cover(billed, doubtful)
     #: Entries by contract row and calendar month; the cap holds for one such group.
-    months: dict[tuple[str, int, int], list[_Allowed]] = {}
+    months: dict[tuple[str, int, int], list[Allowed]] = {}
     used: dict[tuple[str, int, int], Decimal] = {}
     held: dict[tuple[str, int, int], Row] = {}
     for row in entries:
@@ -200,47 +168,25 @@ def _unbilled(case: Case, lines: Sequence[NetLine], contracts: Sequence[Row], ou
         held[group] = found.contract
         cap = found.contract.numbers["monthly_hours_cap"]
         spent = used.get(group, Decimal(0))
-        allowed = hours if cap is None else max(min(hours, EXACT.subtract(cap, spent)), Decimal(0))
         used[group] = EXACT.add(spent, hours)
-        item = _Allowed(row, allowed, allowed)
-        for source in billed:
-            if item.uncovered and source.left > 0 and source.covers(project, role, day):
-                taken = min(source.left, item.uncovered)
-                source.left = EXACT.subtract(source.left, taken)
-                item.uncovered = EXACT.subtract(item.uncovered, taken)
-                item.sources.append(source)
-        months.setdefault(group, []).append(item)
+        room = None if cap is None else EXACT.subtract(cap, spent)
+        months.setdefault(group, []).append(cover.take(row, found.contract, hours, room))
+    cover.mark_open()
     for group, items in months.items():
-        _month(case, held[group], items, billed, doubtful, outcome)
+        _month(case, held[group], items, outcome)
 
 
-def _month(
-    case: Case,
-    contract: Row,
-    items: Sequence[_Allowed],
-    billed: Sequence[_Billed],
-    doubtful: set[tuple[str, str]],
-    outcome: Outcome,
-) -> None:
-    lost = [
-        item for item in items
-        if item.uncovered > 0 and case.period_from <= (item.row.dates["worked_on"] or date.min) <= case.period_to
-    ]  # fmt: skip
+def _month(case: Case, contract: Row, items: Sequence[Allowed], outcome: Outcome) -> None:
+    judged = [i for i in items if case.period_from <= (i.row.dates["worked_on"] or date.min) <= case.period_to]
+    unclear = [i.row for i in judged if not i.settled or (i.uncovered > 0 and i.reachable)]
+    if unclear:
+        outcome.open(unclear, "missing_value", "an incomplete billed line or entry can change what covers the entry")
+    lost = [i for i in judged if i.settled and i.uncovered > 0 and not i.reachable]
     if not lost:
         return
-    project, role = contract.texts["project_id"], contract.texts["role"]
     cap = contract.numbers["monthly_hours_cap"]
-    rows = [item.row for item in lost]
     if cap is None:
-        outcome.open(rows, "missing_value", f"{contract.ref.text()} states no monthly cap")
-        return
-    unclear = [
-        source for source in billed
-        if not source.known
-        and any(source.covers(project, role, item.row.dates["worked_on"] or date.min) for item in lost)
-    ]  # fmt: skip
-    if unclear or (project, role) in doubtful:
-        outcome.open(rows, "missing_value", "a billed line or an entry of this project and role is incomplete")
+        outcome.open([i.row for i in lost], "missing_value", f"{contract.ref.text()} states no monthly cap")
         return
     rate = contract.numbers["hourly_rate"]
     assert rate is not None  # checked before the entry was kept
@@ -257,13 +203,13 @@ def _month(
 
 
 def _terms(
-    case: Case, contract: Row, items: Sequence[_Allowed], lost: Sequence[_Allowed]
+    case: Case, contract: Row, items: Sequence[Allowed], lost: Sequence[Allowed]
 ) -> tuple[tuple[Term, ...], Term]:
     """All work of the contract month, not above the cap, less the invoice lines that cover it."""
     factor = (contract, "hourly_rate")
     counted = {item.row.ref for item in lost}
     terms = [Term("PLUS", i.row, ("hours",), (factor,), context=i.row.ref not in counted) for i in items]
-    sources: dict[str, _Billed] = {s.line.row.ref.key: s for i in items for s in i.sources}
+    sources: dict[str, Billed] = {s.line.row.ref.key: s for i in items for s in i.sources}
     for source in sources.values():
         # A line in another currency still bills the hours, but cannot stand in a sum of this one.
         if source.line.row.texts["currency"] == case.currency:

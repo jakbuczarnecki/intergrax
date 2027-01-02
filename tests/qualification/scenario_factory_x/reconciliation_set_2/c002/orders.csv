@@ -1,0 +1,6 @@
+order_id,line_no,supplier_id,item_id,quantity,unit_price,currency,ordered_on
+PO10,1,S9,PAPER,80,3.20,GBP,2026-02-27
+PO10,2,S9,TONER,12,48.00,GBP,2026-02-27
+PO10,3,S9,STAPLE,50,1.15,GBP,2026-02-27
+PO11,1,S9,PAPER,80,3.20,GBP,2026-03-13
+PO11,2,S9,TONER,12,48.00,GBP,2026-03-13

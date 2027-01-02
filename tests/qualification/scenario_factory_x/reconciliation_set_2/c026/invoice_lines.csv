@@ -1,0 +1,6 @@
+invoice_id,line_no,project_id,role,period_from,period_to,hours,hourly_rate,currency,document_type,corrects_invoice_id
+R1,1,D,consultant,2026-11-01,2026-11-30,88,95.00,GBP,INVOICE,
+R1,2,D,senior,2026-11-01,2026-11-30,12,135.00,GBP,INVOICE,
+R2,1,E,consultant,2026-11-01,2026-11-30,16,89.00,GBP,INVOICE,
+R2,2,E,senior,2026-11-01,2026-11-30,5,140.00,GBP,INVOICE,
+R3,1,F,consultant,2026-11-01,2026-11-30,14.5,90.00,GBP,INVOICE,

@@ -1,0 +1,7 @@
+order_id,line_no,supplier_id,item_id,quantity,unit_price,currency,ordered_on
+C1,1,V,LENS,40,55.00,GBP,2026-02-17
+C1,2,V,FRAME,100,12.00,GBP,2026-02-17
+C2,1,Z,CHIP,1000,0.90,USD,2026-02-17
+C3,1,V,LENS,10,70.00,EUR,2026-02-20
+C3,2,V,CASE,200,1.80,GBP,2026-02-20
+C4,1,V,CLOTH,500,0.40,GBP,2026-02-20

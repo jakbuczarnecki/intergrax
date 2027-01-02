@@ -1,0 +1,6 @@
+contract_id,project_id,role,hourly_rate,currency,valid_from,valid_to,monthly_hours_cap
+K1,BB,dev,140.00,CHF,2026-01-01,2026-06-15,160
+K2,BB,dev,150.00,CHF,2026-06-16,2026-12-31,160
+K3,BB,qa,100.00,CHF,2026-01-01,2026-12-31,160
+K4,BC,dev,145.00,CHF,2026-05-01,2026-05-31,160
+K5,BC,qa,95.00,CHF,2026-01-01,2026-12-31,160

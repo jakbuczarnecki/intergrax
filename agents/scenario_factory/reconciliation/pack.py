@@ -18,7 +18,7 @@ from .outcome import EXACT, Outcome
 from .time_to_contract import evaluate_time
 
 RULE_PACK_ID: Final = "sfx_reconciliation"
-RULE_PACK_VERSION: Final = "1.0.0"
+RULE_PACK_VERSION: Final = "1.0.1"
 #: Who wrote the rules; none of them may have labelled the set the pack is measured on.
 RULE_PACK_AUTHORS: Final = ("sfx-w6a",)
 #: The modules whose content is the rule pack.
@@ -28,6 +28,7 @@ RULE_MODULES: Final = (
     "netting.py",
     "invoice_to_order.py",
     "time_to_contract.py",
+    "cover.py",
     "pack.py",
 )
 

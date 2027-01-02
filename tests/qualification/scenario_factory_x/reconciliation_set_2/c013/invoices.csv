@@ -1,0 +1,7 @@
+invoice_id,line_no,supplier_id,order_id,order_line_no,item_id,quantity,unit_price,currency,invoiced_on,document_type,corrects_invoice_id
+W1,1,G,F1,1,DIESEL,5000,1.09,USD,2026-03-06,INVOICE,
+W1,2,G,F1,2,ADDITIVE,26,16.00,USD,2026-03-06,INVOICE,
+W1,3,G,F1,3,OIL,200,4.40,USD,2026-03-06,INVOICE,
+W1,4,G,F1,4,GREASE,40,6.00,USD,2026-03-06,INVOICE,
+W2,1,G,F1,5,COOLANT,100,3.09,USD,2026-03-13,INVOICE,
+W2,2,G,F1,5,COOLANT,0.8,3.00,USD,2026-03-20,INVOICE,

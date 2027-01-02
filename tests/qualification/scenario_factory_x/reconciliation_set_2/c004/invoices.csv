@@ -1,0 +1,7 @@
+invoice_id,line_no,supplier_id,order_id,order_line_no,item_id,quantity,unit_price,currency,invoiced_on,document_type,corrects_invoice_id
+F1,1,D,Z1,1,CEMENT,100,22.50,PLN,2026-03-06,INVOICE,
+F1,2,D,Z1,2,SAND,40,90.00,PLN,2026-03-06,INVOICE,
+F1,3,D,Z1,3,BRICK,3000,1.20,PLN,2026-03-06,INVOICE,
+F2,1,D,Z2,1,CEMENT,100,22.50,PLN,2026-03-20,INVOICE,
+F3,1,E,Z2,2,REBAR,5,2840.00,PLN,2026-03-20,INVOICE,
+F4,1,E,,,NAILS,3,35.00,PLN,2026-03-21,INVOICE,

@@ -1,0 +1,37 @@
+{
+ "losses": [
+  {
+   "kind": "OVERBILLED_QUANTITY",
+   "records": [
+    "invoices.csv:S4:1"
+   ],
+   "amount": "35.00"
+  }
+ ],
+ "undecided": [
+  {
+   "records": [
+    "invoices.csv:S1:1"
+   ],
+   "why": "one receipt has no quantity and could cover the billed 100"
+  },
+  {
+   "records": [
+    "invoices.csv:S1:3"
+   ],
+   "why": "ordered price not known"
+  },
+  {
+   "records": [
+    "invoices.csv:S1:4"
+   ],
+   "why": "billed price not known"
+  },
+  {
+   "records": [
+    "invoices.csv:S3:1"
+   ],
+   "why": "uncovered repeat of the timer line but its price is not known"
+  }
+ ]
+}

@@ -1,0 +1,9 @@
+entry_id,project_id,person_id,role,worked_on,hours,billable
+a,G,hana,dev,2026-12-01,8,yes
+b,G,hana,dev,2026-12-08,8,yes
+c,G,hana,dev,2026-12-15,8,yes
+d,G,ian,qa,2026-12-02,9,yes
+e,H,jan,dev,2026-12-03,10,yes
+f,H,kit,pm,2026-12-04,2,no
+g,H,kit,pm,2026-12-07,6,yes
+h,H,liv,qa,2026-12-09,4,yes

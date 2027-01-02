@@ -1,0 +1,6 @@
+contract_id,project_id,role,hourly_rate,currency,valid_from,valid_to,monthly_hours_cap
+K1,D,consultant,95.00,GBP,2026-01-01,2026-12-31,100
+K2,D,senior,135.00,GBP,2026-01-01,2026-12-31,160
+K3,E,consultant,99.00,GBP,2026-01-01,2026-12-31,160
+K4,E,senior,140.00,GBP,2026-01-01,2026-12-31,160
+K5,F,consultant,90.00,GBP,2026-01-01,2026-12-31,160

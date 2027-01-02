@@ -1,0 +1,9 @@
+entry_id,project_id,person_id,role,worked_on,hours,billable
+m,BB,pola,dev,2026-05-29,8,yes
+a,BB,pola,dev,2026-06-15,8,yes
+b,BB,pola,dev,2026-06-16,8,yes
+n,BB,rafa,qa,2026-05-20,4,yes
+c,BB,rafa,qa,2026-06-10,6,yes
+d,BB,rafa,qa,2026-07-01,6,yes
+e,BC,sara,dev,2026-06-04,7,yes
+f,BC,tomek,qa,2026-06-05,5,yes

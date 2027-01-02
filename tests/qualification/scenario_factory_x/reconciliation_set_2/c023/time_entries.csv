@@ -1,0 +1,14 @@
+entry_id,project_id,person_id,role,worked_on,hours,billable
+a1,U,jo,dev,2026-08-03,8,yes
+a3,U,jo,dev,2026-08-05,8,yes
+a2,U,jo,dev,2026-08-27,,yes
+b1,U,kai,qa,2026-08-06,6,yes
+b2,U,kai,qa,2026-08-10,5,yes
+c1,U,lea,pm,2026-08-11,4,yes
+d1,V,max,dev,2026-08-03,8,yes
+d2,V,max,dev,2026-08-04,8,yes
+d3,V,max,dev,2026-08-20,,yes
+e2,V,nia,qa,2026-08-11,5,yes
+e1,V,nia,qa,2026-08-12,7,
+g1,V,oto,pm,2026-08-14,6,yes
+h1,V,pia,ops,2026-08-18,3,yes

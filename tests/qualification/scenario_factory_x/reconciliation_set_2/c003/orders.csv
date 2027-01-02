@@ -1,0 +1,6 @@
+order_id,line_no,supplier_id,item_id,quantity,unit_price,currency,ordered_on
+P1,1,K,COFFEE,60,14.00,USD,2026-02-26
+P1,2,K,FILTER,200,0.80,USD,2026-02-26
+P1,3,K,CUP,1000,0.12,USD,2026-02-26
+P1,4,K,LID,1000,0.06,USD,2026-02-26
+P1,5,K,SYRUP,24,7.00,USD,2026-02-26

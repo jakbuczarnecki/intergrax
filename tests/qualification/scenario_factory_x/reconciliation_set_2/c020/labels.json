@@ -1,0 +1,19 @@
+{
+ "losses": [
+  {
+   "kind": "UNBILLED_WORK",
+   "records": [
+    "time_entries.csv:f4"
+   ],
+   "amount": "1200.00"
+  },
+  {
+   "kind": "UNDERBILLED_RATE",
+   "records": [
+    "invoice_lines.csv:A:2"
+   ],
+   "amount": "220.00"
+  }
+ ],
+ "undecided": []
+}

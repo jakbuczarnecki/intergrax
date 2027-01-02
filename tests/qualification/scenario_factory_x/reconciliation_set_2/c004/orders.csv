@@ -1,0 +1,6 @@
+order_id,line_no,supplier_id,item_id,quantity,unit_price,currency,ordered_on
+Z1,1,D,CEMENT,100,22.50,PLN,2026-02-23
+Z1,2,D,SAND,40,90.00,PLN,2026-02-23
+Z1,3,D,BRICK,3000,1.20,PLN,2026-02-23
+Z2,1,D,CEMENT,100,23.00,PLN,2026-03-09
+Z2,2,E,REBAR,5,2800.00,PLN,2026-03-09

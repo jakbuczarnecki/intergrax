@@ -69,6 +69,8 @@ class PackMeasurement:
     undecided_found: int
     #: Labelled undecided records that the pack counted as a loss; each is an error.
     undecided_counted_as_loss: int
+    #: Records the pack left undecided that no label calls undecided: caution beyond the labels.
+    undecided_unlabelled: int
 
     def score(self, kind: str) -> Score:
         return dict(self.by_kind)[kind]
@@ -164,6 +166,13 @@ def measure(directory: Path, *, authors: Collection[str] = RULE_PACK_AUTHORS) ->
         ),
         undecided_counted_as_loss=sum(
             any(key[0] == name and key[2] & records for key in predicted) for name, records in open_labels
+        ),
+        undecided_unlabelled=sum(
+            len(
+                {ref.text() for item in outcome.undecided for ref in item.records}
+                - {record for case_name, records in open_labels if case_name == name for record in records}
+            )
+            for name, outcome in outcomes.items()
         ),
     )
 

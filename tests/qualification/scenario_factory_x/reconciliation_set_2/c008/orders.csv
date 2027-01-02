@@ -1,0 +1,7 @@
+order_id,line_no,supplier_id,item_id,quantity,unit_price,currency,ordered_on
+U1,1,W,FILM,120,11.00,USD,2026-03-10
+U1,2,W,TAPE,300,1.40,USD,2026-03-10
+U1,3,W,BOX,800,0.75,USD,2026-03-10
+U1,4,W,PALLET,60,13.00,USD,2026-03-10
+U1,5,W,WRAP,40,25.00,USD,2026-03-10
+U1,6,W,LABEL,500,0.20,USD,2026-03-10

@@ -1,0 +1,7 @@
+invoice_id,line_no,supplier_id,order_id,order_line_no,item_id,quantity,unit_price,currency,invoiced_on,document_type,corrects_invoice_id
+H1,1,X,L1,1,OAK,110,210.00,SEK,2026-03-12,INVOICE,
+H1,2,X,L1,2,PINE,100,95.00,SEK,2026-03-12,INVOICE,
+H1,3,X,L1,3,PINE,100,95.00,SEK,2026-03-12,INVOICE,
+H2,1,Y,L1,4,OAK,50,225.00,SEK,2026-03-13,INVOICE,
+H3,1,X,L1,5,BIRCH,25,150.00,SEK,2026-03-13,INVOICE,
+H4,1,X,L1,5,BIRCH,35,152.25,SEK,2026-03-24,INVOICE,

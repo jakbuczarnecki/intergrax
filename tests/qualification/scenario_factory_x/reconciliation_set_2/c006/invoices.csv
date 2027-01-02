@@ -1,0 +1,9 @@
+invoice_id,line_no,supplier_id,order_id,order_line_no,item_id,quantity,unit_price,currency,invoiced_on,document_type,corrects_invoice_id
+G1,1,N,,,GLOVE,200,2.25,EUR,2026-03-06,INVOICE,
+G2,4,N,Q1,2,MASK,1000,0.30,EUR,2026-03-05,INVOICE,
+G1,2,N,,,MASK,500,0.33,EUR,2026-03-16,INVOICE,
+G1,3,O,,,HELMET,25,18.00,EUR,2026-03-06,INVOICE,
+G2,1,N,,,GOGGLE,30,9.00,EUR,2026-03-05,INVOICE,
+G2,2,P,Q3,2,HELMET,10,19.00,EUR,2026-03-14,INVOICE,
+G2,3,N,,,EARPLUG,100,0.25,EUR,2026-03-14,INVOICE,
+G3,1,N,,,GOGGLE,30,9.00,EUR,2026-03-23,INVOICE,

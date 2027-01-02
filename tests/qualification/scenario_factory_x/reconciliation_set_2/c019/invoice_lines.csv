@@ -1,0 +1,7 @@
+invoice_id,line_no,project_id,role,period_from,period_to,hours,hourly_rate,currency,document_type,corrects_invoice_id
+B1,1,M1,analyst,2026-06-01,2026-06-30,20,80.00,GBP,INVOICE,
+B1,2,M1,lead,2026-06-15,2026-06-30,7,140.00,GBP,INVOICE,
+B2,1,M2,analyst,2026-06-01,2026-06-15,7,85.00,GBP,INVOICE,
+B2,2,M2,dev,2026-06-01,2026-06-30,8,100.00,GBP,INVOICE,
+B3,1,M3,dev,2026-06-01,2026-06-30,10,115.00,GBP,INVOICE,
+B3,2,M3,dev,2026-06-01,2026-06-30,4,102.90,GBP,INVOICE,

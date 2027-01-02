@@ -1,0 +1,51 @@
+{
+ "losses": [
+  {
+   "kind": "OVERPRICED",
+   "records": [
+    "invoices.csv:Y1:2"
+   ],
+   "amount": "100.00"
+  },
+  {
+   "kind": "DUPLICATE_BILLING",
+   "records": [
+    "invoices.csv:Y5:1"
+   ],
+   "amount": "200.00"
+  },
+  {
+   "kind": "NO_ORDER",
+   "records": [
+    "invoices.csv:Y7:1"
+   ],
+   "amount": "45.00"
+  }
+ ],
+ "undecided": [
+  {
+   "records": [
+    "invoices.csv:Y2:1"
+   ],
+   "why": "billed and ordered in USD"
+  },
+  {
+   "records": [
+    "invoices.csv:Y3:1"
+   ],
+   "why": "billed in GBP, ordered in EUR"
+  },
+  {
+   "records": [
+    "invoices.csv:Y4:1"
+   ],
+   "why": "billed in EUR, not the case currency"
+  },
+  {
+   "records": [
+    "invoices.csv:Y6:1"
+   ],
+   "why": "no order line, billed in USD"
+  }
+ ]
+}

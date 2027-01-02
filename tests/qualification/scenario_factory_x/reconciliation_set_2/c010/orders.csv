@@ -1,0 +1,7 @@
+order_id,line_no,supplier_id,item_id,quantity,unit_price,currency,ordered_on
+E1,1,R,LAMP,100,14.00,EUR,2026-02-09
+E1,2,R,SOCKET,300,2.00,EUR,2026-02-09
+E1,3,R,SWITCH,150,,EUR,2026-02-09
+E1,4,R,FUSE,400,0.50,EUR,2026-02-09
+E1,5,R,RELAY,60,7.00,EUR,2026-02-09
+E1,6,R,TIMER,20,30.00,EUR,2026-02-09

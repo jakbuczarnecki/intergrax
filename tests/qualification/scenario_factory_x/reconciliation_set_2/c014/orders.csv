@@ -1,0 +1,6 @@
+order_id,line_no,supplier_id,item_id,quantity,unit_price,currency,ordered_on
+H1,1,J,CABINET,10,500.00,EUR,2026-02-11
+H1,2,J,RAIL,50,20.00,EUR,2026-02-11
+H1,3,J,CLIP,200,1.50,EUR,2026-02-11
+H1,4,J,DOOR,5,80.00,EUR,2026-02-11
+H1,5,J,SCREW,1000,0.02,EUR,2026-02-11

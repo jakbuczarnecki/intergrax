@@ -1,0 +1,6 @@
+invoice_id,line_no,project_id,role,period_from,period_to,hours,hourly_rate,currency,document_type,corrects_invoice_id
+J1,1,A,eng,2026-04-01,2026-04-30,25,120.00,USD,INVOICE,
+J1,2,A,ux,2026-04-01,2026-04-30,6,100.00,USD,INVOICE,
+J2,1,A,eng,2026-05-01,2026-05-31,24,120.00,USD,INVOICE,
+J2,2,A,ux,2026-05-01,2026-05-31,9,98.00,USD,INVOICE,
+J3,1,B,eng,2026-04-01,2026-04-30,16,130.00,USD,INVOICE,

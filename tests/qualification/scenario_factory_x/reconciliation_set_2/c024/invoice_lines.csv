@@ -1,0 +1,6 @@
+invoice_id,line_no,project_id,role,period_from,period_to,hours,hourly_rate,currency,document_type,corrects_invoice_id
+M,1,W,dev,2026-09-01,2026-09-30,40,900.00,SEK,INVOICE,
+M,2,W,qa,2026-09-01,2026-09-30,7,700.00,SEK,INVOICE,
+M,3,W,pm,2026-09-01,2026-09-30,5,1100.00,SEK,INVOICE,
+N,1,X,dev,2026-09-01,2026-09-30,20,950.00,SEK,INVOICE,
+N,2,X,ops,2026-09-01,2026-09-30,12,600.00,SEK,INVOICE,

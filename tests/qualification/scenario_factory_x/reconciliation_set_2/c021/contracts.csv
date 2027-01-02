@@ -1,0 +1,6 @@
+contract_id,project_id,role,hourly_rate,currency,valid_from,valid_to,monthly_hours_cap
+K1,N,dev,200.00,PLN,2026-01-01,2026-05-31,160
+K2,N,dev,220.00,PLN,2026-06-01,2026-12-31,160
+K3,N,qa,150.00,PLN,2026-01-01,2026-12-31,160
+K4,N,pm,250.00,PLN,2026-01-01,2026-12-31,160
+K5,O,dev,210.00,PLN,2026-01-01,2026-12-31,160

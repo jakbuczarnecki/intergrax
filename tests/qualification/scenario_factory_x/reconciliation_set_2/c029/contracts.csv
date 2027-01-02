@@ -1,0 +1,7 @@
+contract_id,project_id,role,hourly_rate,currency,valid_from,valid_to,monthly_hours_cap
+K1,J1,eng,12000.00,JPY,2026-01-01,2026-12-31,150
+K2,J1,mgr,18000.00,JPY,2026-01-01,2026-12-31,160
+K3,J2,eng,12500.00,JPY,2026-01-01,2026-12-31,160
+K4,J2,mgr,18500.00,JPY,2026-01-01,2026-12-31,160
+K5,J3,eng,11000.00,JPY,2026-02-10,2026-12-31,160
+K6,J3,mgr,16000.00,JPY,2026-01-01,2026-12-31,160
