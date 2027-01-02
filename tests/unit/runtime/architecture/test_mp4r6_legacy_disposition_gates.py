@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-4R6 — legacy human decision disposition architecture gates."""
+"""MP-4R6 - legacy human decision disposition architecture gates."""
 
 from __future__ import annotations
 

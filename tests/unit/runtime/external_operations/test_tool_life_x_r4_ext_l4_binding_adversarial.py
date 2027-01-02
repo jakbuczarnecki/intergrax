@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EXT-L4 B1 — durable trusted-contract binding adversarial qualification."""
+"""EXT-L4 B1 - durable trusted-contract binding adversarial qualification."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UE-8B1 — execution budget allocation policy resolver and entry-point registry tests."""
+"""UE-8B1 - execution budget allocation policy resolver and entry-point registry tests."""
 
 from __future__ import annotations
 

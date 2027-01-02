@@ -31,7 +31,7 @@ from intergrax.runtime.adaptive.profile_version_store import InMemoryProfileVers
 
 
 class AdasLabBudgetLedger:
-    """Minimal ledger for ADAS LAB qualification — admits and records consumption."""
+    """Minimal ledger for ADAS LAB qualification - admits and records consumption."""
 
     def snapshot_root_available(self) -> RunBudget:
         return RunBudget(max_total_tokens=1_000_000)

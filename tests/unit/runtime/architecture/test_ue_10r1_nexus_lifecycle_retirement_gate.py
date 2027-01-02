@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UE-10R1 — Nexus root lifecycle retirement architecture gate."""
+"""UE-10R1 - Nexus root lifecycle retirement architecture gate."""
 
 from __future__ import annotations
 

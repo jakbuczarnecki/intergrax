@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UE-6B — canonical ExecutionId across agentic tool-loop mechanics."""
+"""UE-6B - canonical ExecutionId across agentic tool-loop mechanics."""
 
 from __future__ import annotations
 

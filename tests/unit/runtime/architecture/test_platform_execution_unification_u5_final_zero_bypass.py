@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""U5 — final zero-bypass qualification gates (inventory + EP-14 / EP-17)."""
+"""U5 - final zero-bypass qualification gates (inventory + EP-14 / EP-17)."""
 
 from __future__ import annotations
 

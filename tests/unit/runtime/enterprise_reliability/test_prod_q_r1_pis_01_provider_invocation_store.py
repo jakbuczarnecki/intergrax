@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PROD-Q-R1-PIS-01 — durable ProviderInvocationStore and atomic dispatch admission."""
+"""PROD-Q-R1-PIS-01 - durable ProviderInvocationStore and atomic dispatch admission."""
 
 from __future__ import annotations
 

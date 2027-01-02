@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-5D/R3 — canonical HITL governed physical delegation continuation."""
+"""NPSC-5D/R3 - canonical HITL governed physical delegation continuation."""
 
 from __future__ import annotations
 

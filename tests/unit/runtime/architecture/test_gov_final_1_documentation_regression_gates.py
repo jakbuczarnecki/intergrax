@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GOV-FINAL-1 — Governance documentation regression gates (semantic invariants)."""
+"""GOV-FINAL-1 - Governance documentation regression gates (semantic invariants)."""
 
 from __future__ import annotations
 

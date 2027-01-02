@@ -206,7 +206,7 @@ def test_orchestrator_exec_budget_exhausted(craft_ctx: ToolWiringContext) -> Non
 
     ownership = resolve_codecraft_ownership(craft_ctx, caller_tenant_id="tenant-1", caller_task_id="task-1")
     session = session.model_copy(update={"total_exec_time_s": 1.0})
-    orch._sessions.save_owned(session, ownership)  # noqa: SLF001 — budget precondition
+    orch._sessions.save_owned(session, ownership)  # noqa: SLF001 - budget precondition
     _, result = orch.iterate(craft_id=session.craft_id, task_id="task-1", tenant_id="tenant-1")
     assert result.error == "max_total_exec_time_exceeded"
 
@@ -216,7 +216,7 @@ def test_orchestrator_trace_taxonomy(craft_ctx: ToolWiringContext) -> None:
     session, _ = orch.start(goal="print ok", task_id="task-1", tenant_id="tenant-1")
     assert session is not None
     orch.iterate(craft_id=session.craft_id, task_id="task-1", tenant_id="tenant-1")
-    steps = {evt.step for evt in orch._emitter.events}  # noqa: SLF001 — trace contract test
+    steps = {evt.step for evt in orch._emitter.events}  # noqa: SLF001 - trace contract test
     assert "codecraft.generation" in steps
     assert "codecraft.iteration_verdict" in steps
     assert "codecraft.test" in steps

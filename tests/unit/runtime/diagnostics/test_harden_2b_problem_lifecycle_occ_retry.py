@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""HARDEN-2B — bounded lifecycle OCC retry proofs."""
+"""HARDEN-2B - bounded lifecycle OCC retry proofs."""
 
 from __future__ import annotations
 

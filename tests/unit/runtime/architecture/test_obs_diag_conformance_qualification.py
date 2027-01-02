@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""OBS-DIAG-CONFORMANCE — qualification manifest and proof module registry."""
+"""OBS-DIAG-CONFORMANCE - qualification manifest and proof module registry."""
 
 from __future__ import annotations
 

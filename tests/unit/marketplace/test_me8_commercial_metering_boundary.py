@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ME-8 — commercial presentation vs usage metering boundary qualification."""
+"""ME-8 - commercial presentation vs usage metering boundary qualification."""
 
 from __future__ import annotations
 
@@ -151,7 +151,7 @@ def test_usage_event_preserves_capability_release_attribution() -> None:
 
 
 class _CustomUsageSink:
-    """External metering adapter — not a subclass of platform consumer types."""
+    """External metering adapter - not a subclass of platform consumer types."""
 
     def __init__(self) -> None:
         self.events: list[CapabilityUsageEvent] = []

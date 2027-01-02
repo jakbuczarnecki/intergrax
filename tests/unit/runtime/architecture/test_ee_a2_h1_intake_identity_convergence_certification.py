@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-A2-H1 — intake identity convergence certification gate."""
+"""EE-A2-H1 - intake identity convergence certification gate."""
 
 from __future__ import annotations
 

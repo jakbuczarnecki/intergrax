@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B3-C — AC-10 HITL approval misuse abuse."""
+"""EE-B3-C - AC-10 HITL approval misuse abuse."""
 
 from __future__ import annotations
 

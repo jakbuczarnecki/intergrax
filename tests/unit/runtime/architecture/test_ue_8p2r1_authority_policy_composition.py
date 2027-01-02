@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UE-8P2R1 — RuntimeConfig authority policy reaches GraphExecutor child runner."""
+"""UE-8P2R1 - RuntimeConfig authority policy reaches GraphExecutor child runner."""
 
 from __future__ import annotations
 

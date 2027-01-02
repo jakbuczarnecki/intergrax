@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-10-R9-R3 — mandatory MSE on canonical topology submit / recovery / continuation."""
+"""GR-10-R9-R3 - mandatory MSE on canonical topology submit / recovery / continuation."""
 
 from __future__ import annotations
 

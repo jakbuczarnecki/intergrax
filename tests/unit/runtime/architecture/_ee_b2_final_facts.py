@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B2-FINAL — shared ancestry anchors, fault matrix, invariant expectations."""
+"""EE-B2-FINAL - shared ancestry anchors, fault matrix, invariant expectations."""
 
 from __future__ import annotations
 

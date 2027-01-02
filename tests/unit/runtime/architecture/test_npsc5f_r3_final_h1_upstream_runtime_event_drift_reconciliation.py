@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-5F/R3 Final H1 — upstream RuntimeEvent / event-surface drift reconciliation."""
+"""NPSC-5F/R3 Final H1 - upstream RuntimeEvent / event-surface drift reconciliation."""
 
 from __future__ import annotations
 

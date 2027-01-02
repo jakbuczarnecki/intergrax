@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-6A-R — production CodeCraftOrchestratorGapSynthesisPort."""
+"""UCA-6A-R - production CodeCraftOrchestratorGapSynthesisPort."""
 
 from __future__ import annotations
 

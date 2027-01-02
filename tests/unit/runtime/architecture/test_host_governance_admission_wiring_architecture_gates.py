@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Architecture gates — explicit host governance identity admission wiring (P2C-R0A-R1-R1)."""
+"""Architecture gates - explicit host governance identity admission wiring (P2C-R0A-R1-R1)."""
 
 from __future__ import annotations
 

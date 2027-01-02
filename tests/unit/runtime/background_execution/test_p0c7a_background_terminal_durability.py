@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P0C-7A — durable terminal authority for background re-entry composition."""
+"""P0C-7A - durable terminal authority for background re-entry composition."""
 
 from __future__ import annotations
 

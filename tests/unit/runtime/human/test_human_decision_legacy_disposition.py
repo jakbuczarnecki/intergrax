@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-4R6 — offline legacy human decision disposition."""
+"""MP-4R6 - offline legacy human decision disposition."""
 
 from __future__ import annotations
 

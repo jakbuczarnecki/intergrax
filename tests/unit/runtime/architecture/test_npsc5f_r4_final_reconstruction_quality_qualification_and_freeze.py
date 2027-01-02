@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-5F/R4 Final — reconstruction quality qualification and freeze."""
+"""NPSC-5F/R4 Final - reconstruction quality qualification and freeze."""
 
 from __future__ import annotations
 

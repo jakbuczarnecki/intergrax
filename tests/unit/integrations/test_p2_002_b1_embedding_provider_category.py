@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P2-002-B1 — embedding_provider Integrations category foundation."""
+"""P2-002-B1 - embedding_provider Integrations category foundation."""
 
 from __future__ import annotations
 
@@ -37,7 +37,7 @@ _FAKE_EMBEDDING_SLUG = "fake_embedding_test"
 
 
 class _FakeEmbeddingIntegration(EmbeddingProviderIntegrationContract):
-    """Test-only embedding provider — no vendor semantics."""
+    """Test-only embedding provider - no vendor semantics."""
 
 
 class _SensitiveEmbeddingConfig(PlatformIntegrationConfig):

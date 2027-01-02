@@ -232,7 +232,7 @@ def test_trace_bridge_maps_llm_catalog_miss_schema() -> None:
         level=TraceLevel.WARNING,
         component=TraceComponent.ENGINE,
         step="llm_catalog_miss",
-        message="Model catalog miss — conservative context window default applied.",
+        message="Model catalog miss \u2014 conservative context window default applied.",
         tags={"task_id": task_id},
     )
     payload = {

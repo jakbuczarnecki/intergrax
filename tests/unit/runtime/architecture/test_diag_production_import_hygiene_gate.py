@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Architecture gate — production diagnostics must not import dev/test-only modules."""
+"""Architecture gate - production diagnostics must not import dev/test-only modules."""
 
 from __future__ import annotations
 

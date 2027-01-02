@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DIAG-8C — platform-attached ai_incident_investigation integration tests."""
+"""DIAG-8C - platform-attached ai_incident_investigation integration tests."""
 
 from __future__ import annotations
 

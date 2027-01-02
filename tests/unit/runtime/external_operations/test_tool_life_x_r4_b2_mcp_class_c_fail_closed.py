@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""R4 B2-B — generic MCP tools/call remains Class C for automated redrive (G-A02)."""
+"""R4 B2-B - generic MCP tools/call remains Class C for automated redrive (G-A02)."""
 
 from __future__ import annotations
 

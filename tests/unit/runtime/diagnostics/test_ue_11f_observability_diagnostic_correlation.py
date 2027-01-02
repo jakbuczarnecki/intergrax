@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UE-11F — observability evidence → terminal diagnostic correlation qualification."""
+"""UE-11F - observability evidence → terminal diagnostic correlation qualification."""
 
 from __future__ import annotations
 

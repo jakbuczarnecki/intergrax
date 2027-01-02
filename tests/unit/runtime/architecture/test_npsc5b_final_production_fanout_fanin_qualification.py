@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-5B — final production fan-out / fan-in qualification proofs."""
+"""NPSC-5B - final production fan-out / fan-in qualification proofs."""
 
 from __future__ import annotations
 

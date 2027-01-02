@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PLUG-04 — RAG public EP typed load evidence."""
+"""PLUG-04 - RAG public EP typed load evidence."""
 
 from __future__ import annotations
 

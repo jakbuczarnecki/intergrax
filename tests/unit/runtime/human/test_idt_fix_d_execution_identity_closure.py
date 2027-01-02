@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""IDT-FIX-D — canonical RunId/AttemptId on HITL/lifecycle provenance paths."""
+"""IDT-FIX-D - canonical RunId/AttemptId on HITL/lifecycle provenance paths."""
 
 from __future__ import annotations
 

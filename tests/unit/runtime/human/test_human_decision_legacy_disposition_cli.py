@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-4R6 — legacy disposition CLI surface must match wired capabilities."""
+"""MP-4R6 - legacy disposition CLI surface must match wired capabilities."""
 
 from __future__ import annotations
 

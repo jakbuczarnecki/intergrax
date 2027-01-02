@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ERL-QUAL-004 execution tracing — lifecycle visibility and correlation."""
+"""ERL-QUAL-004 execution tracing - lifecycle visibility and correlation."""
 
 from __future__ import annotations
 
@@ -203,7 +203,7 @@ def test_execution_orchestration_does_not_import_concrete_trace_recorder() -> No
 
 @dataclass
 class _SubstituteScenarioExecutionTrace:
-    """Test double — not derived from RecordingScenarioExecutionTrace."""
+    """Test double - not derived from RecordingScenarioExecutionTrace."""
 
     begin_calls: list[tuple[str, str, str]] = field(default_factory=list)
     emitted_steps: list[ScenarioExecutionTraceStepId] = field(default_factory=list)

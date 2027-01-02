@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""W5-D — observability exporter composition boundary qualification."""
+"""W5-D - observability exporter composition boundary qualification."""
 
 from __future__ import annotations
 

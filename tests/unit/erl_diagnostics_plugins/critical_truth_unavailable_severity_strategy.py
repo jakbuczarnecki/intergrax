@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""External severity plugin — TRUTH_UNAVAILABLE → CRITICAL (ERL-DIAG-001D acceptance)."""
+"""External severity plugin - TRUTH_UNAVAILABLE → CRITICAL (ERL-DIAG-001D acceptance)."""
 
 from __future__ import annotations
 

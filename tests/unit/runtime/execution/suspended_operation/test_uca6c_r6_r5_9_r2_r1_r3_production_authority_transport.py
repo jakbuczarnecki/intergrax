@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-6C-R6-R5.9-R2-R1-R3 — production Nexus intake claim authority transport."""
+"""UCA-6C-R6-R5.9-R2-R1-R3 - production Nexus intake claim authority transport."""
 
 from __future__ import annotations
 

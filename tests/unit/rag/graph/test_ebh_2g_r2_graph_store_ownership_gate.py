@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-2G-R2-R1 — Integration-owned graph store selection and typed RAG adaptation gates."""
+"""EBH-2G-R2-R1 - Integration-owned graph store selection and typed RAG adaptation gates."""
 
 from __future__ import annotations
 

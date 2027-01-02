@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Architecture gate — hosting must not bypass platform observability diagnostics bridge (HOST-DIAG-1)."""
+"""Architecture gate - hosting must not bypass platform observability diagnostics bridge (HOST-DIAG-1)."""
 
 from __future__ import annotations
 

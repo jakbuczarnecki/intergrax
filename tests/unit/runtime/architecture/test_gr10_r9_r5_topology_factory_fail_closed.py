@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-10-R9-R5 — canonical topology factories fail-closed; lab path explicitly isolated."""
+"""GR-10-R9-R5 - canonical topology factories fail-closed; lab path explicitly isolated."""
 
 from __future__ import annotations
 

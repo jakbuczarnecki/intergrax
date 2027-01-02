@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-2G-R1 — RAG retrieval composition and candidate ABI mechanical gates."""
+"""EBH-2G-R1 - RAG retrieval composition and candidate ABI mechanical gates."""
 
 from __future__ import annotations
 

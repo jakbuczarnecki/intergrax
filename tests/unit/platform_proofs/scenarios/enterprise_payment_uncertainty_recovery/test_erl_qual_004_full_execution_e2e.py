@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ERL-QUAL-004 full execution integration — variants A/B/C via dataset-driven facts."""
+"""ERL-QUAL-004 full execution integration - variants A/B/C via dataset-driven facts."""
 
 from __future__ import annotations
 

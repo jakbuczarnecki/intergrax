@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P2.1-S2D — real subprocess delegated execution provider production qualification."""
+"""P2.1-S2D - real subprocess delegated execution provider production qualification."""
 
 from __future__ import annotations
 

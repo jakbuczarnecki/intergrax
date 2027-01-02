@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""U2 — tool / integration side-effect closure static and contract gates."""
+"""U2 - tool / integration side-effect closure static and contract gates."""
 
 from __future__ import annotations
 

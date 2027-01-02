@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-5D/R3 Final — canonical HITL governed continuation qualification & freeze."""
+"""NPSC-5D/R3 Final - canonical HITL governed continuation qualification & freeze."""
 
 from __future__ import annotations
 

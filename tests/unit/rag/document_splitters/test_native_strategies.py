@@ -218,7 +218,7 @@ def test_recursive_strategy_ignores_empty_and_whitespace_documents(content: str)
 
 
 def test_recursive_strategy_supports_unicode_and_crlf_losslessly() -> None:
-    content = "Nagłówek\r\n\r\nTreść — café.\r\nDruga linia."
+    content = "Nagłówek\r\n\r\nTreść \u2014 café.\r\nDruga linia."
     source = _source("doc-unicode", content)
 
     chunks = RecursiveChunkingStrategy(chunk_size=20, chunk_overlap=0).chunk([source])

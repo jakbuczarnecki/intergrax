@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UE-11E — background redelivery recovery qualification."""
+"""UE-11E - background redelivery recovery qualification."""
 
 from __future__ import annotations
 

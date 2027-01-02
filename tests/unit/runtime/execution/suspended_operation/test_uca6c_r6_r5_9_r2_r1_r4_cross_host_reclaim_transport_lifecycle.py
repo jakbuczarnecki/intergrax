@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-6C-R6-R5.9-R2-R1-R4 — cross-host reclaim and authority transport lifecycle."""
+"""UCA-6C-R6-R5.9-R2-R1-R4 - cross-host reclaim and authority transport lifecycle."""
 
 from __future__ import annotations
 

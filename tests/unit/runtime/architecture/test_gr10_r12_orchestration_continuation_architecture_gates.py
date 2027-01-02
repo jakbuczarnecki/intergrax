@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-10-R12 — architecture gates for ORCHESTRATION Continuation authority."""
+"""GR-10-R12 - architecture gates for ORCHESTRATION Continuation authority."""
 
 from __future__ import annotations
 

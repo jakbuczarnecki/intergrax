@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UE-11B — real root E2E proof surface and matrix proof-kind gates."""
+"""UE-11B - real root E2E proof surface and matrix proof-kind gates."""
 
 from __future__ import annotations
 

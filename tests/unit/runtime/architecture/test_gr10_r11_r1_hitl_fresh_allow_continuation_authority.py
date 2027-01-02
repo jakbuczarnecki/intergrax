@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-10-R11-R1 — fresh ALLOW + canonical continuation authority proofs."""
+"""GR-10-R11-R1 - fresh ALLOW + canonical continuation authority proofs."""
 
 from __future__ import annotations
 

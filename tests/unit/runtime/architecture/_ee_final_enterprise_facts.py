@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-FINAL — cross-session enterprise certification anchors and paths."""
+"""EE-FINAL - cross-session enterprise certification anchors and paths."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Runtime cutover guards — INTEGRATIONS-2E single provider entrypoint."""
+"""Runtime cutover guards - INTEGRATIONS-2E single provider entrypoint."""
 
 from __future__ import annotations
 
@@ -107,7 +107,7 @@ OBSERVABILITY_CUTOVER_SLUGS = frozenset(
 )
 CLIENT_CONTRACT_CUTOVER_SLUGS = CUTOVER_SLUGS - OBSERVABILITY_CUTOVER_SLUGS
 
-# Non-vector category representatives — legacy factory must return Integration at runtime.
+# Non-vector category representatives - legacy factory must return Integration at runtime.
 NON_VECTOR_LEGACY_SMOKE_SLUGS: frozenset[str] = frozenset(
     {
         "pagerduty",

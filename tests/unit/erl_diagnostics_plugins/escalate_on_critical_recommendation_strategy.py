@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""External recommendation plugin — CRITICAL → ESCALATE_TO_OPERATOR (ERL-DIAG-001D acceptance)."""
+"""External recommendation plugin - CRITICAL → ESCALATE_TO_OPERATOR (ERL-DIAG-001D acceptance)."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UE-9C — canonical Execution Tree checkpoint architecture gate."""
+"""UE-9C - canonical Execution Tree checkpoint architecture gate."""
 
 from __future__ import annotations
 

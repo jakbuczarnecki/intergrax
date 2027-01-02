@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-5E/R3 Final — child & fan-out partial recovery qualification and freeze."""
+"""NPSC-5E/R3 Final - child & fan-out partial recovery qualification and freeze."""
 
 from __future__ import annotations
 

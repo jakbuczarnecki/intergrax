@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-2F-R1 — Tier-3 serving consumes HostTaskExecutionPort without Nexus."""
+"""EBH-2F-R1 - Tier-3 serving consumes HostTaskExecutionPort without Nexus."""
 
 from __future__ import annotations
 

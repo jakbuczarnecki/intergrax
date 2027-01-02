@@ -151,7 +151,7 @@ def test_large_spec_table_truncation() -> None:
 def test_unicode_safety() -> None:
     record = {
         "id": "unicode-offer",
-        "title": "Żółć gęślą jaźń — produkt testowy",
+        "title": "Żółć gęślą jaźń \u2014 produkt testowy",
         "brand": "Märke™",
         "description": "Opis z emoji 🚀 i znakiem ∑.",
         "keyValuePairs": {"Kolor": "czarny"},

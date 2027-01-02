@@ -25,7 +25,7 @@ def _handoff_block() -> str:
 def test_handoff_prose_pl_en_equivalence() -> None:
     fields = mod.parse_field_block(_handoff_block())
     pl = (
-        "Opis po polsku — te same cztery pola:\n"
+        "Opis po polsku \u2014 te same cztery pola:\n"
         "DELIVERY_METHOD: IGX-SDD v0.2\n"
         "SESSION_NAME: FIXTURE-SDD\n"
         "TICKET: governance/tickets/T-IGX-099-A.md\n"

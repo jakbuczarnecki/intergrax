@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""OBS-RECONSTRUCTION-1 — factual reconstruction ownership architecture gates."""
+"""OBS-RECONSTRUCTION-1 - factual reconstruction ownership architecture gates."""
 
 from __future__ import annotations
 

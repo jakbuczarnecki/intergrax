@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""HARNESS-W5-R1 — typed observability transport architecture gate."""
+"""HARNESS-W5-R1 - typed observability transport architecture gate."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-10-R12-R2 — worker production_mode propagation and continuation durability."""
+"""GR-10-R12-R2 - worker production_mode propagation and continuation durability."""
 
 from __future__ import annotations
 

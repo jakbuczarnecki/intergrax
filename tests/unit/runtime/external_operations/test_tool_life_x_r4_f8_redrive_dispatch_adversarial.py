@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""F8 redrive dispatch identity — adversarial admission and invoker negatives."""
+"""F8 redrive dispatch identity - adversarial admission and invoker negatives."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B2 — chaos qualification architecture gates."""
+"""EE-B2 - chaos qualification architecture gates."""
 
 from __future__ import annotations
 

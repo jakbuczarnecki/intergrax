@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P2.1-S2B / P2.1-S2B-C1 — delegated provider control correlation hardening."""
+"""P2.1-S2B / P2.1-S2B-C1 - delegated provider control correlation hardening."""
 
 from __future__ import annotations
 

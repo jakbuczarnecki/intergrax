@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-4R7 — enterprise integration architecture gates."""
+"""MP-4R7 - enterprise integration architecture gates."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-5E/R2 Final — checkpoint & durable resume qualification and freeze."""
+"""NPSC-5E/R2 Final - checkpoint & durable resume qualification and freeze."""
 
 from __future__ import annotations
 

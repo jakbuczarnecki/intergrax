@@ -160,7 +160,7 @@ def test_compression_receipt_identity_scopes_tenant_attribution() -> None:
       tenant and passes deterministic integrity validation without content leakage.
     - Current-HEAD ``_derive_receipt_id`` is content-addressed over
       ``source_type|original_hash|optimized_hash|strategy_key`` (does not yet hash
-      ``attribution.tenant_id`` — tracked under EDER-F-0236 / EQOA-A8-020).
+      ``attribution.tenant_id`` - tracked under EDER-F-0236 / EQOA-A8-020).
     - Supplying an explicit tenant-scoped ``receipt_id`` produces distinct ``CompressionReceiptRef``
       identities per tenant while preserving content hashes and tenant metadata.
     """

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-4R6 — retired MP-4 authority paths removed; single canonical contract families only."""
+"""MP-4R6 - retired MP-4 authority paths removed; single canonical contract families only."""
 
 from __future__ import annotations
 

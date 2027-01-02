@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ARCH-FREEZE package G — durable queue claim and terminal events on RuntimeEventBus."""
+"""ARCH-FREEZE package G - durable queue claim and terminal events on RuntimeEventBus."""
 
 from __future__ import annotations
 

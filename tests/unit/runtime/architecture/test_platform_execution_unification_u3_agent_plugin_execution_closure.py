@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""U3 — agent / plugin execution closure static and contract gates."""
+"""U3 - agent / plugin execution closure static and contract gates."""
 
 from __future__ import annotations
 

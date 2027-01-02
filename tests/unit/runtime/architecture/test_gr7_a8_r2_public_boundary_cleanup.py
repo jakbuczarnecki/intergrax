@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-7-A8-R2 — public boundary cleanup for provider invocation reliability emission context."""
+"""GR-7-A8-R2 - public boundary cleanup for provider invocation reliability emission context."""
 
 from __future__ import annotations
 

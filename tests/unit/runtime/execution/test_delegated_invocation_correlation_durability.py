@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P2.1-S2C / S2C1-C1 — delegated invocation correlation durability."""
+"""P2.1-S2C / S2C1-C1 - delegated invocation correlation durability."""
 
 from __future__ import annotations
 

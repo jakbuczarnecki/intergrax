@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""AFS-W2-07 — the expected-red trial covers every required gate and restores the tree."""
+"""AFS-W2-07 - the expected-red trial covers every required gate and restores the tree."""
 
 from __future__ import annotations
 

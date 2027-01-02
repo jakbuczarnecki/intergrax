@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Architecture gate — legacy synthetic causal diagnostics must not recur (ONE-SPINE-1)."""
+"""Architecture gate - legacy synthetic causal diagnostics must not recur (ONE-SPINE-1)."""
 
 from __future__ import annotations
 

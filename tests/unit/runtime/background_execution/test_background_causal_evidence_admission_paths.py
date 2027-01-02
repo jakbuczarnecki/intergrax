@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DIAG-1I — required causal evidence admission on supported background paths."""
+"""DIAG-1I - required causal evidence admission on supported background paths."""
 
 from __future__ import annotations
 

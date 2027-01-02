@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-5R2 — close expected marketplace handoff delivery failures into typed results."""
+"""UCA-5R2 - close expected marketplace handoff delivery failures into typed results."""
 
 from __future__ import annotations
 

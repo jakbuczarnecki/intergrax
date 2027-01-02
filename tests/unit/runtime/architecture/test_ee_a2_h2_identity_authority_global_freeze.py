@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-A2-H2 — Identity Authority global freeze & execution identity ownership certification."""
+"""EE-A2-H2 - Identity Authority global freeze & execution identity ownership certification."""
 
 from __future__ import annotations
 

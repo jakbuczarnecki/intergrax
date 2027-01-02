@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B3-A — tool invocation authorization seam gate."""
+"""EE-B3-A - tool invocation authorization seam gate."""
 
 from __future__ import annotations
 

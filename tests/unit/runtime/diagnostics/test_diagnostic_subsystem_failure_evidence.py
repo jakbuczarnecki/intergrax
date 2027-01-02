@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DIAG-FOUNDATION-3 — persistent evidence for terminal diagnostic subsystem failures."""
+"""DIAG-FOUNDATION-3 - persistent evidence for terminal diagnostic subsystem failures."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UE-9BR1 — single canonical RuntimeEvent schema architecture gate."""
+"""UE-9BR1 - single canonical RuntimeEvent schema architecture gate."""
 
 from __future__ import annotations
 

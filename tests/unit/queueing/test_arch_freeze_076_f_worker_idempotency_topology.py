@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ARCH-FREEZE package F — out-of-process worker idempotency topology admission."""
+"""ARCH-FREEZE package F - out-of-process worker idempotency topology admission."""
 
 from __future__ import annotations
 

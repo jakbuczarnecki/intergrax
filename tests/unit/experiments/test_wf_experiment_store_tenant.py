@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PT-WF E4 — SQLite experiment registry tenant filtering."""
+"""PT-WF E4 - SQLite experiment registry tenant filtering."""
 
 from __future__ import annotations
 

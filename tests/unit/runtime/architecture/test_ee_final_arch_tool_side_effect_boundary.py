@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-FINAL-ARCH — production tool side effects via RuntimeToolInvoker seam."""
+"""EE-FINAL-ARCH - production tool side effects via RuntimeToolInvoker seam."""
 
 from __future__ import annotations
 

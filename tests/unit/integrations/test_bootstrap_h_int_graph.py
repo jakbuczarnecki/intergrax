@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P2-003-B1-R2 — H-INT-GRAPH explicit contract bootstrap regression tests."""
+"""P2-003-B1-R2 - H-INT-GRAPH explicit contract bootstrap regression tests."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-10-R13 — orchestration consequential reliability e2e scenarios."""
+"""GR-10-R13 - orchestration consequential reliability e2e scenarios."""
 
 from __future__ import annotations
 

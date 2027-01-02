@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UE-9D / UE-9DR1 — legacy execution retirement and canonical routing gates."""
+"""UE-9D / UE-9DR1 - legacy execution retirement and canonical routing gates."""
 
 from __future__ import annotations
 

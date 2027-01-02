@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""T-IGX-043-D (PT-FC4) — KV durability capability and typed attestation (NT-9..NT-13)."""
+"""T-IGX-043-D (PT-FC4) - KV durability capability and typed attestation (NT-9..NT-13)."""
 
 from __future__ import annotations
 

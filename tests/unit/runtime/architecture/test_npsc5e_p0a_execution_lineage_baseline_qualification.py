@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-5E-P0A — execution lineage baseline reconciliation & qualification."""
+"""NPSC-5E-P0A - execution lineage baseline reconciliation & qualification."""
 
 from __future__ import annotations
 

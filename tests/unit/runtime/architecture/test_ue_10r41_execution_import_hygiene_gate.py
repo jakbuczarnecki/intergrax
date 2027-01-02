@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UE-10R4.1 — runtime/execution module-level import hygiene gate."""
+"""UE-10R4.1 - runtime/execution module-level import hygiene gate."""
 
 from __future__ import annotations
 

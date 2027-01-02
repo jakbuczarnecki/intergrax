@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""W5-B2 — production composition wiring for bounded runtime event delivery."""
+"""W5-B2 - production composition wiring for bounded runtime event delivery."""
 
 from __future__ import annotations
 
@@ -102,7 +102,7 @@ def test_shutdown_ordering_closes_bus_and_sink() -> None:
     runtime.close()
     assert bus.closed
     assert bounded.closed
-    assert not bounded._worker.is_alive()  # noqa: SLF001 — qualification shutdown
+    assert not bounded._worker.is_alive()  # noqa: SLF001 - qualification shutdown
 
 
 def test_no_singleton_leakage_between_environments() -> None:

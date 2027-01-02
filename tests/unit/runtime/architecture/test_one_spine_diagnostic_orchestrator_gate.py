@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Architecture gate — production code must not invoke DiagnosticOrchestrator directly (ONE-SPINE-3)."""
+"""Architecture gate - production code must not invoke DiagnosticOrchestrator directly (ONE-SPINE-3)."""
 
 from __future__ import annotations
 

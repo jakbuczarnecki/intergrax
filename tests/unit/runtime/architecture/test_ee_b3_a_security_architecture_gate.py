@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B3-A — security architecture documentation and module gate."""
+"""EE-B3-A - security architecture documentation and module gate."""
 
 from __future__ import annotations
 

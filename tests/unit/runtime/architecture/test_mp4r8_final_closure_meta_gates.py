@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-4R8 — final closure meta-gates (aggregate invariants beyond R0–R7 slices)."""
+"""MP-4R8 - final closure meta-gates (aggregate invariants beyond R0–R7 slices)."""
 
 from __future__ import annotations
 

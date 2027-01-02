@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UE-11D — parallel canonical root execution isolation proofs."""
+"""UE-11D - parallel canonical root execution isolation proofs."""
 
 from __future__ import annotations
 

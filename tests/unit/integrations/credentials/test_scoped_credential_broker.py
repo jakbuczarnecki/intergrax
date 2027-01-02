@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""AW-7C P0-2 — purpose-scoped credential brokering."""
+"""AW-7C P0-2 - purpose-scoped credential brokering."""
 
 from __future__ import annotations
 

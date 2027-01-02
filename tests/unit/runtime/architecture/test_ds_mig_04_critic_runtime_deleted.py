@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DS-MIG-04 — legacy Critic runtime must be physically deleted."""
+"""DS-MIG-04 - legacy Critic runtime must be physically deleted."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-5E/R3 — child & fan-out partial recovery qualification."""
+"""NPSC-5E/R3 - child & fan-out partial recovery qualification."""
 
 from __future__ import annotations
 

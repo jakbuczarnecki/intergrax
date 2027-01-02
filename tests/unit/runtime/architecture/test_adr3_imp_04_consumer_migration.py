@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ADR3-IMP-04 — consumer migration to execution-bound declarative contract (gates)."""
+"""ADR3-IMP-04 - consumer migration to execution-bound declarative contract (gates)."""
 
 from __future__ import annotations
 

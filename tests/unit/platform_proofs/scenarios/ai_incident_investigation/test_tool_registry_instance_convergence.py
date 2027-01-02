@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DS-E2E-14.2B — canonical ToolRegistry instance convergence regression gates."""
+"""DS-E2E-14.2B - canonical ToolRegistry instance convergence regression gates."""
 
 from __future__ import annotations
 

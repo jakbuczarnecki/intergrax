@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UE-11A — validation matrix completeness and proof integrity gate."""
+"""UE-11A - validation matrix completeness and proof integrity gate."""
 
 from __future__ import annotations
 

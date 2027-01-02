@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GOV-FINAL-4 — Governance E2E qualification documentation regression gates."""
+"""GOV-FINAL-4 - Governance E2E qualification documentation regression gates."""
 
 from __future__ import annotations
 

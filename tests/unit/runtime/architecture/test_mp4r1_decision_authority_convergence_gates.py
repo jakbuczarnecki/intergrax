@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-4R1 — single canonical Decision authority (identity, lifecycle, integration SPI)."""
+"""MP-4R1 - single canonical Decision authority (identity, lifecycle, integration SPI)."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UE-6C — iterative tool feedback routed through canonical Context Engineering."""
+"""UE-6C - iterative tool feedback routed through canonical Context Engineering."""
 
 from __future__ import annotations
 

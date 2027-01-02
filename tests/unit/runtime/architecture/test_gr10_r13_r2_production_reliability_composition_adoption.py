@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-10-R13-R2 — production Reliability composition adoption through real host factories."""
+"""GR-10-R13-R2 - production Reliability composition adoption through real host factories."""
 
 from __future__ import annotations
 

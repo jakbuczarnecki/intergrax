@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ARCH-FREEZE package B — Celery wake consumes durable document-store rows."""
+"""ARCH-FREEZE package B - Celery wake consumes durable document-store rows."""
 
 from __future__ import annotations
 

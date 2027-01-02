@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PLATFORM-PLUGIN-DOCS-6 — multi-capability reference package tests."""
+"""PLATFORM-PLUGIN-DOCS-6 - multi-capability reference package tests."""
 
 from __future__ import annotations
 

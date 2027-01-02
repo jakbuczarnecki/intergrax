@@ -24,15 +24,15 @@ DEFERRED_WITH_REASON: dict[str, str] = {
         for slug, category in SLUG_CATEGORY.items()
         if category in {"embedding_provider", "conversation_channel"}
     },
-    "llm_guard": "Shared llm_guardrail/bundles/ layout — no per-slug provider package with bundle.py",
-    "guardrails_ai": "Shared llm_guardrail/bundles/ layout — no per-slug provider package with bundle.py",
-    "nemo_guardrails": "Shared llm_guardrail/bundles/ layout — no per-slug provider package with bundle.py",
-    "openguardrails": "Shared llm_guardrail/bundles/ layout — no per-slug provider package with bundle.py",
-    "presidio": "Shared llm_guardrail/bundles/ layout — no per-slug provider package with bundle.py",
-    "llama_guard": "Shared llm_guardrail/bundles/ layout — no per-slug provider package with bundle.py",
-    "lakera": "Shared llm_guardrail/bundles/ layout — no per-slug provider package with bundle.py",
-    "azure_content_safety": "Shared llm_guardrail/bundles/ layout — no per-slug provider package with bundle.py",
-    "bedrock_guardrails": "Shared llm_guardrail/bundles/ layout — no per-slug provider package with bundle.py",
+    "llm_guard": "Shared llm_guardrail/bundles/ layout \u2014 no per-slug provider package with bundle.py",
+    "guardrails_ai": "Shared llm_guardrail/bundles/ layout \u2014 no per-slug provider package with bundle.py",
+    "nemo_guardrails": "Shared llm_guardrail/bundles/ layout \u2014 no per-slug provider package with bundle.py",
+    "openguardrails": "Shared llm_guardrail/bundles/ layout \u2014 no per-slug provider package with bundle.py",
+    "presidio": "Shared llm_guardrail/bundles/ layout \u2014 no per-slug provider package with bundle.py",
+    "llama_guard": "Shared llm_guardrail/bundles/ layout \u2014 no per-slug provider package with bundle.py",
+    "lakera": "Shared llm_guardrail/bundles/ layout \u2014 no per-slug provider package with bundle.py",
+    "azure_content_safety": "Shared llm_guardrail/bundles/ layout \u2014 no per-slug provider package with bundle.py",
+    "bedrock_guardrails": "Shared llm_guardrail/bundles/ layout \u2014 no per-slug provider package with bundle.py",
 }
 
 _CLASS_NAME_OVERRIDES: dict[str, str] = {

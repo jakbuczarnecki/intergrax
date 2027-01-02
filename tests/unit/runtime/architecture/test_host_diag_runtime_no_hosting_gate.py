@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Architecture gate — runtime diagnostics must not import hosting (HOST-DIAG-2)."""
+"""Architecture gate - runtime diagnostics must not import hosting (HOST-DIAG-2)."""
 
 from __future__ import annotations
 

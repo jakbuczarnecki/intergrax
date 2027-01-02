@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-4R4 — CollaborativeDecisionBinding ownership and authority boundary gates."""
+"""MP-4R4 - CollaborativeDecisionBinding ownership and authority boundary gates."""
 
 from __future__ import annotations
 

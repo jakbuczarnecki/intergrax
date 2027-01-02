@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""HARDENING-9.1 — canonical ``dev-unit-cert`` optional-extra contract (import graph for ``tests/unit``)."""
+"""HARDENING-9.1 - canonical ``dev-unit-cert`` optional-extra contract (import graph for ``tests/unit``)."""
 
 from __future__ import annotations
 

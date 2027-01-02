@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""HARDEN-2C — deterministic reproductions of cross-writer Problem persistence interleavings."""
+"""HARDEN-2C - deterministic reproductions of cross-writer Problem persistence interleavings."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UE-8B2 — budget consumption architecture gates."""
+"""UE-8B2 - budget consumption architecture gates."""
 
 from __future__ import annotations
 

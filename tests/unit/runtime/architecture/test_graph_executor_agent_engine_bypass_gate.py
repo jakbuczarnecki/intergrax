@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Architecture gate — GraphExecutor must not bypass AgentExecutor (UE-7B)."""
+"""Architecture gate - GraphExecutor must not bypass AgentExecutor (UE-7B)."""
 
 from __future__ import annotations
 

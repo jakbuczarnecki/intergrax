@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P2-002-B3 — RAG embedding runtime cutover to IntegrationProfile."""
+"""P2-002-B3 - RAG embedding runtime cutover to IntegrationProfile."""
 
 from __future__ import annotations
 

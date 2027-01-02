@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ME-RB1 — common marketplace engine boundary gates (vertical vs engine)."""
+"""ME-RB1 - common marketplace engine boundary gates (vertical vs engine)."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-A2 — Execution identity lifecycle authority certification gate."""
+"""EE-A2 - Execution identity lifecycle authority certification gate."""
 
 from __future__ import annotations
 

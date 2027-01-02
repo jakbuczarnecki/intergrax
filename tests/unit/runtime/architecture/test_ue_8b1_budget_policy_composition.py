@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UE-8B1 — RuntimeConfig budget allocation policy reaches GraphExecutor child runner."""
+"""UE-8B1 - RuntimeConfig budget allocation policy reaches GraphExecutor child runner."""
 
 from __future__ import annotations
 

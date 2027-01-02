@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ME-RB3 — Agent / Tool / Skill vertical alignment over common marketplace engine."""
+"""ME-RB3 - Agent / Tool / Skill vertical alignment over common marketplace engine."""
 
 from __future__ import annotations
 
@@ -116,7 +116,7 @@ class _CatalogSourceWithProductMetadata:
 
 
 class _CustomToolVerticalSource:
-    """External tool catalog provider — no subclass of default tool adapter."""
+    """External tool catalog provider - no subclass of default tool adapter."""
 
     @property
     def source_id(self) -> str:
@@ -154,7 +154,7 @@ class _CustomToolVerticalSource:
 
 
 class _CustomToolMarketplaceMetadataSource:
-    """External marketplace metadata for partner tool catalog — no default subclass."""
+    """External marketplace metadata for partner tool catalog - no default subclass."""
 
     def __init__(self, catalog: CapabilityCatalogSource) -> None:
         self._catalog = catalog

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-A2-H3 — Identity Authority frozen plane integration & consumer-only certification."""
+"""EE-A2-H3 - Identity Authority frozen plane integration & consumer-only certification."""
 
 from __future__ import annotations
 

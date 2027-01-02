@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DS-MIG-02 — production modules must not import legacy Critic orchestration wiring."""
+"""DS-MIG-02 - production modules must not import legacy Critic orchestration wiring."""
 
 from __future__ import annotations
 

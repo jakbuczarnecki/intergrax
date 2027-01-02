@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DG-001B4 — worker pre-B5 HostedBootstrapFailureRecord integration qualification."""
+"""DG-001B4 - worker pre-B5 HostedBootstrapFailureRecord integration qualification."""
 
 from __future__ import annotations
 

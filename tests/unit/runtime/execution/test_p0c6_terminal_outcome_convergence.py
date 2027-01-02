@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P0C-6 — durable terminal outcome convergence proofs."""
+"""P0C-6 - durable terminal outcome convergence proofs."""
 
 from __future__ import annotations
 
