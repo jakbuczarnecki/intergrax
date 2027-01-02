@@ -334,6 +334,15 @@ SAMPLES: Final[dict[str, Callable[[Door], dict[str, Any]]]] = {
     "sfx.regeneration_judge": lambda _: _scenario(run_id="run-1", results=[]),
     "sfx.takeover_take": lambda _: _scenario(mission_id="mission-1", scenario_name="orders", documents=[]),
     "sfx.takeover_read": lambda _: _scenario(),
+    "sfx.family_instantiate": lambda _: _scenario(
+        family_id="reconciliation",
+        customer_ref="customer-b",
+        package_id="package-1",
+        package_version="1.0.0",
+        work_item_id="wi-copy",
+    ),
+    "sfx.family_reuse_measure": lambda _: _scenario(blueprint_ref=_BLUEPRINT, approval=_approval(), uses=[]),
+    "sfx.family_reuse_read": lambda _: _scenario(),
     "sfx.links_propose": lambda _: _scenario(),
     "sfx.links_read": lambda _: _scenario(),
     "sfx.links_confirm": lambda _: _scenario(

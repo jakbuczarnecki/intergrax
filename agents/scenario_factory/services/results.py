@@ -14,6 +14,7 @@ from pydantic import BaseModel
 
 from ..autonomy.contracts import GrantStatus, SfxGrantRecord
 from ..candidates.contracts import CandidateComparisonReport, MetricDeclaration
+from ..catalog.instantiation_records import FamilyInstantiation, FamilyReuseRecord
 from ..catalog.reuse import ScenarioCloneLineage
 from ..contracts import (
     CONTRACTS_BY_SCHEMA_ID,
@@ -187,6 +188,9 @@ RESULT_TYPES: Final[dict[str, tuple[type[BaseModel], ...]]] = {
     "sfx.regeneration_judge": (RegenerationComparisonRecord,),
     "sfx.takeover_take": (ScenarioTakeoverRecord,),
     "sfx.takeover_read": (ScenarioTakeoverRecord,),
+    "sfx.family_instantiate": (FamilyInstantiation,),
+    "sfx.family_reuse_measure": (FamilyReuseRecord,),
+    "sfx.family_reuse_read": (FamilyReuseRecord,),
     "sfx.links_propose": (LinkProposalsView,),
     "sfx.links_read": (LinkDeclarationView,),
     "sfx.links_confirm": (ScenarioLinkDeclaration,),

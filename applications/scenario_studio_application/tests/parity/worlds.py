@@ -98,7 +98,7 @@ from intergrax.runtime.long_running.store import SQLiteTaskCheckpointStore
 from pydantic import BaseModel
 
 from scenario_studio_application.host import composition
-from scenario_studio_application.tests.parity import customer_map_worlds, register_worlds
+from scenario_studio_application.tests.parity import customer_map_worlds, family_worlds, register_worlds
 from scenario_studio_application.tests.serving import lifecycle_support as studio_support
 from scenario_studio_application.tests.serving.test_delivery_operations import (
     _Agentic,  # pyright: ignore[reportPrivateUsage]
@@ -115,6 +115,7 @@ Prepare = Callable[[Invoke, str], dict[str, Any]]
 MOVES: dict[str, tuple[str, str]] = {
     "sfx.open_scenario": ("ref1", "DRAFT"),
     "sfx.scenario_clone": ("ref1-copy", "DRAFT"),
+    "sfx.family_instantiate": ("ref1-copy", "DRAFT"),
     "sfx.store_specification": ("ref1", "SPECIFIED"),
     "sfx.store_blueprint": ("ref1", "BLUEPRINTED"),
     "sfx.approve_blueprint": ("ref1", "APPROVED"),
@@ -623,6 +624,10 @@ def _planning_world(_: Path, _door: str) -> World:
     ports = {"records": case.records, "approvals": case.harness.service, "clock": lambda: catalog.later(5)}
     stored = lambda: _bodies(case.content.objects)  # noqa: E731
     return _world(catalog.SCOPE, ports, prepare, stored, objects=lambda: case.content.objects, user_id=APPROVER)
+
+
+def _family(scope: Any, ports: dict[str, Any], prepare: Prepare, objects: Any) -> World:
+    return _world(scope, ports, prepare, lambda: _bodies(objects), objects=lambda: objects)
 
 
 # Delegated submission.
@@ -1152,6 +1157,10 @@ WORLDS: dict[str, Build] = {
             "sfx.catalog_set_state",
             "sfx.scenario_clone",
         )
+    },
+    **{
+        operation_id: family_worlds.build(operation_id, _family)
+        for operation_id in ("sfx.family_instantiate", "sfx.family_reuse_measure", "sfx.family_reuse_read")
     },
     "sfx.submit_engineering": _studio_world(_seed_submission),
     "sfx.run_job": _studio_world(_seed_run_job),

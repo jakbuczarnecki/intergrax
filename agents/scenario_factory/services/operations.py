@@ -22,6 +22,7 @@ from ..blueprint import BlueprintError, blueprint_contributors, compose_sandbox_
 from ..candidates import CandidateError
 from ..canonical import canonical_digest
 from ..catalog.errors import CatalogError
+from ..catalog.family_operations import FAMILY_OPERATIONS
 from ..contracts import (
     BusinessScenarioSpecification,
     EngineeringHandoffRequest,
@@ -579,6 +580,7 @@ _OPERATIONS: tuple[Operation, ...] = (
     *REGISTER_OPERATIONS,
     *REGENERATION_OPERATIONS,
     *TAKEOVER_OPERATIONS,
+    *FAMILY_OPERATIONS,
 )
 
 #: Input model of every operation added here, for door schemas.
