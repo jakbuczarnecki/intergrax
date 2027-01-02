@@ -4,20 +4,26 @@ import { Digest } from "../../components/Digest";
 import { StatusChip } from "../../components/StatusChip";
 import { RuledOut } from "./RuledOut";
 import { Table } from "../../components/Table";
-import { PART, SUCCESS_CHECK } from "../shared/summaryParts";
-import { when, who, MODE_MEANS } from "../shared/words";
+import { useParts } from "../shared/summaryParts";
+import { useWords } from "../shared/words";
+import { useTexts } from "../../language/context";
+import { cockpitScreenTexts } from "../../language/catalog/screens/cockpit";
 import { ServerCode } from "../shared/ServerCode";
-import { missionPhase, UNKNOWN_CODE } from "../shared/serverCodes";
+import { useCodes } from "../shared/serverCodes";
 import { NotAvailable, Tech } from "../shared/parts";
 import type { Checklist, Grant, GrantStatus, Mission, MissionStatus } from "./requests";
-import { GRANT_STATE, MISSION_STATE, say } from "./words";
+import { useMissionWords } from "./words";
 
 export function StateBadge({ status }: { status: MissionStatus }) {
   const interventions = status.interventions ?? [];
+  const t = useTexts(cockpitScreenTexts);
+  const { when } = useWords();
+  const { say, missionState } = useMissionWords();
+  const { UNKNOWN_CODE } = useCodes();
   return (
     <>
       <div>
-        <StatusChip {...(MISSION_STATE[status.state] ?? { tone: "neutral", label: UNKNOWN_CODE })} />{" "}
+        <StatusChip {...(missionState[status.state] ?? { tone: "neutral", label: UNKNOWN_CODE })} />{" "}
         {status.stop_code ? (
           <>
             <ServerCode value={status.stop_code} />.{" "}
@@ -25,35 +31,35 @@ export function StateBadge({ status }: { status: MissionStatus }) {
         ) : null}
         {status.reason ? (
           <>
-            Recorded reason: {status.stop_code ? <ServerCode value={status.reason} /> : status.reason}
+            {t.recordedReason} {status.stop_code ? <ServerCode value={status.reason} /> : status.reason}
           </>
         ) : (
-          "No reason is recorded."
+          t.noReason
         )}
       </div>
       {interventions.length > 0 ? (
         <Table
-          caption="When the mission was held or ended"
+          caption={t.heldCaption}
           columns={[
-            { header: "State", cell: (row) => MISSION_STATE[row.state]?.label ?? say(row.state) },
-            { header: "Since", cell: (row) => `${when(row.raised_at)} by ${row.requested_by}` },
-            { header: "Why", cell: (row) => (
-              row.reason_code === row.state ? "No code recorded" : <ServerCode value={row.reason_code} />
+            { header: t.column.state, cell: (row) => missionState[row.state]?.label ?? say(row.state) },
+            { header: t.column.since, cell: (row) => t.by(when(row.raised_at), row.requested_by) },
+            { header: t.column.why, cell: (row) => (
+              row.reason_code === row.state ? t.noCodeRecorded : <ServerCode value={row.reason_code} />
             ) },
             {
-              header: "Until",
+              header: t.column.until,
               cell: (row) =>
-                row.resolved_at ? `${when(row.resolved_at)} by ${row.resolved_by ?? "not recorded"}` : "Still in this state",
+                row.resolved_at ? t.by(when(row.resolved_at), row.resolved_by ?? t.notRecorded) : t.stillInState,
             },
           ]}
           rows={interventions}
           rowKey={(row) => String(row.mission_version)}
-          emptyText="None."
+          emptyText={t.none}
         />
       ) : null}
       <Tech>
         <p>
-          State <code>{status.state}</code>, stop code <code>{status.stop_code ?? "none"}</code>, mission{" "}
+          {t.techState} <code>{status.state}</code>, {t.techStopCode} <code>{status.stop_code ?? t.noneWord}</code>, {t.techMission}{" "}
           <code>{status.mission_id}</code>
         </p>
       </Tech>
@@ -64,40 +70,47 @@ export function StateBadge({ status }: { status: MissionStatus }) {
 const MODES = ["MANUAL", "ASSISTED", "BOUNDED_AUTONOMOUS"] as const;
 
 export function Mode({ mission }: { mission: Mission }) {
+  const t = useTexts(cockpitScreenTexts);
+  const { MODE_MEANS } = useWords();
+  const { say } = useMissionWords();
   return (
     <>
       <ul>
         {MODES.map((mode) => (
           <li key={mode} aria-current={mission.execution_mode === mode ? "true" : undefined}>
             <strong>{say(mode)}</strong>{" "}
-            {mission.execution_mode === mode ? <StatusChip tone="info" label="This mission" /> : null}{" "}
-            {mode === "BOUNDED_AUTONOMOUS" ? <StatusChip tone="neutral" label="Disabled" /> : null} {MODE_MEANS[mode]}
+            {mission.execution_mode === mode ? <StatusChip tone="info" label={t.thisMission} /> : null}{" "}
+            {mode === "BOUNDED_AUTONOMOUS" ? <StatusChip tone="neutral" label={t.disabled} /> : null} {MODE_MEANS[mode]}
           </li>
         ))}
       </ul>
-      <p className="muted">The mode is set when the mission is created and is not changed here.</p>
+      <p className="muted">{t.modeFixed}</p>
       <Tech>
-        <p>Decision OD-SEF-04 keeps bounded autonomous work off.</p>
+        <p>{t.boundedOff}</p>
       </Tech>
     </>
   );
 }
 
 export function Goal({ mission }: { mission: Mission }) {
+  const t = useTexts(cockpitScreenTexts);
+  const { when } = useWords();
+  const { missionPhase } = useCodes();
   return (
     <>
       <p>
-        Phase: {missionPhase(mission)}. Started {when(mission.created_at)}, changed {when(mission.updated_at)}. Design
-        version: {mission.blueprint_version ?? "not recorded"}.
+        {t.phaseLine(
+          missionPhase(mission),
+          when(mission.created_at),
+          when(mission.updated_at),
+          mission.blueprint_version ?? t.notRecorded,
+        )}
       </p>
       {mission.phase === "GOAL_LOCKED" && mission.execution_mode !== "BOUNDED_AUTONOMOUS" ? (
-        <p className="muted">
-          In this mode the mission stays at "Goal fixed": people decide each step, and the candidate shows how far the
-          work is.
-        </p>
+        <p className="muted">{t.goalFixedNote}</p>
       ) : null}
       <p>
-        Goal of this mission: {mission.goal_digest ? <Digest value={mission.goal_digest} /> : "not recorded"}
+        {t.goalOfMission} {mission.goal_digest ? <Digest value={mission.goal_digest} /> : t.notRecorded}
       </p>
     </>
   );
@@ -126,14 +139,15 @@ function Meter({
   );
 }
 
-const NO_USE = "used so far: not recorded, because a step has no measured use";
-
 export function GrantPanel({ data }: { data: { status: GrantStatus; grant: Grant } | null }) {
+  const t = useTexts(cockpitScreenTexts);
+  const { when, who } = useWords();
+  const { say, grantState } = useMissionWords();
   if (!data) {
     return (
       <>
-        <p>No grant is recorded for this mission, so nothing may run on its own.</p>
-        <NotAvailable what="Limits for iterations, cost and time" why="They are part of a grant." />
+        <p>{t.noGrant}</p>
+        <NotAvailable what={t.noLimits} why={t.partOfGrant} />
       </>
     );
   }
@@ -144,53 +158,57 @@ export function GrantPanel({ data }: { data: { status: GrantStatus; grant: Grant
   return (
     <>
       <p>
-        <StatusChip {...(GRANT_STATE[status.state] ?? { tone: "neutral", label: status.state })} /> Recorded{" "}
-        {when(grant.recorded_at)} by {who(grant.recorded_by)}; ends {when(grant.expires_at)}.
+        <StatusChip {...(grantState[status.state] ?? { tone: "neutral", label: say(status.state) })} />{" "}
+        {t.recordedLine(when(grant.recorded_at), who(grant.recorded_by), when(grant.expires_at))}
       </p>
       {grant.revoked_at ? (
         <p>
-          Withdrawn {when(grant.revoked_at)} by {grant.revoked_by ? who(grant.revoked_by) : "not recorded"}. Reason:{" "}
-          {grant.revocation_reason ?? "not recorded"}
+          {t.withdrawnLine(
+            when(grant.revoked_at),
+            grant.revoked_by ? who(grant.revoked_by) : t.notRecorded,
+            grant.revocation_reason ?? t.notRecorded,
+          )}
         </p>
       ) : null}
       {status.activated ? null : (
-        <p>The server has autonomous work switched off, so this grant starts nothing, whatever its state.</p>
+        <p>{t.switchedOff}</p>
       )}
       <ul>
         <Meter
-          name="Iterations"
-          text={known ? `${status.iterations_used} of ${envelope.max_iterations}` : `limit ${envelope.max_iterations}; ${NO_USE}`}
+          name={t.iterations}
+          text={
+            known
+              ? t.iterationsUsed(status.iterations_used ?? 0, envelope.max_iterations)
+              : t.iterationsLimit(envelope.max_iterations)
+          }
           {...(known ? { value: status.iterations_used, max: envelope.max_iterations } : {})}
         />
         <Meter
-          name="Cost"
-          text={
-            <>
-              {maxCost === 0 ? "no paid budget is granted" : `limit ${maxCost} ${currency}`};{" "}
-              {known ? `${status.cost_charged} ${currency} counted against it` : NO_USE} (smallest unit of the currency)
-            </>
-          }
+          name={t.cost}
+          text={t.costLine(
+            maxCost === 0 ? t.noBudget : t.costLimit(maxCost, currency),
+            known ? t.charged(status.cost_charged, currency) : t.useUnknown,
+          )}
           {...(known && maxCost > 0 ? { value: status.cost_charged, max: maxCost } : {})}
         />
         <Meter
-          name="Time"
-          text={`mission deadline ${when(envelope.mission_deadline)}; server time ${when(status.at)}`}
+          name={t.time}
+          text={t.timeLine(when(envelope.mission_deadline), when(status.at))}
           min={Date.parse(grant.recorded_at)}
           max={Date.parse(envelope.mission_deadline)}
           value={Date.parse(status.at)}
         />
         <li>
-          <strong>Candidates at the same time</strong>: at most {envelope.max_parallel_candidates}, {status.open_candidates}{" "}
-          open
+          <strong>{t.parallel}</strong>: {t.parallelLine(envelope.max_parallel_candidates, status.open_candidates)}
         </li>
         <li>
-          <strong>Allowed steps</strong>: {envelope.allowed_effect_classes.map(say).join(", ") || "none"}. Outbound network
-          access is denied.
+          <strong>{t.allowedSteps}</strong>:{" "}
+          {t.stepsLine(envelope.allowed_effect_classes.map((item) => say(item)).join(", ") || t.noneWord)}
         </li>
       </ul>
       <Tech>
         <p>
-          Grant <code>{status.state}</code>, limits <Digest value={status.envelope_digest} />
+          {t.techGrant} <code>{status.state}</code>, {t.techLimits} <Digest value={status.envelope_digest} />
         </p>
       </Tech>
     </>
@@ -206,23 +224,23 @@ export function AcceptanceChecklist({
   champion: string | null;
   ruledOut: boolean;
 }) {
+  const t = useTexts(cockpitScreenTexts);
+  const { when } = useWords();
+  const { PART, SUCCESS_CHECK } = useParts();
+  const { say } = useMissionWords();
   if (!data) {
-    return <p>No summary is recorded, so there are no success checks.</p>;
+    return <p>{t.noSummary}</p>;
   }
   const { specification, pinned, locked, report } = data;
-  const missing = champion ? "Not recorded" : "Not recorded: no champion yet";
+  const missing = champion ? t.notRecordedCell : t.noChampionYet;
   return (
     <>
       <p>
-        {pinned
-          ? `The success checks of summary version ${specification.version}, the goal this mission is locked to.`
-          : `The success checks of the newest summary, version ${specification.version}. ${
-              locked ? "No stored version has the digest of the mission's goal." : "The mission has not locked a goal."
-            }`}
+        {pinned ? t.pinnedChecks(specification.version) : t.newestChecks(specification.version, locked)}
       </p>
       {report ? (
         <p>
-          Results of the champion, from the run that finished {when(report.finishedAt)}.{" "}
+          {t.championResults(when(report.finishedAt))}{" "}
           {ruledOut ? <RuledOut /> : null}
         </p>
       ) : null}
@@ -231,7 +249,7 @@ export function AcceptanceChecklist({
         columns={[
           { header: SUCCESS_CHECK, cell: (row) => row.statement },
           {
-            header: "Result of each recorded case",
+            header: t.caseResults,
             cell: (row) => {
               const cases = report?.record.cases.filter((item) => item.criterion_id === row.criterion_id) ?? [];
               return cases.length === 0 ? (
@@ -250,7 +268,7 @@ export function AcceptanceChecklist({
         ]}
         rows={specification.acceptance_criteria}
         rowKey={(row) => row.criterion_id}
-        emptyText="The summary has no success check."
+        emptyText={t.noCheck}
       />
     </>
   );

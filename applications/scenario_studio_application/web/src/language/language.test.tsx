@@ -83,7 +83,6 @@ describe("the language of the interface", () => {
 const NOT_YET_TRANSLATED = [
   "screens/approvals",
   "screens/build-job",
-  "screens/cockpit",
   "screens/configure",
   "screens/describe",
   "screens/design",
