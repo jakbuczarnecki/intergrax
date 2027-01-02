@@ -1,5 +1,5 @@
 {
-  "input_revision": "5ebc2eb4c7fbc44835b35fc6fdd8fbb7d26fe4f6",
+  "input_revision": "3190009fd8ed7c8bf560b1c08768c8ffedc2e728",
   "item": "ECS-S5-42-D",
   "rows": [
     {
@@ -8941,8 +8941,10 @@
       "title": "The new document store index is created only with a new table"
     },
     {
+      "basis": "f0993ea8d3 and 3190009fd8 add one note on row 4 to both parent records (text only, the cells stay as the record of their time): the queue admission limit, rejection and producer backpressure are NOT PROVEN, exit 4 as a whole is NOT PROVEN and excluded by the W6 correction, which controls. OPD-150 accepts the missing limit (row DSTQ-NO-ADMISSION-LIMIT). Not independently reviewed (ECS-S5-42-REG8V).",
       "group": "curated",
       "id": "S34V4-10",
+      "kind": "delivered_fix",
       "refs": [
         {
           "line": 189,
@@ -8950,16 +8952,14 @@
           "quote": "| OPD-150 |"
         }
       ],
-      "settle": "OPD-150 answers OQ-1: the unbounded queue is an accepted limitation (row DSTQ-NO-ADMISSION-LIMIT). f0993ea8d3 added one note on row 4 to DIST_SCALE_X_PARENT_QUALIFICATION_EVIDENCE.md and to DIST_SCALE_X_PARENT_FORMAL_CLOSURE_RECONCILIATION.md: rejection and producer backpressure at the durable queue are NOT PROVEN. Left, campaign work: neither note names the W6 correction or says that exit 4 as a whole is NOT PROVEN and excluded there (DIST_SCALE_X_PARENT_CLOSURE_CORRECTION_W6.md row 4), so the cells still read ALREADY PROVEN for the rest of the row. Both notes must say so.",
       "severity": "LOW",
       "source": {
         "line": 243,
         "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V4.md",
         "quote": "| V4-10 | LOW |"
       },
-      "status": "OPEN_EC",
-      "title": "Exit 4 reads ALREADY PROVEN in two parent records and NOT PROVEN in the W6 correction",
-      "work": "waits"
+      "status": "DISPOSITIONED",
+      "title": "Exit 4 reads ALREADY PROVEN in two parent records and NOT PROVEN in the W6 correction"
     },
     {
       "commit": "7935ce76f9c038e5816cb7102276ecf58d340262",
@@ -12958,7 +12958,7 @@
     "acceptance": {
       "claim": "Producer view only. No clause is claimed as met by this record.",
       "clause_1_every_finding_dispositioned_or_exact_blocked": "NOT MET",
-      "clause_1_reason": "72 rows are OPEN_EC; an exact blocker is not a disposition (specification 1.8).",
+      "clause_1_reason": "71 rows are OPEN_EC; an exact blocker is not a disposition (specification 1.8).",
       "clause_2_reason": "OPEN_EC rows with severity BLOCKER: A2-002",
       "clause_2_zero_ec_owned_unresolved_blocker": "NOT MET",
       "clause_3_independent_verification_recorded": "OPEN",
@@ -12974,10 +12974,10 @@
       "UNRATED": 298
     },
     "by_status": {
-      "DISPOSITIONED": 217,
+      "DISPOSITIONED": 218,
       "EXACT_BLOCKED": 77,
       "FIXED": 229,
-      "OPEN_EC": 72
+      "OPEN_EC": 71
     },
     "ec_owned_unresolved_blocker": [
       "A2-002"
@@ -13050,7 +13050,6 @@
       "R-REG5-LKW-TEST-COVERAGE",
       "R-REG6-A2029-CITING",
       "R-REG6-FRZ-EVOL",
-      "S34V4-10",
       "S34V4-2",
       "S34V4-PHYSICAL",
       "TEN3-F6-F8",
@@ -13062,7 +13061,7 @@
         "BLOCKER": 1,
         "HIGH": 10,
         "INFO": 36,
-        "LOW": 40,
+        "LOW": 41,
         "MEDIUM": 19,
         "MEDIUM-LOW": 1,
         "UNRATED": 110
@@ -13085,7 +13084,7 @@
         "BLOCKER": 1,
         "HIGH": 2,
         "INFO": 18,
-        "LOW": 8,
+        "LOW": 7,
         "MEDIUM": 4,
         "UNRATED": 39
       }
