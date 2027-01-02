@@ -3,7 +3,10 @@ import { TextArea } from "../../components/TextArea";
 import type { OperationResult } from "../../api/client";
 import { Button } from "../../components/Button";
 import type { Discovery } from "../shared/types";
-import { answerKindWords, who } from "../shared/words";
+import { useWords } from "../shared/words";
+import { describeScreenTexts } from "../../language/catalog/screens/describe";
+import { useTexts } from "../../language/context";
+import type { Language } from "../../language/language";
 
 export interface Turn {
   discovery: Discovery;
@@ -18,49 +21,43 @@ export interface Stored {
 
 export type Fact = Stored["view"]["open_assumptions"][number];
 
-type ModelUse = NonNullable<Discovery["turns"][number]["model_use"]>;
-
-const MODEL_OUTCOME: Record<ModelUse["outcome"], string> = {
-  PROPOSED: "was asked for assumptions",
-  INVALID_REPLY: "gave a reply that could not be used",
-  FAILED: "did not answer",
-};
-
 /** Whether a model takes part in the interview on this host, and which one. */
 export function ModelAssistance({ assistance }: { assistance: Stored["view"]["model_assistance"] }) {
   const version = assistance.configuration_version;
+  const t = useTexts(describeScreenTexts).interview;
   return (
     <p>
-      {assistance.configured
-        ? `The language model ${assistance.model} (${assistance.provider}) reads your answers and proposes assumptions. Nothing it proposes counts until a person confirms it.${version ? ` It was chosen in model configuration version ${version}.` : ""}`
-        : "No language model is set up for this Studio. The interview asks its fixed questions and proposes no assumptions."}
+      {assistance.configured ? t.model(assistance.model ?? "", assistance.provider ?? "") : t.noModel}
+      {assistance.configured && version ? ` ${t.chosenIn(version)}` : ""}
     </p>
   );
 }
 
 /** What to tell after an answer was stored; the model of the turn may have given nothing usable. */
-export function storedAnswer(record: Discovery): string {
+export function storedAnswer(record: Discovery, language: Language): string {
+  const t = describeScreenTexts[language].interview;
   const use = record.turns.at(-1)?.model_use;
-  return use && use.outcome !== "PROPOSED"
-    ? `The answer was stored. The language model ${use.model} ${MODEL_OUTCOME[use.outcome]}, so it proposed no assumption.`
-    : "The answer was stored.";
+  return use && use.outcome !== "PROPOSED" ? t.storedWithout(use.model, t.modelOutcome[use.outcome]) : t.stored;
 }
 
 export function Transcript({ record }: { record: Discovery }) {
+  const t = useTexts(describeScreenTexts).interview;
+  const { answerKindWords, who } = useWords();
   return (
-    <Disclosure summary={<>Show transcript ({record.turns.length})</>}>
+    <Disclosure summary={t.transcript(record.turns.length)}>
       <ol>
         {record.turns.map((turn) => (
           <li key={turn.turn_index}>
             <p>{turn.question_text}</p>
-            <p className="user-text">{turn.answer_text_untrusted ?? "No answer"}</p>
+            <p className="user-text">{turn.answer_text_untrusted ?? t.noAnswer}</p>
             <p className="muted">
-              {answerKindWords(turn.answer_kind)}
-              {turn.answered_by ? ` by ${who(turn.answered_by)}` : ""}
+              {turn.answered_by
+                ? t.answeredBy(answerKindWords(turn.answer_kind), who(turn.answered_by))
+                : answerKindWords(turn.answer_kind)}
             </p>
             {turn.model_use ? (
               <p className="muted">
-                Language model {turn.model_use.model} ({turn.model_use.provider}) {MODEL_OUTCOME[turn.model_use.outcome]}
+                {t.modelLine(turn.model_use.model, turn.model_use.provider, t.modelOutcome[turn.model_use.outcome])}
               </p>
             ) : null}
           </li>
@@ -85,21 +82,22 @@ interface AssumptionProps {
 export function Assumption({ fact, written, write, busy, settle }: AssumptionProps) {
   const text = written ?? fact.statement;
   const changed = differs(text, fact.statement);
-  const wait = busy ? "Wait for the running action." : undefined;
+  const t = useTexts(describeScreenTexts).interview;
+  const wait = busy ? t.wait : undefined;
   return (
     <li>
       <p className="user-text">{fact.statement}</p>
       <Button disabledReason={wait} onClick={() => settle("confirm_assumption", fact, null)}>
-        This is right <span className="visually-hidden">({fact.statement})</span>
+        {t.right} <span className="visually-hidden">({fact.statement})</span>
       </Button>
-      <TextArea label="Or write what is right" rows={2} value={text} onChange={write} />
+      <TextArea label={t.writeRight} rows={2} value={text} onChange={write} />
       <Button
-        disabledReason={wait ?? (changed ? undefined : "Change the text first.")}
+        disabledReason={wait ?? (changed ? undefined : t.changeFirst)}
         onClick={() => settle("edit_discovery", fact, text)}
       >
-        Save the correction
+        {t.saveCorrection}
       </Button>
-      {changed ? <Button onClick={() => write(undefined)}>Undo my change</Button> : null}
+      {changed ? <Button onClick={() => write(undefined)}>{t.undo}</Button> : null}
     </li>
   );
 }
@@ -129,18 +127,16 @@ interface LeftOverProps {
 
 /** Text whose question or assumption closed or was reworded meanwhile, or was passed over. */
 export function LeftOver({ about, asked, text, discard }: LeftOverProps) {
+  const t = useTexts(describeScreenTexts).interview;
   return (
     <section
-      aria-label={about === "question" ? "Answer that was not stored" : "Correction that was not stored"}
+      aria-label={about === "question" ? t.lostAnswer : t.lostCorrection}
       className="statement-group"
     >
-      <p>
-        You wrote this for {about === "question" ? "a question" : "an assumption"} that is not open now, or not in these
-        words. It was not stored.
-      </p>
+      <p>{about === "question" ? t.lostForQuestion : t.lostForAssumption}</p>
       <p>{asked}</p>
       <p className="user-text">{text}</p>
-      <Button onClick={discard}>Discard this text</Button>
+      <Button onClick={discard}>{t.discard}</Button>
     </section>
   );
 }

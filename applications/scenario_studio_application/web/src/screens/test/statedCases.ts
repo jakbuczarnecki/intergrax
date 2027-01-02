@@ -3,7 +3,7 @@ import type { Truth } from "./CaseFields";
 
 /** The cases this browser holds after they were sent, for the second request and for the evaluation. */
 export const useStatedCases = (scenarioId: string) =>
-  useDraft<Truth | null>(`acceptance cases ${scenarioId}`, null, { unsaved: false });
+  useDraft<Truth | null>(`acceptance-cases ${scenarioId}`, null, { unsaved: false });
 
 /** A file made in the browser; nothing is requested. */
 export function saveCases(scenarioId: string, truth: Truth) {

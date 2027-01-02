@@ -708,15 +708,16 @@ def test_text_escaped_more_often_than_it_is_decoded_fails() -> None:
     ],
 )
 def test_reading_a_pdf_stays_linear(unit: bytes) -> None:
-    from time import perf_counter
+    from time import process_time
 
     body = unit * (512 * 1024 // len(unit))
-    started = perf_counter()
+    # Processor time: the other processes of the machine do not count.
+    started = process_time()
     _reasons(_pdf(b"/Length 1", body))
     _reasons(_pdf(body, b"x"))
     _reasons(_pdf(b"/Filter /FlateDecode " + body, zlib.compress(b"x")))
     _reasons(b"%PDF-1.7\n" + body)
-    assert perf_counter() - started < 20
+    assert process_time() - started < 20
 
 
 def test_content_that_cannot_be_decoded_is_quarantined() -> None:

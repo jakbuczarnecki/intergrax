@@ -1,9 +1,11 @@
 // One model of the design, drawn as a canvas and as a list, so both always hold the same content.
 // The design record has no connections, so none is invented: entries are grouped by what they are.
-import { REUSE, statementsOf } from "../shared/designWords";
-import { PART } from "../shared/summaryParts";
+import { designScreenTexts } from "../../language/catalog/screens/design";
+import type { Language } from "../../language/language";
+import { designWordsIn } from "../shared/designWords";
+import { partsIn } from "../shared/summaryParts";
 import type { Blueprint, Resolution, Specification } from "../shared/types";
-import { words } from "../shared/words";
+import { wordsIn } from "../shared/words";
 
 export interface Node {
   id: string;
@@ -19,12 +21,21 @@ export interface Group {
   empty: string;
 }
 
-export function buildModel(blueprint: Blueprint, specification: Specification, report: Resolution | null): Group[] {
+export function buildModel(
+  blueprint: Blueprint,
+  specification: Specification,
+  report: Resolution | null,
+  language: Language,
+): Group[] {
+  const t = designScreenTexts[language];
+  const { REUSE, statementsOf } = designWordsIn(language);
+  const { PART } = partsIn(language);
+  const { words } = wordsIn(language);
   const statements = statementsOf(specification);
   const meaning = (requirement: string) => statements.get(requirement) ?? requirement;
   const bound = new Set(blueprint.capability_bindings.map((item) => item.requirement_id));
   const part = (requirement: string, note: string) =>
-    bound.has(requirement) ? note : `${note}; nothing carries this out yet`;
+    bound.has(requirement) ? note : t.withNoPart(note);
   const open = report?.resolutions.filter((row) => !bound.has(row.requirement_id)) ?? [];
 
   return [
@@ -32,55 +43,55 @@ export function buildModel(blueprint: Blueprint, specification: Specification, r
       key: "inputs",
       title: PART.inputs,
       lane: "in",
-      empty: "No input is named.",
+      empty: t.empty.inputs,
       nodes: specification.inputs.map((item) => ({ id: item.input_id, text: item.description })),
     },
     {
       key: "systems",
       title: PART.integrations_required,
       lane: "in",
-      empty: "No system is connected.",
+      empty: t.empty.systems,
       nodes: specification.integrations_required.map((item) => ({ id: item.integration_id, text: item.purpose })),
     },
     {
       key: "rules",
-      title: "Fixed rules, without a person",
+      title: t.group.rules,
       lane: "work",
-      empty: "No fixed rule is recorded.",
+      empty: t.empty.rules,
       nodes: specification.business_rules
         .filter((item) => item.deterministic)
-        .map((item) => ({ id: item.rule_id, text: item.statement, note: part(item.rule_id, "no person is asked") })),
+        .map((item) => ({ id: item.rule_id, text: item.statement, note: part(item.rule_id, t.noPersonAsked) })),
     },
     {
       key: "judged",
-      title: "Rules that are not fixed",
+      title: t.group.judged,
       lane: "work",
-      empty: "None.",
+      empty: t.empty.judged,
       nodes: specification.business_rules
         .filter((item) => !item.deterministic)
-        .map((item) => ({ id: item.rule_id, text: item.statement, note: part(item.rule_id, "not a fixed rule") })),
+        .map((item) => ({ id: item.rule_id, text: item.statement, note: part(item.rule_id, t.notFixed) })),
     },
     {
       key: "automatic",
-      title: "Decisions without a person",
+      title: t.group.automatic,
       lane: "work",
-      empty: "None.",
+      empty: t.empty.automatic,
       nodes: specification.decision_points
         .filter((item) => !item.requires_human_approval)
-        .map((item) => ({ id: item.decision_id, text: item.description, note: part(item.decision_id, "no person is asked") })),
+        .map((item) => ({ id: item.decision_id, text: item.description, note: part(item.decision_id, t.noPersonAsked) })),
     },
     {
       key: "agents",
-      title: "Agents",
+      title: t.group.agents,
       lane: "work",
-      empty: "No agent is named.",
+      empty: t.empty.agents,
       nodes: blueprint.agents.map((item) => ({ id: item.agent_id, text: item.role, note: words(item.lifecycle_state).toLowerCase() })),
     },
     {
       key: "capabilities",
-      title: "Platform parts used",
+      title: t.group.capabilities,
       lane: "work",
-      empty: "None.",
+      empty: t.empty.capabilities,
       nodes: blueprint.capability_bindings.map((item) => ({
         id: item.binding_id,
         text: meaning(item.requirement_id),
@@ -89,9 +100,9 @@ export function buildModel(blueprint: Blueprint, specification: Specification, r
     },
     {
       key: "open",
-      title: "Without a platform part",
+      title: t.group.open,
       lane: "work",
-      empty: report ? "Every requirement has a platform part." : "The capability report is not available.",
+      empty: report ? t.empty.open : t.empty.noReport,
       nodes: open.map((row) => ({
         id: row.requirement_id,
         text: meaning(row.requirement_id),
@@ -102,17 +113,17 @@ export function buildModel(blueprint: Blueprint, specification: Specification, r
       key: "outputs",
       title: PART.outputs,
       lane: "out",
-      empty: "No output is named.",
+      empty: t.empty.outputs,
       nodes: specification.outputs.map((item) => ({ id: item.output_id, text: item.description })),
     },
     {
       key: "person",
-      title: "These cases go to a person",
+      title: t.group.person,
       lane: "person",
-      empty: "The summary names no case that a person decides.",
+      empty: t.empty.person,
       nodes: specification.decision_points
         .filter((item) => item.requires_human_approval)
-        .map((item) => ({ id: item.decision_id, text: item.description, note: part(item.decision_id, "Exception path: a person decides") })),
+        .map((item) => ({ id: item.decision_id, text: item.description, note: part(item.decision_id, t.exceptionPath) })),
     },
   ];
 }

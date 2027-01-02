@@ -1,5 +1,6 @@
 import { fireEvent, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { LanguageProvider } from "../../language/context";
 import type { Schemas } from "../shared/api";
 import { click, digest, installDom, notPermitted, renderSignedIn, store, type Handlers } from "../testHarness";
 import { Dossier } from "./Dossier";
@@ -148,5 +149,50 @@ describe("Qualification and dossier", () => {
     click("Approve version 1");
 
     expect(await screen.findByText("You may not do this here.")).toBeTruthy();
+  });
+});
+
+describe("Qualification and dossier in Polish", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  const openPolish = (overrides: Handlers = {}) => {
+    vi.spyOn(navigator, "languages", "get").mockReturnValue(["pl-PL"]);
+    return renderSignedIn(
+      <LanguageProvider>
+        <Dossier scenarioId="REF-1" />
+      </LanguageProvider>,
+      { ...handlers(() => dossier(1, "d")), ...overrides },
+    );
+  };
+
+  it("approves and exports the reviewed version with the same request as in English", async () => {
+    const calls = openPolish({ approve_dossier_export: () => ({ binding_id: "b-1" }), dossier_export: () => ({}) });
+    await screen.findByText("Synthetic data only");
+    expect(screen.getByRole("heading", { level: 1, name: "Kwalifikacja i dossier" })).toBeTruthy();
+
+    click("Zatwierdź i eksportuj");
+    fireEvent.change(screen.getByLabelText("Powód"), { target: { value: "All checks are recorded." } });
+    screen.getByRole("checkbox").click();
+    click("Zatwierdź wersję 1");
+
+    expect(await screen.findByText("Dossier w wersji 1 zatwierdzono do eksportu i wyeksportowano.")).toBeTruthy();
+    expect(calls.find((call) => call.operation === "approve_dossier_export")?.body).toMatchObject({
+      reviewed_digest: digest("d"),
+      reason: "All checks are recorded.",
+    });
+  });
+
+  it("says in Polish that the requester may not approve", async () => {
+    openPolish({ approve_dossier_export: notPermitted });
+    await screen.findByText("Synthetic data only");
+
+    click("Zatwierdź i eksportuj");
+    fireEvent.change(screen.getByLabelText("Powód"), { target: { value: "All checks are recorded." } });
+    screen.getByRole("checkbox").click();
+    click("Zatwierdź wersję 1");
+
+    const alerts = await screen.findAllByRole("alert");
+    expect(alerts[0]?.textContent).toContain("You may not do this here.");
+    expect(alerts[0]?.textContent).toContain("To konto nie ma takich uprawnień.");
   });
 });

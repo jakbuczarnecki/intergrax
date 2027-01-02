@@ -187,7 +187,9 @@ def add_run(
         "scenario_type": scenario_type,
     }
     plan = c.ScenarioTestPlan.sealed(**fields)
-    backend.records.append(SCOPE, plan)
+    # A later run of the same rules reuses its stored plan.
+    if backend.records.current_version_number(SCOPE, plan_id) == 0:
+        backend.records.append(SCOPE, plan)
     inputs = tuple(
         CaseInputRef(fixture_ref=name, content_digest=compute_sha256_content_digest(body))
         for name, body in sorted(content.items())

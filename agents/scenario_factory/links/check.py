@@ -10,7 +10,7 @@ from ..contracts import BusinessScenarioSpecification
 from ..persistence import SfxArtifactStore, SfxScope
 from .contracts import OfferedPort, ScenarioLink
 from .errors import LinkRefused
-from .graph import closes_circle
+from .graph import Edges, closes_circle
 from .sources import current_declaration, declarations_of, edges_of, offered_by
 
 
@@ -22,8 +22,12 @@ def check_links(
     uses: Sequence[ScenarioLink],
     *,
     others: tuple[str, ...],
+    confirmed: Edges | None = None,
 ) -> None:
-    """``others`` are the live scenarios of the same customer, without this one."""
+    """``others`` are the live scenarios of the same customer, without this one.
+
+    ``confirmed`` are the edges of the link graph, which may be ahead of the stored declarations.
+    """
     outputs = {item.output_id for item in specification.outputs}
     inputs = {item.input_id for item in specification.inputs}
     for port in offers:
@@ -50,7 +54,10 @@ def check_links(
                 "sfx.links.meaning_differs",
                 f"{place}: the output is a {port.kind} meaning '{port.meaning}'; declare the link with that",
             )
-    edges = edges_of(declarations_of(records, scope, others))
+    edges = dict(edges_of(declarations_of(records, scope, others)))
+    for node, targets in (confirmed or {}).items():
+        if node in others:
+            edges[node] = edges.get(node, frozenset()) | targets
     sources = {link.source_scenario_id for link in uses}
     if closes_circle(edges, specification.scenario_id, sources):
         raise LinkRefused(

@@ -1,8 +1,12 @@
 // Web parity (SFS-W4-02 PC-4): every operation the web sends, captured from the real screens.
 // The fixture is replayed by `tests/parity/test_pc4_web.py`; update it with `vitest run -u`.
+// The walk runs once in every language of the interface: the requests must be the same ones.
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import schema from "../api/schema.gen.ts?raw";
+import { named } from "../language/translated.testing";
 import { approvedDesign } from "../screens/buildPath.fixtures";
 import { open, discovery, ref, scenarioHost, summary } from "../screens/shared/testing/host";
 import { digest, installDom, lifecycle, recordedRun, store, typeRunIds } from "../screens/testHarness";
@@ -21,7 +25,9 @@ interface Sent {
 
 type Handlers = Record<string, (body: Record<string, unknown>) => unknown>;
 
-const captured: Sent[] = [];
+const FIXTURE = "../../../tests/parity/web_requests.json";
+
+let captured: Sent[] = [];
 let handlers: Handlers = {};
 
 const sorted = (value: unknown): unknown => {
@@ -45,13 +51,6 @@ const shape = (value: unknown): unknown => {
   }
   return value === null ? null : typeof value;
 };
-
-beforeAll(() => {
-  // Generated IDs and request times are part of the bodies, so the clock stands still.
-  vi.useFakeTimers({ toFake: ["Date"] });
-  vi.setSystemTime(new Date("2026-01-02T03:04:05Z"));
-});
-afterAll(() => vi.useRealTimers());
 
 /** One screen over a fake host; a read without a handler is refused, the request is captured all the same. */
 function visit(path: string, host: object) {
@@ -82,8 +81,12 @@ const sent = (operation: string) =>
 const onPage = () => `\nPage: ${document.body.textContent?.slice(0, 1500)}`;
 
 /** A button by its text; the level mark beside some buttons is part of the accessible name. */
+/** The label of a field of a case: the name of the case and the name of the field, each in the chosen language. */
+const caseField = (title: string, field: string) =>
+  new RegExp(`^${named(title).source.slice(1, -1)}: ${named(field).source.slice(1, -1)}$`);
+
 async function press(text: string | RegExp) {
-  const name = typeof text === "string" ? new RegExp(`^${text.replace(/[()]/g, "\\$&")}( ?L\\d)?$`) : text;
+  const name = typeof text === "string" ? named(text, "( ?L\\d)?") : text;
   const button = await screen.findByRole("button", { name }, { timeout: 5000 }).catch((error) => {
     throw new Error(`no button ${String(name)}${onPage()}`, { cause: error });
   });
@@ -92,12 +95,34 @@ async function press(text: string | RegExp) {
 }
 
 async function fill(label: string | RegExp, value: string) {
-  fireEvent.change(await screen.findByLabelText(label, {}, { timeout: 5000 }), { target: { value } });
+  const name = typeof label === "string" ? named(label) : label;
+  fireEvent.change(await screen.findByLabelText(name, {}, { timeout: 5000 }), { target: { value } });
 }
 
 const anna = { actor_kind: "HUMAN", principal_id: "anna" };
 
-describe("the requests of the web", () => {
+const operations = [...schema.matchAll(/^ {4}"\/v1\/sfx\/([a-z_]+)": \{/gm)].map((match) => match[1] as string);
+const sources = import.meta.glob<string>(
+  ["../**/*.{ts,tsx}", "!../**/*.test.{ts,tsx}", "!../**/testing/**", "!../**/testHarness.tsx", "!../api/schema.gen.ts"],
+  { query: "?raw", import: "default", eager: true },
+);
+
+describe.each([
+  ["en", "en-US"],
+  ["pl", "pl-PL"],
+] as const)("the requests of the web in %s", (language, browser) => {
+  beforeAll(() => {
+    captured = [];
+    vi.spyOn(navigator, "languages", "get").mockReturnValue([browser]);
+    // Generated IDs and request times are part of the bodies, so the clock stands still.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-01-02T03:04:05Z"));
+  });
+  afterAll(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
   it("opens a scenario and describes the problem", async () => {
     visit("/new", scenarioHost(["problem-statement"]));
     await fill("Scenario ID", "inv");
@@ -121,7 +146,7 @@ describe("the requests of the web", () => {
     const file = new File(["invented"], "a.txt", { type: "text/plain" });
     // jsdom has no File.arrayBuffer; browsers do.
     Object.assign(file, { arrayBuffer: async () => new TextEncoder().encode("invented").buffer });
-    fireEvent.change(await screen.findByLabelText("Document file"), { target: { files: [file] } });
+    fireEvent.change(await screen.findByLabelText(named("Document file")), { target: { files: [file] } });
     await fill("Upload batch ID", "batch-1");
     fireEvent.click(screen.getByRole("checkbox"));
     await press("Upload");
@@ -152,7 +177,7 @@ describe("the requests of the web", () => {
         discovery_turn: turn,
       }),
     );
-    await press(/This is right/);
+    await press(/^(This is right|To się zgadza)/);
     await sent("confirm_assumption");
     await fill("Or write what is right", "VAT is 8 percent");
     await press("Save the correction");
@@ -166,11 +191,11 @@ describe("the requests of the web", () => {
     await sent("preview_specification");
 
     visit("/scenarios/inv/understand", scenarioHost(undefined));
-    await press(/^Confirm as it stands \(Unknown supplier/);
+    await press(/^(Confirm as it stands|Potwierdź bez zmian) \(Unknown supplier/);
     await sent("confirm_statement");
 
     visit("/scenarios/inv/understand", scenarioHost(undefined));
-    await press("This is wrong (Rules 1)");
+    await press(/^(This is wrong \(Rules|To się nie zgadza \(Reguły) 1\)$/);
     await fill("Rule", "Unknown supplier goes to a person");
     await press("Save correction");
     await sent("store_specification");
@@ -202,10 +227,10 @@ describe("the requests of the web", () => {
 
   it("composes a design", async () => {
     visit("/scenarios/inv/design", scenarioHost(undefined, { store_blueprint: () => ({ version: 2 }) }));
-    fireEvent.click(await screen.findByRole("button", { name: "Add an agent" }, { timeout: 5000 }));
+    fireEvent.click(await screen.findByRole("button", { name: named("Add an agent") }, { timeout: 5000 }));
     await fill("Agent 1: ID", "matcher");
     await fill("Agent 1: what it does", "matches");
-    fireEvent.click(screen.getByRole("button", { name: "Add a tool" }));
+    fireEvent.click(screen.getByRole("button", { name: named("Add a tool") }));
     await fill("Tool 1: ID", "rules.engine");
     await fill("Kind of part: Unknown supplier is rejected", "tool");
     await fill("Name of the part: Unknown supplier is rejected", "rules.engine");
@@ -219,9 +244,9 @@ describe("the requests of the web", () => {
       ["Main case", "POSITIVE"],
       ["Refused case", "NEGATIVE"],
     ] as const) {
-      await fill(`${title}: kind of case`, kind);
-      await fill(`${title}: what happens`, "An invoice");
-      await fill(`${title}: what must come out`, "Routed");
+      await fill(caseField(title, "kind of case"), kind);
+      await fill(caseField(title, "what happens"), "An invoice");
+      await fill(caseField(title, "what must come out"), "Routed");
     }
     await press("Make the test plan");
     await sent("plan_tests");
@@ -263,9 +288,9 @@ describe("the requests of the web", () => {
       ["Main case", "POSITIVE"],
       ["Refused case", "NEGATIVE"],
     ] as const) {
-      await fill(`${title}: kind of case`, kind);
-      await fill(`${title}: what happens`, "An invoice");
-      await fill(`${title}: what must come out`, "Routed");
+      await fill(caseField(title, "kind of case"), kind);
+      await fill(caseField(title, "what happens"), "An invoice");
+      await fill(caseField(title, "what must come out"), "Routed");
     }
     await fill("How the work is led", "MANUAL");
     await press("Lock the mission");
@@ -320,12 +345,12 @@ describe("the requests of the web", () => {
     const file = new File([content], "cases.json", { type: "application/json" });
     // jsdom has no File.text; browsers do.
     Object.assign(file, { text: async () => content });
-    fireEvent.change(screen.getByLabelText("File of the acceptance cases"), { target: { files: [file] } });
+    fireEvent.change(screen.getByLabelText(named("File of the acceptance cases")), { target: { files: [file] } });
     await press("Evaluate this run");
     await sent("evaluate_run");
 
     visit("/scenarios/REF-1/dossier", tested({ record_qualification: () => ({}) }));
-    await screen.findByRole("group", { name: "Which run" });
+    await screen.findByRole("group", { name: named("Which run") });
     typeRunIds();
     await fill("Test plan", "PASS");
     await fill("Verdict", "PASS");
@@ -384,23 +409,23 @@ describe("the requests of the web", () => {
       model_test: () => ({ connection_id: "local", model: "llama3.1:8b", passed: true, cause: null }),
     });
     await sent("model_configuration");
-    await screen.findByRole("heading", { name: "Models in use" });
-    const put = (label: string, value: string) =>
-      fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    await screen.findByRole("heading", { name: named("Models in use") });
+    const put = (label: string | RegExp, value: string) =>
+      fireEvent.change(screen.getByLabelText(typeof label === "string" ? named(label) : label), { target: { value } });
     put("Name", "second");
     put("Provider", "ollama");
-    fireEvent.click(screen.getByRole("checkbox", { name: "Internal" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: named("Internal") }));
     await press("Store provider");
-    await screen.findByText("The provider second is stored.");
-    put("Model to test at local", "llama3.1:8b");
+    await screen.findByText(/^(The provider second is stored|Dostawcę second zapisano)\.$/);
+    put(/^(Model to test at|Model do sprawdzenia u dostawcy) local$/, "llama3.1:8b");
     await press("Test connection");
-    await screen.findByText("The model llama3.1:8b answered.");
-    put("Model: provider", "local");
-    put("Model: model name", "llama3.1:8b");
+    await screen.findByText(/^(The model llama3\.1:8b answered|Model llama3\.1:8b odpowiedział)\.$/);
+    put(/^(Model: provider|Model: dostawca)$/, "local");
+    put(/^(Model: model name|Model: nazwa modelu)$/, "llama3.1:8b");
     await press("Test and assign");
-    await screen.findByText(/is assigned/);
-    await press("Remove local");
-    await screen.findByText("The provider local is removed.");
+    await screen.findByText(/is assigned|został przypisany/);
+    await press(/^(Remove|Usuń) local( ?L\d)?$/);
+    await screen.findByText(/^(The provider local is removed|Dostawcę local usunięto)\.$/);
   });
 
   it("approves and rejects a design", async () => {
@@ -507,25 +532,25 @@ describe("the requests of the web", () => {
     await sent("run_sandbox");
 
     visit("/scenarios/REF-1/test", scenarioD());
-    await screen.findByLabelText("Mission ID", {}, { timeout: 5000 });
+    await screen.findByLabelText(named("Mission ID"), {}, { timeout: 5000 });
     typeRunIds();
     await press("Read the business result");
     await sent("show_verdict");
     await sent("read_rule_checks");
 
     visit("/scenarios/REF-1/present", scenarioD());
-    await screen.findByLabelText("Mission ID", {}, { timeout: 5000 });
+    await screen.findByLabelText(named("Mission ID"), {}, { timeout: 5000 });
     typeRunIds();
     for (const [label, value] of [
       ["Number", "100"],
       ["How it is known", "ESTIMATED"],
       ["Where it comes from", "team-lead"],
     ] as const) {
-      for (const control of screen.getAllByLabelText(label)) {
+      for (const control of screen.getAllByLabelText(named(label))) {
         fireEvent.change(control, { target: { value } });
       }
     }
-    await fill(/^Currency/, "EUR");
+    await fill(named("Currency", ".*"), "EUR");
     await press("Record the value estimate");
     await sent("value_estimate");
     await sent("read_evidence");
@@ -617,7 +642,7 @@ describe("the requests of the web", () => {
       run_report: () => ({ artifact_id: "sfx:REF-1:run-report", version: 1, evidence_refs: [] }),
       dossier_assemble: () => ({ dossier: null, missing: [] }),
     });
-    await screen.findByLabelText("Mission ID", {}, { timeout: 5000 });
+    await screen.findByLabelText(named("Mission ID"), {}, { timeout: 5000 });
     typeRunIds();
     await press("Assemble");
     await waitFor(() =>
@@ -730,17 +755,156 @@ describe("the requests of the web", () => {
     await press("Compare the evaluated candidates");
     await press("Yes, compare and record");
     await sent("compare_candidates");
-    await press(/^Show/);
+    await press(named("Show", " .*"));
     await sent("read_comparison");
   });
-});
 
-describe("the captured requests", () => {
-  const operations = [...schema.matchAll(/^ {4}"\/v1\/sfx\/([a-z_]+)": \{/gm)].map((match) => match[1] as string);
-  const sources = import.meta.glob<string>(
-    ["../**/*.{ts,tsx}", "!../**/*.test.{ts,tsx}", "!../**/testing/**", "!../**/testHarness.tsx", "!../api/schema.gen.ts"],
-    { query: "?raw", import: "default", eager: true },
-  );
+  it("reads the opportunities, decides on one and opens its scenario", async () => {
+    const opportunity = (state: "NEW" | "ACCEPTED") => ({
+      opportunity_id: "opportunity-1",
+      state,
+      findings: [{ scenario_id: "inv", run_id: "run-1", finding_id: "finding-1", line_id: "line-1", finding_digest: digest("a") }],
+      amounts: [{ currency: "EUR", amount: "15" }],
+      first_seen: "2026-01-02T03:00:00.000000Z",
+      last_seen: "2026-01-02T03:00:00.000000Z",
+      assessments: [],
+      decision_ref: null,
+      changed_since_decision: false,
+      loss_keys: [digest("b")],
+      history: [{ at: "2026-01-02T03:00:00.000000Z", kind: "FOUND", amounts: [], choice: null, by: null }],
+      answered_by: [],
+    });
+    const page = (state: "NEW" | "ACCEPTED") => ({
+      list_opportunities: () => ({ entries: [opportunity(state)], hypotheses_not_listed: 0, next_after_id: null }),
+    });
+    const show = /(Show|Pokaż) opportunity-1/;
+    visit("/opportunities", { ...page("NEW"), decide_opportunity: () => ({}) });
+    await press(show);
+    await fill("Reason", "Checked with the owner");
+    await press("Record the decision");
+    await press("Yes, record it");
+    await sent("decide_opportunity");
+
+    visit("/opportunities", { ...page("ACCEPTED"), open_opportunity_scenario: () => ({ scenario_id: "inv-2" }) });
+    await press(show);
+    await fill("Language of the scenario", "en");
+    await fill("Business domain", "accounts payable");
+    await fill("Business objective", "Stop double payments");
+    await press("Open the scenario");
+    await sent("open_opportunity_scenario");
+  });
+
+  it("composes, reads, approves and exports a proposal", async () => {
+    const pack = {
+      artifact_id: "sfx:inv:proposal-package",
+      version: 1,
+      canonical_digest: digest("c"),
+      created_at: "2026-01-02T03:00:00.000000Z",
+      created_by: { actor_kind: "HUMAN", principal_id: "user-1" },
+      environment_class: "LAB",
+      parts: [],
+      statements: [],
+    };
+    const approval = {
+      schema_version: "sfx.proposal_approval_ref.v1",
+      canonical_digest: digest("a"),
+      tenant_id: "tenant-1",
+      workspace_id: WORKSPACE,
+      work_item_id: "work-1",
+      binding_id: "b-1",
+      approval_kind: "PROPOSAL_EXPORT",
+      work_artifact_version_ref: {
+        work_artifact_id: pack.artifact_id,
+        work_artifact_version_id: `${pack.artifact_id}:v1`,
+      },
+      approved_artifact_digest: pack.canonical_digest,
+      decision_proposal_ref: { decision_id: "decision-1", lineage_version: "1", branch_id: "main" },
+      approver: { actor_kind: "HUMAN", principal_id: "user-2" },
+      created_at: "2026-01-02T03:04:05.000000Z",
+    };
+    visit("/scenarios/inv/proposal", {
+      ...scenarioHost(),
+      list_opportunities: () => ({ entries: [], hypotheses_not_listed: 0, next_after_id: null }),
+      read_proposal: () => pack,
+      compose_proposal: () => pack,
+      approve_proposal: () => approval,
+      export_proposal: () => ({ package: pack, approval, files: [] }),
+    });
+    await press("Compose the proposal");
+    await sent("compose_proposal");
+    await fill("Reason", "Checked with the owner");
+    await press("Approve version 1");
+    await press("Yes, approve it");
+    await press("Export the approved version");
+    await sent("export_proposal");
+  });
+
+  it("proposes, changes, reads and approves a measurement plan", async () => {
+    const plan = {
+      artifact_id: "sfx:inv:measurement-plan",
+      version: 1,
+      canonical_digest: digest("c"),
+      created_at: "2026-01-02T03:00:00.000000Z",
+      created_by: { actor_kind: "HUMAN", principal_id: "user-1" },
+      change_reason: null,
+      terms: {
+        metric: "Invoices paid twice",
+        unit: "invoices",
+        baseline: "12",
+        period: { start: "2026-02-01T00:00:00.000000Z", end: "2026-05-01T00:00:00.000000Z" },
+        source: "Ledger",
+        calculation: "Count",
+        owner: { actor_kind: "HUMAN", principal_id: "user-3" },
+      },
+    };
+    const path = "/scenarios/inv/measurement";
+    visit(path, {
+      ...scenarioHost(),
+      read_measurement_plans: () => ({ entries: [], next_after_version: null }),
+      propose_measurement_plan: () => plan,
+    });
+    await fill("What is measured", "Invoices paid twice");
+    await fill("Unit", "invoices");
+    await fill("Starting value", "12");
+    await fill("Period from", "2026-02-01");
+    await fill("Period to", "2026-05-01");
+    await fill("Where the numbers come from", "Ledger");
+    await fill("How the value is calculated", "Count");
+    await fill("Owner (user ID)", "user-3");
+    await press("Record the plan");
+    await sent("propose_measurement_plan");
+
+    visit(path, {
+      ...scenarioHost(),
+      read_measurement_plans: () => ({ entries: [{ plan, approval: null }], next_after_version: null }),
+      change_measurement_plan: () => ({ ...plan, version: 2 }),
+      // The record the service answers with; the next read passes it on whole.
+      approve_measurement_plan: () => ({
+        schema_version: "sfx.scenario_approval_ref.v1",
+        canonical_digest: digest("a"),
+        tenant_id: "tenant-1",
+        workspace_id: WORKSPACE,
+        work_item_id: "work-1",
+        binding_id: "b-1",
+        approval_kind: "MEASUREMENT_PLAN_APPROVAL",
+        work_artifact_version_ref: {
+          work_artifact_id: plan.artifact_id,
+          work_artifact_version_id: `${plan.artifact_id}:v1`,
+        },
+        approved_artifact_digest: plan.canonical_digest,
+        decision_proposal_ref: { decision_id: "decision-1", lineage_version: "1", branch_id: "main" },
+        approver: { actor_kind: "HUMAN", principal_id: "user-2" },
+        created_at: "2026-01-02T03:04:05.000000Z",
+      }),
+    });
+    await fill("Reason of the change", "The owner changed");
+    await press("Record the change");
+    await sent("change_measurement_plan");
+    await fill("Reason", "Agreed");
+    await press("Approve version 1");
+    await press("Yes, approve it");
+    await sent("approve_measurement_plan");
+  });
 
   it("cover every operation the sources of the web name", () => {
     const code = Object.values(sources).join("\n");
@@ -749,6 +913,7 @@ describe("the captured requests", () => {
   });
 
   it("are the committed ones", async () => {
+    expect(document.documentElement.lang).toBe(language);
     const entries = new Map<string, Sent>();
     for (const item of captured) {
       const key = `${item.operation} ${JSON.stringify(shape(item.body))}`;
@@ -757,8 +922,12 @@ describe("the captured requests", () => {
       }
     }
     const fixture = [...entries.keys()].sort().map((key) => entries.get(key));
-    await expect(`${JSON.stringify(fixture, null, 2)}\n`).toMatchFileSnapshot(
-      "../../../tests/parity/web_requests.json",
-    );
+    const text = `${JSON.stringify(fixture, null, 2)}\n`;
+    if (language === "en") {
+      await expect(text).toMatchFileSnapshot(FIXTURE);
+    } else {
+      // Only the English walk writes the fixture; every other language has to agree with it.
+      expect(text).toBe(readFileSync(join(__dirname, FIXTURE), "utf8").replace(/\r\n/g, "\n"));
+    }
   });
 });

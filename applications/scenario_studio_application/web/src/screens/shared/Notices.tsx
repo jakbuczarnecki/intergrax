@@ -1,23 +1,24 @@
 // Where the summary says less or something else than the interview answers. It informs; it blocks nothing.
 import { Banner } from "../../components/Banner";
-import { PART } from "./summaryParts";
+import { statementTexts } from "../../language/catalog/statements";
+import { useTexts } from "../../language/context";
+import { useParts } from "./summaryParts";
 import type { Notice } from "./types";
 import { ServerCode } from "./ServerCode";
 
-const FIELDS: Record<string, string> = {
-  "sfx.spec.targets_not_set": PART.non_functional,
-  "sfx.spec.targets_set_by_hand": PART.non_functional,
-  "sfx.spec.goal_reworded": "Success check",
-  "sfx.spec.measure_reworded": "How a success check is measured",
-  "sfx.spec.answer_left_out": "An interview answer that this summary does not hold in these words",
-};
-
 export function Notices({ notices }: { notices: Notice[] | null }) {
+  const t = useTexts(statementTexts);
+  const { PART, SUCCESS_CHECK } = useParts();
+  const fields: Record<string, string> = {
+    "sfx.spec.targets_not_set": PART.non_functional,
+    "sfx.spec.targets_set_by_hand": PART.non_functional,
+    "sfx.spec.goal_reworded": SUCCESS_CHECK,
+    "sfx.spec.measure_reworded": t.measureReworded,
+    "sfx.spec.answer_left_out": t.answerLeftOut,
+  };
   if (notices === null) {
     return (
-      <Banner tone="warning">
-        The interview record is not stored, so the service cannot compare the summary with the interview answers.
-      </Banner>
+      <Banner tone="warning">{t.noInterviewRecord}</Banner>
     );
   }
   if (notices.length === 0) {
@@ -25,12 +26,12 @@ export function Notices({ notices }: { notices: Notice[] | null }) {
   }
   return (
     <Banner tone="warning">
-      <p>The summary differs from the interview answers, or cannot be compared with them. Check each point:</p>
-      <ul aria-label="Differences from the interview answers">
+      <p>{t.differs}</p>
+      <ul aria-label={t.differences}>
         {notices.map((notice) => (
           <li key={`${notice.pointer} ${notice.code}`} className="user-text">
-            {FIELDS[notice.code] ?? <ServerCode value={notice.code} />}: {notice.message}{" "}
-            <span className="muted">(at {notice.pointer || "the whole summary"})</span>
+            {fields[notice.code] ?? <ServerCode value={notice.code} />}: {notice.message}{" "}
+            <span className="muted">{t.at(notice.pointer || t.wholeSummary)}</span>
           </li>
         ))}
       </ul>

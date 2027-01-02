@@ -169,6 +169,21 @@ class CustomerDataPlane:
             )
         return body
 
+    def hold_result(self, ref: ProcessingRef, body: bytes, *, media_type: str, principal: PrincipalRef) -> str:
+        """Hold a result made from the data of this processing; deleting the processing erases it too."""
+        if self.require_record(ref).data_origin == "CUSTOMER":
+            raise IntakeRefused(
+                IntakeRefusalCode.CUSTOMER_INTAKE_UNAVAILABLE, "customer data is not taken in; results neither"
+            )
+        digest = compute_sha256_content_digest(body)
+        # Held first, as for an intake: a write that fails half way still leaves the digest to erase.
+        self._hold(ref, "OPEN", (digest,), principal)
+        self._held.write(ref, body, media_type)
+        if self._current(ref, DataHoldingRecord, DATA_HOLDING_KIND, closed_only=True) is not None:
+            self._held.erase_own(ref, (digest,))
+            raise IntakeRefused(IntakeRefusalCode.PROCESSING_CLOSED, "deletion was requested during this write")
+        return digest
+
     def delete(self, ref: ProcessingRef, *, principal: PrincipalRef) -> DataDeletionProof:
         """Deletion on request; may be repeated."""
         return self._delete(ref, "REQUEST", principal)

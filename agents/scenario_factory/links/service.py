@@ -13,14 +13,17 @@ from pydantic import ValidationError
 
 from ..blueprint.approval import require_human_approver
 from ..contracts import BusinessScenarioSpecification, PrincipalRef
+from ..contracts.base import ArtifactVersionRef
 from ..persistence import SfxArtifactStore, SfxScope, sfx_artifact_id
 from ..register.contracts import CustomerScenarioRegister
 from ..register.membership import live_scenarios
 from .check import check_links
 from .contracts import OfferedPort, ScenarioLink, ScenarioLinkDeclaration
+from .dependents import declarations
 from .errors import LinkRefused
 from .graph import with_dependents
-from .sources import current_declaration, declaration_id, declarations_of, edges_of
+from .graph_record import publish_graph, read_graph
+from .sources import current_declaration, declaration_id, edges_of
 
 _WRITE_MEMBERS = {"version", "created_at", "canonical_digest"}
 
@@ -52,8 +55,7 @@ def broken_by(
     records: SfxArtifactStore, scope: SfxScope, scenario_id: str, offers: Sequence[OfferedPort]
 ) -> tuple[str, ...]:
     """Every scenario, direct and indirect, that a declaration with ``offers`` would break."""
-    # Retired scenarios are read too: a change names everyone who declared a use.
-    every = declarations_of(records, scope, _declared(records, scope))
+    every = declarations(records, scope)
     offered = {port.output_id: (port.kind, port.meaning) for port in offers}
     direct = [
         user
@@ -65,11 +67,6 @@ def broken_by(
         )
     ]
     return tuple(item for item in with_dependents(edges_of(every), direct) if item != scenario_id)
-
-
-def _declared(records: SfxArtifactStore, scope: SfxScope) -> tuple[str, ...]:
-    suffix = declaration_id("x").removeprefix("sfx:x")
-    return tuple(key.split(":")[1] for key in records.workspace_artifact_ids(scope) if key.endswith(suffix))
 
 
 def confirm_links(
@@ -84,6 +81,7 @@ def confirm_links(
     principal: CollaborativePrincipal,
     at: datetime,
     accepted_dependents: tuple[str, ...] = (),
+    reviewed_specification: ArtifactVersionRef | None = None,
 ) -> ScenarioLinkDeclaration:
     """Store the links a person confirms; ``approver`` and ``principal`` come from the door.
 
@@ -94,6 +92,11 @@ def confirm_links(
     specification = records.current(scope, sfx_artifact_id(scenario_id, "specification"), BusinessScenarioSpecification)
     if specification is None:
         raise LinkRefused("sfx.links.no_specification", f"scenario {scenario_id} has no specification; store it first")
+    if reviewed_specification is not None and reviewed_specification != specification.artifact_ref():
+        raise LinkRefused(
+            "sfx.links.stale_specification",
+            f"scenario {scenario_id} is at specification version {specification.version}; read it again and confirm",
+        )
     current = current_declaration(records, scope, scenario_id)
     artifact_id = declaration_id(scenario_id)
     try:
@@ -119,8 +122,10 @@ def confirm_links(
         exclude=_WRITE_MEMBERS
     ):
         return current
+    # Read before the check: a confirmation that publishes after this makes ours lose the publication.
+    graph_version, confirmed = read_graph(records, scope)
     others = tuple(item for item in live_scenarios(records, scope) if item != scenario_id)
-    check_links(records, scope, specification, declaration.offers, declaration.uses, others=others)
+    check_links(records, scope, specification, declaration.offers, declaration.uses, others=others, confirmed=confirmed)
     affected = broken_by(records, scope, scenario_id, declaration.offers)
     if affected and tuple(sorted(set(accepted_dependents))) != affected:
         raise LinkRefused(
@@ -129,5 +134,13 @@ def confirm_links(
             "accept the change by naming exactly these scenarios",
             dependents=affected,
         )
+    publish_graph(
+        records,
+        scope,
+        {**confirmed, scenario_id: frozenset(link.source_scenario_id for link in declaration.uses)},
+        read_version=graph_version,
+        author=declaration.created_by,
+        at=at,
+    )
     records.append_envelope(scope, declaration)
     return declaration

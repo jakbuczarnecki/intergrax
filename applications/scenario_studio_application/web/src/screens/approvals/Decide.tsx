@@ -1,7 +1,9 @@
 // Approve or reject one version: a typed reason, then a confirmation that repeats version and digest.
 import { useState } from "react";
 import { TextArea } from "../../components/TextArea";
-import { SfxError } from "../../api/errors";
+import { approvalScreenTexts } from "../../language/catalog/screens/approvals";
+import { useTexts } from "../../language/context";
+import { ScreenError } from "../shared/screenError";
 import { Button } from "../../components/Button";
 import { useDraft } from "../shared/drafts";
 import type { Action } from "../shared/hooks";
@@ -24,12 +26,9 @@ export function Decide({ door, pack, action, decided }: Props) {
   const { artifact_ref: ref, scenario_id: scenarioId } = pack;
   const [reason, setReason, clearReason] = useDraft(`decision:${scenarioId}:${ref.canonical_digest}`, "");
   const [asked, setAsked] = useState<Verdict>();
+  const t = useTexts(approvalScreenTexts);
   const text = reason.trim();
-  const missing = !text
-    ? "Give a reason first."
-    : reason.length > LIMIT
-      ? `The reason may have ${LIMIT} characters at most.`
-      : undefined;
+  const missing = !text ? t.giveReason : reason.length > LIMIT ? t.reasonTooLong(LIMIT) : undefined;
 
   function send(verdict: Verdict) {
     setAsked(undefined);
@@ -37,11 +36,7 @@ export function Decide({ door, pack, action, decided }: Props) {
       const now = await readPackage(door, scenarioId, ref.version);
       if (now.artifact_ref.canonical_digest !== ref.canonical_digest || !isOpen(now)) {
         decided();
-        throw new SfxError(
-          "client.stale_version",
-          "This version changed or was decided after the page was loaded. Nothing was sent.",
-          409,
-        );
+        throw new ScreenError("client.stale_version", (language) => approvalScreenTexts[language].stale, 409);
       }
       await door.client.call(
         verdict === "approve" ? "approve_blueprint" : "reject_blueprint",
@@ -57,17 +52,15 @@ export function Decide({ door, pack, action, decided }: Props) {
       );
       clearReason();
       decided();
-      return verdict === "approve"
-        ? `Version ${ref.version} is approved for the sandbox.`
-        : `Version ${ref.version} is rejected. The rejection is final for this version.`;
+      return verdict === "approve" ? t.approved(ref.version) : t.rejected(ref.version);
     });
   }
 
   return (
-    <section aria-label="Your decision" className="statement-group">
-      <h2>Your decision</h2>
+    <section aria-label={t.decisionHeading} className="statement-group">
+      <h2>{t.decisionHeading}</h2>
       <TextArea
-        label="Reason (required)"
+        label={t.reason}
         rows={4}
         maxLength={LIMIT}
         value={reason}
@@ -78,30 +71,23 @@ export function Decide({ door, pack, action, decided }: Props) {
           setAsked(undefined);
         }}
       />
-      <p>
-        A decision is final for this version: it can be decided once and not taken back. A changed design is a new
-        version and gets its own decision.
-      </p>
+      <p>{t.final}</p>
       <Button disabledReason={missing} onClick={() => setAsked("approve")}>
-        Approve this version
+        {t.approveVersion}
       </Button>
       <Button disabledReason={missing} onClick={() => setAsked("reject")}>
-        Reject this version
+        {t.rejectVersion}
       </Button>
       {asked ? (
-        <div role="group" aria-label="Confirm your decision">
+        <div role="group" aria-label={t.confirmRegion}>
           <p>
-            You are about to <strong>{asked}</strong> design version {ref.version} of scenario{" "}
-            <code>{scenarioId}</code>. Digest <code className="full-digest">{ref.canonical_digest}</code>
+            {t.aboutTo} <strong>{t.verdict[asked]}</strong> {t.versionOfScenario(ref.version)}{" "}
+            <code>{scenarioId}</code>. {t.digest} <code className="full-digest">{ref.canonical_digest}</code>
           </p>
-          <p>
-            {asked === "approve"
-              ? "This allows building and testing this version in the sandbox only."
-              : "A rejection is final for this version. A changed design needs a new version."}
-          </p>
-          <p className="user-text">Your reason, as it will be recorded: {text}</p>
-          <Button onClick={() => send(asked)}>{asked === "approve" ? "Confirm approval" : "Confirm rejection"}</Button>
-          <Button onClick={() => setAsked(undefined)}>Cancel</Button>
+          <p>{asked === "approve" ? t.approveAllows : t.rejectionFinal}</p>
+          <p className="user-text">{t.yourReason(text)}</p>
+          <Button onClick={() => send(asked)}>{t.confirm[asked]}</Button>
+          <Button onClick={() => setAsked(undefined)}>{t.cancel}</Button>
         </div>
       ) : null}
     </section>

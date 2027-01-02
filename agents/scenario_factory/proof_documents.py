@@ -64,6 +64,12 @@ def _findings_report(document: Mapping[str, object]) -> Iterator[Claim]:
     yield "TECHNICAL", _texts(document.get("evidence_refs"), "evidence_refs"), "totals"
 
 
+def _next_step(document: Mapping[str, object]) -> Iterator[Claim]:
+    for item in _array(document.get("candidates"), "candidates"):
+        candidate = _object(item, "candidates")
+        yield "TECHNICAL", _texts(candidate.get("evidence_refs"), "evidence_refs"), "candidates"
+
+
 def _sources(numbers: object, name: str) -> tuple[str, ...]:
     refs: list[str] = []
     for number in _array(numbers, name):
@@ -152,6 +158,8 @@ DOCUMENT_RULES: Final[Mapping[str, Callable[[Mapping[str, object]], Iterator[Cla
     "sfx.diagnostic_findings_report.v1": _findings_report,
     "sfx.dossier_request.v1": _dossier_assembly,
     "sfx.poc_package_view.v1": _package_view,
+    "sfx.next_step_proposal.v1": _next_step,
+    "sfx.next_step_page.v1": _next_step,
     "sfx.proposal_package.v1": _proposal_package,
     "sfx.proposal_export_view.v1": _proposal_export_view,
     "sfx.scenario_admission_dossier.v1": _dossier,
@@ -167,6 +175,8 @@ LEVEL_FREE_SCHEMAS: Final[frozenset[str]] = frozenset(
         "sfx.action_proposal.v1",
         "sfx.opportunity_page.v1",
         "sfx.measurement_plan_page.v1",
+        "sfx.customer_map_page.v1",
+        "sfx.rediagnosis_view.v1",
         "sfx.approval_list_view.v1",
         "sfx.approval_package_view.v1",
         "sfx.artifact_list_view.v1",
@@ -201,11 +211,15 @@ LEVEL_FREE_SCHEMAS: Final[frozenset[str]] = frozenset(
         "sfx.customer_closure_progress.v1",
         "sfx.customer_closure_proof.v1",
         "sfx.customer_closure_request.v1",
+        "sfx.customer_model_view.v1",
         "sfx.customer_profile.v1",
         "sfx.customer_data_deletion_proof.v1",
         "sfx.customer_data_holding.v1",
         "sfx.customer_data_processing_record.v1",
         "sfx.customer_domain_model.v1",
+        "sfx.customer_map.v1",
+        "sfx.diagnosis_delta.v1",
+        "sfx.rediagnosis_request.v1",
         "sfx.customer_scenario_register.v1",
         "sfx.data_quality_profile.v1",
         "sfx.delivery_view.v1",
@@ -230,10 +244,14 @@ LEVEL_FREE_SCHEMAS: Final[frozenset[str]] = frozenset(
         "sfx.integration_setup_plan.v1",
         "sfx.integration_use.v1",
         "sfx.integration_use_approval.v1",
+        "sfx.integration_use_view.v1",
         "sfx.interview_view.v1",
         "sfx.lifecycle_query.v1",
         "sfx.lifecycle_stream.v1",
+        "sfx.link_declaration_view.v1",
+        "sfx.link_proposals_view.v1",
         "sfx.metric_declaration_list_view.v1",
+        "sfx.link_graph.v1",
         "sfx.measurement_plan.v1",
         "sfx.mission_command.v1",
         "sfx.mission_list_view.v1",
@@ -257,8 +275,11 @@ LEVEL_FREE_SCHEMAS: Final[frozenset[str]] = frozenset(
         "sfx.production_indicator_plan.v1",
         "sfx.proposal_approval_ref.v1",
         "sfx.regeneration_comparison_record.v1",
+        "sfx.register_page_view.v1",
         "sfx.rejection_list_view.v1",
         "sfx.rejection_view.v1",
+        "sfx.result_receipt_page_view.v1",
+        "sfx.result_withdrawal_view.v1",
         "sfx.root_cause_record.v1",
         "sfx.rule_check_list_view.v1",
         "sfx.safety_report.v1",
@@ -277,6 +298,8 @@ LEVEL_FREE_SCHEMAS: Final[frozenset[str]] = frozenset(
         "sfx.scenario_link_declaration.v1",
         "sfx.scenario_owner_declaration.v1",
         "sfx.scenario_qualification_record.v1",
+        "sfx.result_receipt.v1",
+        "sfx.scenario_result.v1",
         "sfx.scenario_takeover_record.v1",
         "sfx.scenario_test_plan.v1",
         "sfx.scenario_value_request.v1",

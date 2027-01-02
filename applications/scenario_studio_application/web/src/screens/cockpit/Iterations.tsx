@@ -2,22 +2,26 @@
 import { StatusChip } from "../../components/StatusChip";
 import { RuledOut } from "./RuledOut";
 import { Table } from "../../components/Table";
-import { when } from "../shared/words";
+import { useWords } from "../shared/words";
+import { useTexts } from "../../language/context";
+import { cockpitScreenTexts } from "../../language/catalog/screens/cockpit";
 import { OpenRecord } from "../shared/record";
 import { evaluationsOf, type Grant, type Progress } from "./requests";
-import { say } from "./words";
+import { useMissionWords } from "./words";
 
 function Cost({ grant, candidateId }: { grant: Grant | null; candidateId: string }) {
+  const t = useTexts(cockpitScreenTexts);
+  const { say } = useMissionWords();
   const uses = grant?.uses.filter((use) => use.candidate_id === candidateId) ?? [];
   if (!grant || uses.length === 0) {
-    return "Not recorded";
+    return t.notRecordedCell;
   }
   return (
     <ul>
       {uses.map((use) => (
         <li key={use.use_id}>
           {say(use.effect_class)}:{" "}
-          {use.measured_cost === null ? "not recorded" : `${use.measured_cost} ${grant.envelope.cost_budget.currency}`}
+          {use.measured_cost === null ? t.notRecorded : `${use.measured_cost} ${grant.envelope.cost_budget.currency}`}
         </li>
       ))}
     </ul>
@@ -25,12 +29,13 @@ function Cost({ grant, candidateId }: { grant: Grant | null; candidateId: string
 }
 
 function Counters({ counters }: { counters: Progress["candidates"][number]["cost_counters"] }) {
+  const t = useTexts(cockpitScreenTexts);
   const runtime = counters?.runtime_ms_p50 ?? null;
   const cost = counters?.cost_total_minor ?? null;
   return (
     <ul>
-      <li>Run time: {runtime === null ? "not recorded" : `${runtime} ms`}</li>
-      <li>Total cost, smallest unit: {cost === null ? "not recorded" : cost}</li>
+      <li>{t.runTime(runtime)}</li>
+      <li>{t.totalCost(cost)}</li>
     </ul>
   );
 }
@@ -46,45 +51,48 @@ export function Iterations({
   grant: Grant | null | undefined;
 }) {
   const champion = progress.mission.champion_candidate_id;
+  const t = useTexts(cockpitScreenTexts);
+  const { when } = useWords();
+  const { say } = useMissionWords();
   return (
     <>
       <Table
-        caption="Candidates of this mission"
+        caption={t.candidatesCaption}
         columns={[
           {
-            header: "Candidate",
+            header: t.candidate,
             cell: (row) => (
               <>
-                {when(row.created_at)}, revision {row.candidate_revision}{" "}
+                {t.revision(when(row.created_at), row.candidate_revision)}{" "}
                 {row.candidate_id !== champion ? null : progress.championRuledOut ? (
                   <RuledOut />
                 ) : (
-                  <StatusChip tone="ok" label="Champion" />
+                  <StatusChip tone="ok" label={t.champion} />
                 )}
                 <br />
                 <code className="muted">{row.candidate_id}</code>
               </>
             ),
           },
-          { header: "Where it is", cell: (row) => say(row.phase) },
-          { header: "Meant to improve", cell: (row) => row.improvement_hypothesis ?? "Not recorded" },
-          { header: "Design version", cell: (row) => row.blueprint_version ?? "Not recorded" },
-          { header: "Build job", cell: (row) => (row.job_id ? <code>{row.job_id}</code> : "Not recorded") },
+          { header: t.where, cell: (row) => say(row.phase) },
+          { header: t.meant, cell: (row) => row.improvement_hypothesis ?? t.notRecordedCell },
+          { header: t.designVersion, cell: (row) => row.blueprint_version ?? t.notRecordedCell },
+          { header: t.buildJob, cell: (row) => (row.job_id ? <code>{row.job_id}</code> : t.notRecordedCell) },
           {
-            header: "Business result",
+            header: t.businessResult,
             cell: (row) => {
               const found = evaluationsOf(progress, row.candidate_id);
               return found.length === 0 ? (
-                "Not recorded"
+                t.notRecordedCell
               ) : (
                 <ul>
                   {found.map(({ run, evaluation }) => (
                     <li key={run.run_id}>
-                      {say(evaluation.business_verdict)}, run of {when(run.finished_at)}{" "}
+                      {t.runOf(say(evaluation.business_verdict), when(run.finished_at))}{" "}
                       <OpenRecord
                         scenarioId={scenarioId}
                         target={evaluation.report_ref}
-                        name={`Open the evaluation of ${when(run.finished_at)}`}
+                        name={t.openEvaluation(when(run.finished_at))}
                       />
                     </li>
                   ))}
@@ -92,16 +100,16 @@ export function Iterations({
               );
             },
           },
-          { header: "Recorded counters", cell: (row) => <Counters counters={row.cost_counters} /> },
+          { header: t.counters, cell: (row) => <Counters counters={row.cost_counters} /> },
           {
-            header: "Measured cost, smallest unit",
+            header: t.measuredCost,
             cell: (row) =>
-              grant === undefined ? "Not read" : <Cost grant={grant} candidateId={row.candidate_id} />,
+              grant === undefined ? t.notRead : <Cost grant={grant} candidateId={row.candidate_id} />,
           },
         ]}
         rows={progress.candidates}
         rowKey={(row) => row.candidate_id}
-        emptyText="No candidate is recorded for this mission yet."
+        emptyText={t.noCandidate}
       />
     </>
   );

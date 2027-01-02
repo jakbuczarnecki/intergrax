@@ -173,7 +173,12 @@ def build_proposal(root: Path, monkeypatch: pytest.MonkeyPatch, **world: Any) ->
     monkeypatch.setattr(blueprint_support, "TENANT", SCOPE.tenant_id)
     monkeypatch.setattr(blueprint_support, "WORKSPACE", SCOPE.workspace_id)
     built = build_world(root, **world)
-    harness = blueprint_support.Harness(members=(APPROVER, AUTHOR.principal_id), work_item=WORK_ITEM)
+    harness = blueprint_support.Harness(
+        members=(APPROVER, AUTHOR.principal_id),
+        work_item=WORK_ITEM,
+        tenant=SCOPE.tenant_id,
+        workspace=SCOPE.workspace_id,
+    )
     approvals = ProposalApprovalService(
         bindings=harness.service._bindings,
         artifact_versions=harness.artifacts.version,

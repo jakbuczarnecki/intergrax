@@ -1,7 +1,9 @@
 import { SelectField } from "../../components/SelectField";
 import { TextField } from "../../components/TextField";
 import type { Schemas } from "../shared/api";
-import { words } from "../shared/words";
+import { useWords } from "../shared/words";
+import { testMissionTexts } from "../../language/catalog/screens/testMission";
+import { useTexts } from "../../language/context";
 
 type Kind = Schemas["TruthCase"]["kind"];
 
@@ -23,11 +25,9 @@ const EMPTY: CaseEntry = { kind: "", description: "", outcome: "", fixture: "" }
 
 export const BLANK: Entry = { main: EMPTY, refused: EMPTY };
 
-export const MAIN_KINDS = (["POSITIVE", "NEGATIVE", "SECURITY", "EVAL"] as const).map(
-  (kind) => [kind, words(kind)] as const,
-);
+export const MAIN_KINDS = ["POSITIVE", "NEGATIVE", "SECURITY", "EVAL"] as const;
 
-export const REFUSED_KINDS = MAIN_KINDS.filter(([kind]) => kind === "NEGATIVE" || kind === "SECURITY");
+export const REFUSED_KINDS = ["NEGATIVE", "SECURITY"] as const;
 
 export const touched = (entry: CaseEntry) =>
   Boolean(entry.kind || entry.description.trim() || entry.outcome.trim() || entry.fixture.trim());
@@ -51,22 +51,24 @@ export function CaseFields({
 }: {
   title: string;
   entry: CaseEntry;
-  kinds: readonly (readonly [string, string])[];
+  kinds: readonly Kind[];
   onChange: (entry: CaseEntry) => void;
 }) {
+  const t = useTexts(testMissionTexts);
+  const { words } = useWords();
   return (
     <>
       <SelectField
-        label={`${title}: kind of case`}
+        label={`${title}: ${t.kindOfCase}`}
         value={entry.kind}
-        options={[["", "Choose"], ...kinds]}
+        options={[["", t.choose], ...kinds.map((kind) => [kind, words(kind)] as const)]}
         onChange={(kind) => onChange({ ...entry, kind: kind as Kind | "" })}
       />
       {(
         [
-          ["description", "what happens"],
-          ["outcome", "what must come out"],
-          ["fixture", "released input it uses (optional)"],
+          ["description", t.whatHappens],
+          ["outcome", t.whatComesOut],
+          ["fixture", t.fixture],
         ] as const
       ).map(([key, text]) => (
         <TextField

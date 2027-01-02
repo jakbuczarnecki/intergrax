@@ -22,14 +22,14 @@ import {
   type Entry,
 } from "./CaseFields";
 import { useStatedCases, saveCases } from "./statedCases";
-import { SUCCESS_CHECK } from "../shared/summaryParts";
-import { MODE_MEANS, words } from "../shared/words";
+import { useParts } from "../shared/summaryParts";
+import { useWords } from "../shared/words";
+import { testMissionTexts } from "../../language/catalog/screens/testMission";
+import { useTexts } from "../../language/context";
 
 type Mode = "MANUAL" | "ASSISTED" | "";
 
 const nothingToLose = () => false;
-
-const BEING_SENT = "The cases are being sent.";
 
 interface FormProps {
   scope: Scope;
@@ -40,18 +40,21 @@ interface FormProps {
 }
 
 export function Form({ scope, design, planned, locked, onSent }: FormProps) {
-  const [entries, setEntries] = useDraft<Record<string, Entry>>(`test plan ${scope.scenarioId}`, {});
+  const t = useTexts(testMissionTexts);
+  const { words, MODE_MEANS } = useWords();
+  const { SUCCESS_CHECK } = useParts();
+  const [entries, setEntries] = useDraft<Record<string, Entry>>(`test-plan ${scope.scenarioId}`, {});
   const [kept, keepStated] = useStatedCases(scope.scenarioId);
-  const settle = useDraftChange<Record<string, Entry>>(`test plan ${scope.scenarioId}`, nothingToLose);
+  const settle = useDraftChange<Record<string, Entry>>(`test-plan ${scope.scenarioId}`, nothingToLose);
   const setStated = (truth: Truth) => {
     keepStated(truth);
     // The typed cases stay as a start for a later design, but they are stored now.
     settle((typed) => typed);
   };
   // Known to the screen also when the person left it and came back while the cases were on their way.
-  const [sending, setSending, arrived] = useDraft(`sending cases ${scope.scenarioId}`, false, { unsaved: false });
+  const [sending, setSending, arrived] = useDraft(`sending-cases ${scope.scenarioId}`, false, { unsaved: false });
   const [lastLock, setLastLock, forgetLastLock] = useDraft<{ missionId: string; content: string; truth: Truth } | null>(
-    `new mission ${scope.scenarioId}`,
+    `new-mission ${scope.scenarioId}`,
     null,
     { unsaved: false },
   );
@@ -101,11 +104,11 @@ export function Form({ scope, design, planned, locked, onSent }: FormProps) {
     });
   const notReady =
     criteria.length === 0
-      ? "The summary has no success check."
+      ? t.noCheck
       : incomplete
-        ? "Fill the main case of every success check, and every refused case you started."
+        ? t.incomplete
         : !refusable
-          ? "Add at least one case that must be refused."
+          ? t.notRefusable
           : undefined;
 
   const truth = (): Truth =>
@@ -134,10 +137,7 @@ export function Form({ scope, design, planned, locked, onSent }: FormProps) {
         setStated(lastLock.truth);
         forgetLastLock();
         onSent();
-        return {
-          blocked:
-            "Your earlier attempt had already locked the mission, with the cases you sent then. The later changes were not sent. Save the file of the locked cases if you have not yet.",
-        };
+        return { blocked: t.alreadyLocked };
       }
       // Kept before the send: the same lock sent again names the same mission, and the service answers it again.
       const missionId = same ? lastLock.missionId : `mission-${Date.now()}`;
@@ -156,33 +156,30 @@ export function Form({ scope, design, planned, locked, onSent }: FormProps) {
       forgetLastLock();
       setStated(sent);
       onSent();
-      return "The mission is locked. Save the file of the acceptance cases if you have not yet.";
+      return t.lockedNow;
     });
   }
 
   return (
-    <section aria-label="Acceptance cases">
-      <h2>Acceptance cases</h2>
-      <p>
-        You say for each success check which cases prove it. The test plan and the mission get the same cases. At least
-        one case must be refused.
-      </p>
+    <section aria-label={t.casesHeading}>
+      <h2>{t.casesHeading}</h2>
+      <p>{t.casesIntro}</p>
       {stated ? (
-        <p>You already sent the cases; the same ones are sent again.</p>
+        <p>{t.sentAlready}</p>
       ) : (
         criteria.map((item) => (
           // What is typed while the cases are being sent would not be in them.
           <fieldset key={item.criterion_id} disabled={planAction.busy || lockAction.busy || sending}>
             <legend className="user-text">{item.statement}</legend>
             <CaseFields
-              title="Main case"
+              title={t.mainCase}
               entry={entry(item.criterion_id).main}
               kinds={MAIN_KINDS}
               onChange={(main) => setEntries({ ...entries, [item.criterion_id]: { ...entry(item.criterion_id), main } })}
             />
-            <Disclosure summary="Add a case that must be refused (optional)">
+            <Disclosure summary={t.addRefused}>
               <CaseFields
-                title="Refused case"
+                title={t.refusedCase}
                 entry={entry(item.criterion_id).refused}
                 kinds={REFUSED_KINDS}
                 onChange={(refused) =>
@@ -198,14 +195,14 @@ export function Form({ scope, design, planned, locked, onSent }: FormProps) {
           </fieldset>
         ))
       )}
-      {elsewhere ? <p role="status">These cases are being sent. They open again if the service refuses them.</p> : null}
+      {elsewhere ? <p role="status">{t.elsewhere}</p> : null}
       {planned ? null : (
         <>
-          <h3>Make the test plan</h3>
-          <p>It is recorded in your name; nothing runs yet.</p>
+          <h3>{t.planHeading}</h3>
+          <p>{t.planIntro}</p>
           <Button
             authority="L1"
-            disabledReason={elsewhere ? BEING_SENT : notReady}
+            disabledReason={elsewhere ? t.beingSent : notReady}
             onClick={() =>
               send(planAction, async () => {
                 const sent = truth();
@@ -227,38 +224,26 @@ export function Form({ scope, design, planned, locked, onSent }: FormProps) {
                 );
                 setStated(sent);
                 onSent();
-                return "The test plan is recorded.";
+                return t.planRecorded;
               })
             }
           >
-            Make the test plan
+            {t.planAction}
           </Button>
           <ActionFeedback action={planAction} />
         </>
       )}
-      <h3>Lock the mission</h3>
-      {locked ? (
-        <p>The mission is locked: its goal and acceptance cases cannot be changed.</p>
-      ) : (
-        <p>
-          Locking records the goal and these cases for the evaluation. They cannot be changed afterwards. It is recorded in
-          your name.
-        </p>
-      )}
-      <p>
-        The evaluation needs the file of the cases. Studio and the service give the locked cases to nobody and Studio
-        cannot restore the file.
-      </p>
-      {notReady ? null : (
-        <Button onClick={() => saveCases(scope.scenarioId, truth())}>Save the acceptance cases as a file</Button>
-      )}
+      <h3>{t.lockHeading}</h3>
+      {locked ? <p>{t.isLocked}</p> : <p>{t.lockExplains}</p>}
+      <p>{t.fileNeeded}</p>
+      {notReady ? null : <Button onClick={() => saveCases(scope.scenarioId, truth())}>{t.saveFile}</Button>}
       {locked ? null : (
         <>
           <SelectField
-            label="How the work is led"
+            label={t.howLed}
             value={mode}
             options={[
-              ["", "Choose"],
+              ["", t.choose],
               ...(["MANUAL", "ASSISTED"] as const).map(
                 (item) => [item, `${words(item)}: ${MODE_MEANS[item]}`] as const,
               ),
@@ -268,32 +253,26 @@ export function Form({ scope, design, planned, locked, onSent }: FormProps) {
           <Button
             authority="L2"
             disabledReason={
-              elsewhere
-                ? BEING_SENT
-                : notReady
-                  ? "State the cases above first."
-                  : mode
-                    ? undefined
-                    : "Choose how the work is led."
+              elsewhere ? t.beingSent : notReady ? t.stateFirst : mode ? undefined : t.chooseHow
             }
             onClick={() => {
               setConfirmed(false);
               setAsking(true);
             }}
           >
-            Lock the mission
+            {t.lockAction}
           </Button>
         </>
       )}
-      <Dialog open={asking} title="Lock the goal and the acceptance cases" onClose={() => setAsking(false)}>
-        <p>The goal and the acceptance cases cannot be changed afterwards. Save the file of the cases first.</p>
+      <Dialog open={asking} title={t.dialogTitle} onClose={() => setAsking(false)}>
+        <p>{t.dialogText}</p>
         <Checkbox checked={confirmed} onChange={setConfirmed}>
           {" "}
-          I reviewed these cases and I lock them
+          {t.reviewed}
         </Checkbox>
         <p>
-          <Button disabledReason={confirmed ? undefined : "Tick the confirmation first."} onClick={lock}>
-            Lock goal and cases
+          <Button disabledReason={confirmed ? undefined : t.tickFirst} onClick={lock}>
+            {t.lockBoth}
           </Button>
         </p>
       </Dialog>

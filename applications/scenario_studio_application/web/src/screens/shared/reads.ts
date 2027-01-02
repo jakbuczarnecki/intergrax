@@ -1,7 +1,9 @@
 // The read operations of API v1 that the screens share. No rule of the domain is applied here.
 import type { SfxClient } from "../../api/client";
 import { SfxError } from "../../api/errors";
-import { kindWords } from "./words";
+import { sharedTexts } from "../../language/catalog/shared";
+import { ScreenError } from "./screenError";
+import { wordsIn } from "./words";
 import type { ArtifactRef, ArtifactSummary, ScenarioSummary, VersionSummary } from "./types";
 
 export interface Door {
@@ -83,7 +85,7 @@ export async function listVersions(door: Door, scenarioId: string, artifactId: s
 export async function latestRef(door: Door, scenarioId: string, artifactId: string): Promise<ArtifactRef> {
   const last = (await listVersions(door, scenarioId, artifactId)).at(-1)?.artifact_ref;
   if (!last) {
-    throw new SfxError("sfx.persistence.not_found", "The artifact has no version.", 404);
+    throw new ScreenError("sfx.persistence.not_found", (language) => sharedTexts[language].noVersion, 404);
   }
   return last;
 }
@@ -108,9 +110,9 @@ export async function requireCurrent(door: Door, scenarioId: string, kind: strin
   const artifact = artifacts.find((item) => item.kind === kind);
   const current = artifact ? (await latestRef(door, scenarioId, artifact.artifact_id)).canonical_digest : null;
   if (current !== digest) {
-    throw new SfxError(
+    throw new ScreenError(
       "client.stale_version",
-      `The ${kindWords(kind).toLowerCase()} changed after this page was loaded. This attempt saved nothing. The newest version is shown now: check it, then try again.`,
+      (language) => sharedTexts[language].changedSinceLoad(wordsIn(language).kindWords(kind).toLowerCase()),
       409,
     );
   }

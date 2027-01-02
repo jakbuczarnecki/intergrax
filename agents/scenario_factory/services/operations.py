@@ -32,7 +32,10 @@ from ..contracts import (
     ScenarioTestPlan,
     SfxSessionState,
 )
+from ..customer_model.errors import CustomerModelRefused
+from ..customer_model.operations import CUSTOMER_MODEL_OPERATIONS
 from ..deployment.errors import DeploymentRefused
+from ..deployment.operations import DEPLOYMENT_OPERATIONS
 from ..discovery.errors import DiscoveryError
 from ..dossier.errors import DossierError
 from ..engineering import EngineeringHandoffError
@@ -40,9 +43,12 @@ from ..engineering.agentic.adapter import SubmitEvidence
 from ..engineering.tree_digest import tree_files
 from ..evaluation import EvaluationError, EvaluationRequest
 from ..execution import ApprovedPackageRun, DeliveredPackage, ExecutionRefused, RecordedSandboxRuns
+from ..handover.errors import HandoverRefused
+from ..handover.operations import HANDOVER_OPERATIONS
 from ..intake import IntakeRefused
 from ..jobs import SfxJobConfigurationError
 from ..links.errors import LinkRefused
+from ..links.operations import LINK_OPERATIONS
 from ..measurement.errors import MeasurementRefused
 from ..mission.step_job import MISSION_STEP_PREFIX, MissionStepView
 from ..model_configuration.errors import ModelConfigurationError
@@ -54,6 +60,8 @@ from ..persistence import (
     SfxScope,
     SfxTransitionRejected,
 )
+from ..register.errors import RegisterRefused
+from ..register.operations import REGISTER_OPERATIONS
 from ..reporting import ReportingError
 from ..resolution.errors import ResolutionError
 from ..resolution.strategy_decision import require_strategy_decision
@@ -100,8 +108,10 @@ _OWNER_REFUSALS = (
     BlueprintError,
     CandidateError,
     CatalogError,
+    CustomerModelRefused,
     DeploymentRefused,
     DiscoveryError,
+    HandoverRefused,
     DossierError,
     EngineeringHandoffError,
     EvaluationError,
@@ -111,6 +121,7 @@ _OWNER_REFUSALS = (
     MeasurementRefused,
     MonitoringRefused,
     ModelConfigurationError,
+    RegisterRefused,
     ReportingError,
     ResolutionError,
     ScenarioPlanError,
@@ -555,6 +566,11 @@ _OPERATIONS: tuple[Operation, ...] = (
     *STEP_OPERATIONS,
     *APPROVAL_READ_OPERATIONS,
     *MODEL_OPERATIONS,
+    *DEPLOYMENT_OPERATIONS,
+    *CUSTOMER_MODEL_OPERATIONS,
+    *HANDOVER_OPERATIONS,
+    *LINK_OPERATIONS,
+    *REGISTER_OPERATIONS,
 )
 
 #: Input model of every operation added here, for door schemas.

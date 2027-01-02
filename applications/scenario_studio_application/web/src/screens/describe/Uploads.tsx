@@ -4,21 +4,18 @@ import { FileField } from "../../components/FileField";
 import { SelectField } from "../../components/SelectField";
 import { TextField } from "../../components/TextField";
 import { Button } from "../../components/Button";
-import { StatusChip, type Tone } from "../../components/StatusChip";
+import { StatusChip } from "../../components/StatusChip";
 import { Table } from "../../components/Table";
 import { useDraft } from "../shared/drafts";
 import { ActionFeedback } from "../shared/parts";
 import { useAction } from "../shared/hooks";
 import { useScenario } from "../shared/scenario";
 import type { IntakeManifest } from "../shared/types";
-import { SOURCE_KIND } from "../shared/words";
+import { useWords } from "../shared/words";
+import { describeScreenTexts } from "../../language/catalog/screens/describe";
+import { useTexts } from "../../language/context";
 
-const SCAN: Record<string, { tone: Tone; label: string }> = {
-  PENDING: { tone: "info", label: "Scan pending" },
-  SCAN_PASS: { tone: "ok", label: "Scan passed" },
-  SCAN_FAIL: { tone: "danger", label: "Scan failed" },
-  QUARANTINED: { tone: "warning", label: "Held in quarantine, not used" },
-};
+const SCAN_TONE = { PENDING: "info", SCAN_PASS: "ok", SCAN_FAIL: "danger", QUARANTINED: "warning" } as const;
 
 async function base64(file: File): Promise<string> {
   const bytes = new Uint8Array(await file.arrayBuffer());
@@ -29,12 +26,7 @@ async function base64(file: File): Promise<string> {
   return btoa(binary);
 }
 
-
-const USES = [
-  ["DISCOVERY_ONLY", "Only to understand the problem"],
-  ["FIXTURE_ONLY", "Only as test data"],
-  ["READ_ONLY_SNAPSHOT", "As a read-only copy"],
-] as const;
+const USES = ["DISCOVERY_ONLY", "FIXTURE_ONLY", "READ_ONLY_SNAPSHOT"] as const;
 
 export function Uploads({ onStored }: { onStored: () => void }) {
   const { door, scenarioId } = useScenario();
@@ -45,13 +37,17 @@ export function Uploads({ onStored }: { onStored: () => void }) {
   const [synthetic, setSynthetic] = useState(false);
   const [manifest, setManifest] = useDraft<IntakeManifest | null>(`manifest:${scenarioId}`, null, { unsaved: false });
   const action = useAction();
+  const t = useTexts(describeScreenTexts).uploads;
+  const { SOURCE_KIND } = useWords();
+  const scan: Record<string, string> = t.scan;
+  const tones: Record<string, (typeof SCAN_TONE)[keyof typeof SCAN_TONE]> = SCAN_TONE;
   const reason = !file
-    ? "Choose a file."
+    ? t.chooseFile
     : !batch.trim()
-      ? "Enter an upload batch ID."
+      ? t.enterBatch
       : synthetic
         ? undefined
-        : "Confirm that the document is invented. Real documents are not accepted here.";
+        : t.confirmInvented;
 
   function upload(event: FormEvent) {
     event.preventDefault();
@@ -82,56 +78,60 @@ export function Uploads({ onStored }: { onStored: () => void }) {
       setManifest(record);
       setSynthetic(false);
       onStored();
-      return "The document was received. Its state is in the table below.";
+      return t.received;
     });
   }
 
   return (
     <form onSubmit={upload} noValidate>
-      <h2>Documents</h2>
+      <h2>{t.title}</h2>
       <p>
-        Only synthetic (invented) documents. The service scans each upload; a document that has not passed the scan stays
-        in quarantine, and Studio has no way around it.
+        {t.intro}
       </p>
-      <FileField label="Document file" onFile={setFile} />
+      <FileField label={t.file} onFile={setFile} />
       <TextField
-        label="Upload batch ID"
-        hint="Groups the documents sent together. Without spaces."
+        label={t.batch}
+        hint={t.batchHint}
         type="text"
         value={batch}
         onChange={setBatch}
       />
       <SelectField
-        label="Kind of document"
+        label={t.kind}
         value={kind}
         options={Object.entries(SOURCE_KIND)}
         onChange={setKind}
       />
-      <SelectField label="Allowed use" value={use} options={USES} onChange={setUse} />
+      <SelectField label={t.use} value={use} options={USES.map((item) => [item, t.uses[item]] as const)} onChange={setUse} />
       <Checkbox className="check" checked={synthetic} onChange={setSynthetic}>
-        This document is synthetic: it holds no real customer data.
+        {t.synthetic}
       </Checkbox>
       <Button type="submit" disabledReason={reason}>
-        Upload
+        {t.upload}
       </Button>
       <ActionFeedback banner action={action} />
       {manifest ? (
         <Table
-          caption="Last upload, as the service reported it"
+          caption={t.last}
           rows={manifest.sources}
           rowKey={(row) => row.source_id}
-          emptyText="The batch has no document."
+          emptyText={t.noDocument}
           columns={[
-            { header: "Document", cell: (row) => row.origin },
+            { header: t.document, cell: (row) => row.origin },
             {
-              header: "State",
-              cell: (row) => <StatusChip {...(SCAN[row.validation_status] ?? { tone: "neutral", label: row.validation_status })} />,
+              header: t.state,
+              cell: (row) => (
+                <StatusChip
+                  tone={tones[row.validation_status] ?? "neutral"}
+                  label={scan[row.validation_status] ?? row.validation_status}
+                />
+              ),
             },
           ]}
         />
       ) : (
         <p className="muted">
-          The service has no read operation for earlier uploads, so their scan state is not available here.
+          {t.noEarlier}
         </p>
       )}
     </form>

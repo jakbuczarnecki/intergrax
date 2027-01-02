@@ -106,6 +106,12 @@ class RunData:
         masker = Masker.from_data(self._data, classify(self._data, declared))
         return active_masker().mask(masker.mask(text, "REPORT"), "REPORT")
 
+    def has_columns(self, source: str, columns: Sequence[str]) -> bool:
+        """Whether some table of the source has every one of the columns."""
+        return any(
+            all(table.column_index(name) is not None for name in columns) for table in self._tables.get(source, ())
+        )
+
     def find(self, ref: RecordRef) -> FoundRecord:
         layout = self._layouts[ref.source]
         place = f"source {ref.source!r}"

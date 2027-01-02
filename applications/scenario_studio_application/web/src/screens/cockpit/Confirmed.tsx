@@ -5,8 +5,13 @@ import { Dialog } from "../../components/Dialog";
 import { StatusChip } from "../../components/StatusChip";
 import { useAction } from "../shared/hooks";
 import { ActionFeedback } from "../shared/parts";
+import { useTexts } from "../../language/context";
+import { cockpitScreenTexts } from "../../language/catalog/screens/cockpit";
 
-export const NotProduction = () => <StatusChip tone="warning" label="SANDBOX / NOT PRODUCTION" />;
+export function NotProduction() {
+  const t = useTexts(cockpitScreenTexts);
+  return <StatusChip tone="warning" label={t.notProduction} />;
+}
 
 export function Confirmed({
   name,
@@ -30,28 +35,29 @@ export function Confirmed({
 }) {
   const [asking, setAsking] = useState(false);
   const action = useAction();
+  const t = useTexts(cockpitScreenTexts);
   return (
     <section aria-label={name}>
       <h3>{name}</h3>
       <p>{does}</p>
       <p>
-        <strong>Can it be undone?</strong> {undo}
+        <strong>{t.canBeUndone}</strong> {undo}
       </p>
       {children}
       <Button
         authority="L2"
-        disabledReason={action.busy ? "The request is on its way." : disabledReason}
+        disabledReason={action.busy ? t.onItsWay : disabledReason}
         onClick={() => setAsking(true)}
       >
         {name}
       </Button>
-      <Dialog open={asking} title={`${name}?`} onClose={() => setAsking(false)}>
+      <Dialog open={asking} title={t.ask(name)} onClose={() => setAsking(false)}>
         <p>
           <NotProduction />
         </p>
         <p>{does}</p>
         <p>
-          <strong>Can it be undone?</strong> {undo}
+          <strong>{t.canBeUndone}</strong> {undo}
         </p>
         <Button
           onClick={() => {

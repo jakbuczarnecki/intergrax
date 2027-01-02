@@ -1,3 +1,5 @@
+import { sharedTexts } from "../../language/catalog/shared";
+import { useTexts } from "../../language/context";
 import { useEffect, useRef, type ReactNode } from "react";
 import { Link } from "react-router";
 import { Disclosure } from "../../components/Disclosure";
@@ -18,13 +20,10 @@ import type { SfxError } from "../../api/errors";
  * being read again. Every place that keeps old content shows this one notice.
  */
 export function OldContent({ label, error }: { label: string; error: SfxError | undefined }) {
+  const t = useTexts(sharedTexts);
   return (
     <Banner tone="warning">
-      {error?.status === 401
-        ? `What you see of ${label} was read before your token expired and is not current. Sign in again to read it again.`
-        : `What you see of ${label} was read earlier and is not current. ${
-            error ? "Reading it again failed." : "It is being read again."
-          }`}
+      {error?.status === 401 ? t.oldExpired(label) : error ? t.oldFailed(label) : t.oldReading(label)}
     </Banner>
   );
 }
@@ -42,13 +41,14 @@ export function Load<T>({
   retry?: boolean;
   children: (data: T) => ReactNode;
 }) {
+  const t = useTexts(sharedTexts);
   // A failure that will pass must not unmount what the person is filling in: the last content stays and says it is old.
   const old = state.stale === true && state.kept !== undefined;
   const expired = state.error?.status === 401;
   const failure = state.error ? (
     <>
       <ErrorPanel error={state.error} />
-      {retry || old ? <Button onClick={state.reload}>Try again</Button> : null}
+      {retry || old ? <Button onClick={state.reload}>{t.tryAgain}</Button> : null}
     </>
   ) : null;
   if (failure && !old) {
@@ -73,6 +73,7 @@ export function Load<T>({
  */
 export function ActionFeedback({ action, banner = false }: { action: Action; banner?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
+  const t = useTexts(sharedTexts);
   const shown = action.message ?? action.blocked ?? action.error;
   useEffect(() => {
     if (shown) {
@@ -85,7 +86,7 @@ export function ActionFeedback({ action, banner = false }: { action: Action; ban
   return (
     <div ref={ref} tabIndex={-1} className={banner ? "action-result" : undefined}>
       <p role="status" className={banner ? "muted" : undefined}>
-        {action.busy ? "Working…" : banner ? "" : action.message}
+        {action.busy ? t.working : banner ? "" : action.message}
       </p>
       {banner && action.message ? <Banner tone="ok">{action.message}</Banner> : null}
       {action.blocked ? <Banner tone="danger">{action.blocked}</Banner> : null}
@@ -95,7 +96,8 @@ export function ActionFeedback({ action, banner = false }: { action: Action; ban
 }
 
 export function Tech({ children }: { children: ReactNode }) {
-  return <Disclosure summary="Technical details">{children}</Disclosure>;
+  const t = useTexts(sharedTexts);
+  return <Disclosure summary={t.technicalDetails}>{children}</Disclosure>;
 }
 
 export function Code({ value, text = words(value) }: { value: string; text?: string }) {
@@ -107,36 +109,36 @@ export function Code({ value, text = words(value) }: { value: string; text?: str
 }
 
 export function NotAvailable({ what, why }: { what: string; why: string }) {
+  const t = useTexts(sharedTexts);
   return (
     <p className="muted">
-      {what}: not available. {why}
+      {t.notAvailable(what, why)}
     </p>
   );
 }
 
 export function RefLine({ reference }: { reference: VersionRef }) {
+  const t = useTexts(sharedTexts);
   return (
     <>
-      version {reference.version} <Digest value={reference.canonical_digest} />
+      {t.version} {reference.version} <Digest value={reference.canonical_digest} />
     </>
   );
 }
 
 /** The version and the full digest of the record on screen. */
 export function VersionLine({ name, record }: { name: string; record: { version: number; canonical_digest: string } }) {
+  const t = useTexts(sharedTexts);
   return (
     <p className="version-line">
-      {name} version {record.version}. Digest <code className="full-digest">{record.canonical_digest}</code>
+      {name} {t.version} {record.version}. {t.digest} <code className="full-digest">{record.canonical_digest}</code>
     </p>
   );
 }
 
 export function NeedsWorkspace() {
-  return (
-    <Banner tone="warning">
-      The service needs a workspace ID. Sign out and sign in again with the workspace ID.
-    </Banner>
-  );
+  const t = useTexts(sharedTexts);
+  return <Banner tone="warning">{t.needsWorkspace}</Banner>;
 }
 
 /** Heading, the sandbox label, and the links to the other views. */
@@ -153,6 +155,7 @@ export function ScreenFrame({
   children: ReactNode;
 }) {
   const reload = useScenarioIfAny()?.reload;
+  const t = useTexts(sharedTexts);
   useEffect(() => {
     if (stateKey) {
       reload?.();
@@ -163,11 +166,12 @@ export function ScreenFrame({
     <section aria-label={title}>
       <h1>{title}</h1>
       <p>
-        <StatusChip tone="warning" label="Sandbox only" markInText />
+        <StatusChip tone="warning" label={t.sandboxOnly} markInText />
       </p>
-      <nav aria-label="Scenario records">
-        <Link to={`${base}/timeline`}>Timeline</Link> <Link to={`${base}/dossier`}>Qualification and dossier</Link>{" "}
-        <Link to={`${base}/mission`}>Mission</Link>
+      <nav aria-label={t.records}>
+        <Link to={`${base}/timeline`}>{t.timeline}</Link> <Link to={`${base}/dossier`}>{t.dossier}</Link>{" "}
+        <Link to={`${base}/mission`}>{t.mission}</Link> <Link to={`${base}/proposal`}>{t.proposal}</Link>{" "}
+        <Link to={`${base}/measurement`}>{t.measurement}</Link>
       </nav>
       {children}
     </section>

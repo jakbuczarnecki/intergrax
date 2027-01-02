@@ -9,18 +9,21 @@ import { useLatest } from "../shared/hooks";
 import { PackageView } from "./Package";
 import { approvalPath } from "./paths";
 import { isOpen, readReviewed, type Reviewed } from "./reads";
+import { approvalScreenTexts } from "../../language/catalog/screens/approvals";
+import { useTexts } from "../../language/context";
 
 export function Approve() {
   const scenario = useScenario();
   const { door, scenarioId } = scenario;
   const { version: linked } = useParams();
+  const t = useTexts(approvalScreenTexts);
   if (!door.workspace) {
     return <NeedsWorkspace />;
   }
   return (
-    <section aria-label="Approve">
-      <h1>Approve</h1>
-      <Load retry={false} state={scenario} label="the design">
+    <section aria-label={t.approve}>
+      <h1>{t.approve}</h1>
+      <Load retry={false} state={scenario} label={t.theDesign}>
         {({ artifacts }) => {
           const design = artifacts.find((item) => item.kind === "blueprint");
           const version = Number(linked) || design?.latest_version;
@@ -28,8 +31,8 @@ export function Approve() {
             <Request key={version} door={door} scenarioId={scenarioId} version={version} />
           ) : (
             <p>
-              No design is recorded yet, so there is nothing to approve.{" "}
-              <Link to={stepPath(scenarioId, "design")}>Go to Design</Link>
+              {t.nothingToApprove}{" "}
+              <Link to={stepPath(scenarioId, "design")}>{t.goToDesign}</Link>
             </p>
           );
         }}
@@ -41,22 +44,22 @@ export function Approve() {
 function Request({ door, scenarioId, version }: { door: Door; scenarioId: string; version: number }) {
   const load = useCallback(() => readReviewed(door, scenarioId, version), [door, scenarioId, version]);
   const loaded = useLatest(load);
+  const t = useTexts(approvalScreenTexts);
   return (
-    <Load retry={false} state={loaded} label="the approval package">
+    <Load retry={false} state={loaded} label={t.thePackage}>
       {(reviewed: Reviewed) => (
         <>
-          <section aria-label="How it reaches an approver" className="statement-group">
-            <h2>How it reaches an approver</h2>
+          <section aria-label={t.reachesHeading} className="statement-group">
+            <h2>{t.reachesHeading}</h2>
             {isOpen(reviewed.pack) ? (
               <p>
-                There is nothing to send. The approval inbox lists every current design version that has no decision. Ask
-                a person with approval rights to open{" "}
-                <Link to={approvalPath(scenarioId, version)}>this version in the approval inbox</Link>.
+                {t.nothingToSend}{" "}
+                <Link to={approvalPath(scenarioId, version)}>{t.thisVersionLink}</Link>.
               </p>
             ) : (
               <p>
-                This version is not waiting for a decision.{" "}
-                <Link to={approvalPath(scenarioId, version)}>Open it in the approval inbox</Link>
+                {t.notWaiting}{" "}
+                <Link to={approvalPath(scenarioId, version)}>{t.openInInbox}</Link>
               </p>
             )}
           </section>

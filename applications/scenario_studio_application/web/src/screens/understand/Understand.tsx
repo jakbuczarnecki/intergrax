@@ -11,12 +11,14 @@ import { orReload, readLatest, requireCurrent, type Door } from "../shared/reads
 import { useScenario } from "../shared/scenario";
 import { interviewState, NewerInterview, readSources, type Sources } from "../shared/statements";
 import type { Discovery, Specification } from "../shared/types";
-import { who } from "../shared/words";
-import { editsFor, FIELDS } from "./fields";
+import { useWords } from "../shared/words";
+import { editsFor, useFields } from "./fields";
 import type { Save } from "./entries";
 import { statementKey, Section, type Statement_, type Confirming } from "./Section";
 import { Automatic, Unconfirmed } from "./Review";
 import { Compose } from "./FirstSummary";
+import { understandScreenTexts } from "../../language/catalog/screens/understand";
+import { useTexts } from "../../language/context";
 
 export function Understand() {
   const scenario = useScenario();
@@ -47,6 +49,7 @@ export function Understand() {
   }, [written, named, forgetName]);
   const action = useAction();
   const confirmation = useAction();
+  const t = useTexts(understandScreenTexts);
   const [target, setTarget] = useState("");
   function confirm(specification: Specification, statement: Statement_) {
     if (confirmation.busy) {
@@ -67,7 +70,7 @@ export function Understand() {
           { workspace: door.workspace },
         );
         reload();
-        return "Confirmed as it stands. No word was changed.";
+        return t.confirmedAsIs;
       }),
     );
   }
@@ -95,14 +98,14 @@ export function Understand() {
 
   return (
     <section className="panel">
-      <h1>Understand</h1>
+      <h1>{t.title}</h1>
       {!door.workspace ? (
         <NeedsWorkspace />
       ) : (
-        <Load retry={false} state={scenario} label="the scenario">
+        <Load retry={false} state={scenario} label={t.theScenario}>
           {({ summary }) =>
             summary ? (
-              <Load retry={false} state={records} label="the summary">
+              <Load retry={false} state={records} label={t.theSummary}>
                 {({ specification: read, discovery, sources }) => {
                   const specification = saved && (!read || saved.version >= read.version) ? saved : read;
                   if (!specification) {
@@ -116,14 +119,14 @@ export function Understand() {
                             orReload(reload, async () => {
                               await store(slug, null, 0, discovery);
                               onSaved();
-                              return "The summary was written.";
+                              return t.written;
                             }),
                           )
                         }
                       />
                     ) : (
                       <p>
-                        <Link to={stepPath(scenarioId, "discover")}>The interview comes first.</Link>
+                        <Link to={stepPath(scenarioId, "discover")}>{t.interviewFirst}</Link>
                       </p>
                     );
                   }
@@ -152,7 +155,7 @@ export function Understand() {
               </Load>
             ) : (
               <p>
-                <Link to={stepPath(scenarioId, "describe")}>Describe the scenario first.</Link>
+                <Link to={stepPath(scenarioId, "describe")}>{t.describeFirst}</Link>
               </p>
             )
           }
@@ -180,10 +183,13 @@ function Summary({
   save: Save;
 }) {
   const interview = interviewState(discovery);
+  const t = useTexts(understandScreenTexts);
+  const { who } = useWords();
+  const FIELDS = useFields();
   return (
     <>
-      <VersionLine name="Summary" record={specification} />
-      <p className="muted">Written by {who(specification.created_by)}.</p>
+      <VersionLine name={t.recordName} record={specification} />
+      <p className="muted">{t.writtenBy(who(specification.created_by))}</p>
       {sources ? (
         <NewerInterview from={specification.discovery_record_ref} written={sources.discovery} current={interview} />
       ) : null}

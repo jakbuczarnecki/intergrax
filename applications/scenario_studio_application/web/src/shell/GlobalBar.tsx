@@ -1,40 +1,46 @@
+import { shellTexts } from "../language/catalog/shell";
+import { useTexts } from "../language/context";
 import { NavLink } from "react-router";
 import { useSession } from "../auth/session";
 import { Button } from "../components/Button";
 import { useUnsavedInput } from "../screens/shared/drafts";
+import { LanguageChoice } from "./LanguageChoice";
 
 export function GlobalBar() {
   const { signedIn, workspace, signOut } = useSession();
   const unsaved = useUnsavedInput();
+  const t = useTexts(shellTexts);
   const leave = () => {
-    if (!unsaved || window.confirm("You have input that is not saved. Sign out and lose it?")) {
+    if (!unsaved || window.confirm(t.unsaved)) {
       signOut();
     }
   };
   return (
     <header className="global-bar">
-      <strong>Scenario Studio (LAB)</strong>
-      <nav aria-label="Main">
+      <strong>{t.product}</strong>
+      <nav aria-label={t.mainNav}>
         <NavLink to="/" end>
-          Scenarios
+          {t.scenarios}
         </NavLink>
-        <NavLink to="/approvals">Approval inbox</NavLink>
-        <NavLink to="/catalog">Catalog</NavLink>
-        <NavLink to="/models">Language models</NavLink>
-        <NavLink to="/help">Help</NavLink>
+        <NavLink to="/approvals">{t.approvalInbox}</NavLink>
+        <NavLink to="/catalog">{t.catalog}</NavLink>
+        <NavLink to="/opportunities">{t.opportunities}</NavLink>
+        <NavLink to="/models">{t.languageModels}</NavLink>
+        <NavLink to="/help">{t.help}</NavLink>
       </nav>
+      <LanguageChoice />
       {signedIn ? (
         <>
           <dl className="identity">
-            <dt>Workspace</dt>
-            <dd>{workspace || "none entered"}</dd>
-            <dt>Tenant, principal, authority</dt>
-            <dd>set by your token; not shown by the API</dd>
+            <dt>{t.workspace}</dt>
+            <dd>{workspace || t.noWorkspace}</dd>
+            <dt>{t.identity}</dt>
+            <dd>{t.identityFromToken}</dd>
           </dl>
-          <Button onClick={leave}>Sign out</Button>
+          <Button onClick={leave}>{t.signOut}</Button>
         </>
       ) : (
-        <span className="muted">Not signed in</span>
+        <span className="muted">{t.notSignedIn}</span>
       )}
     </header>
   );

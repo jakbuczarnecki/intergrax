@@ -36,6 +36,28 @@
     }
   },
   {
+    "operation": "approve_measurement_plan",
+    "method": "POST",
+    "path": "/v1/sfx/approve_measurement_plan?workspace=workspace-a",
+    "body": {
+      "reason": "Agreed",
+      "reviewed_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "scenario_id": "inv",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "approve_proposal",
+    "method": "POST",
+    "path": "/v1/sfx/approve_proposal?workspace=workspace-a",
+    "body": {
+      "reason": "Checked with the owner",
+      "reviewed_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "scenario_id": "inv",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
     "operation": "autonomy_read",
     "method": "POST",
     "path": "/v1/sfx/autonomy_read?workspace=workspace-a",
@@ -149,6 +171,31 @@
     }
   },
   {
+    "operation": "change_measurement_plan",
+    "method": "POST",
+    "path": "/v1/sfx/change_measurement_plan?workspace=workspace-a",
+    "body": {
+      "reason": "The owner changed",
+      "scenario_id": "inv",
+      "terms": {
+        "baseline": "12",
+        "calculation": "Count",
+        "metric": "Invoices paid twice",
+        "owner": {
+          "actor_kind": "HUMAN",
+          "principal_id": "user-3"
+        },
+        "period": {
+          "end": "2026-05-01T00:00:00.000000Z",
+          "start": "2026-02-01T00:00:00.000000Z"
+        },
+        "source": "Ledger",
+        "unit": "invoices"
+      },
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
     "operation": "check_safety",
     "method": "POST",
     "path": "/v1/sfx/check_safety?workspace=workspace-a",
@@ -184,6 +231,17 @@
     }
   },
   {
+    "operation": "compose_proposal",
+    "method": "POST",
+    "path": "/v1/sfx/compose_proposal?workspace=workspace-a",
+    "body": {
+      "run_id": null,
+      "scenario_id": "inv",
+      "work_item_id": "wi-1",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
     "operation": "confirm_assumption",
     "method": "POST",
     "path": "/v1/sfx/confirm_assumption?workspace=workspace-a",
@@ -202,6 +260,17 @@
       "list_name": "business_rules",
       "scenario_id": "inv",
       "version": 1,
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "decide_opportunity",
+    "method": "POST",
+    "path": "/v1/sfx/decide_opportunity?workspace=workspace-a",
+    "body": {
+      "choice": "ACCEPTED",
+      "opportunity_id": "opportunity-1",
+      "reason": "Checked with the owner",
       "workspace_id": "workspace-a"
     }
   },
@@ -430,6 +499,39 @@
     }
   },
   {
+    "operation": "export_proposal",
+    "method": "POST",
+    "path": "/v1/sfx/export_proposal?workspace=workspace-a",
+    "body": {
+      "approval": {
+        "approval_kind": "PROPOSAL_EXPORT",
+        "approved_artifact_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "approver": {
+          "actor_kind": "HUMAN",
+          "principal_id": "user-2"
+        },
+        "binding_id": "b-1",
+        "canonical_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "created_at": "2026-01-02T03:04:05.000000Z",
+        "decision_proposal_ref": {
+          "branch_id": "main",
+          "decision_id": "decision-1",
+          "lineage_version": "1"
+        },
+        "schema_version": "sfx.proposal_approval_ref.v1",
+        "tenant_id": "tenant-1",
+        "work_artifact_version_ref": {
+          "work_artifact_id": "sfx:inv:proposal-package",
+          "work_artifact_version_id": "sfx:inv:proposal-package:v1"
+        },
+        "work_item_id": "work-1",
+        "workspace_id": "workspace-a"
+      },
+      "scenario_id": "inv",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
     "operation": "intake_sources",
     "method": "POST",
     "path": "/v1/sfx/intake_sources?workspace=workspace-a",
@@ -537,6 +639,16 @@
       "after_id": null,
       "limit": 50,
       "scenario_id": "REF-1",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "list_opportunities",
+    "method": "POST",
+    "path": "/v1/sfx/list_opportunities?workspace=workspace-a",
+    "body": {
+      "after_id": null,
+      "limit": 100,
       "workspace_id": "workspace-a"
     }
   },
@@ -727,6 +839,19 @@
     "body": {
       "connection_id": "local",
       "model": "llama3.1:8b",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "open_opportunity_scenario",
+    "method": "POST",
+    "path": "/v1/sfx/open_opportunity_scenario?workspace=workspace-a",
+    "body": {
+      "business_objective": "Stop double payments",
+      "data_classification": "INTERNAL",
+      "domain": "accounts payable",
+      "language": "en",
+      "opportunity_id": "opportunity-1",
       "workspace_id": "workspace-a"
     }
   },
@@ -953,6 +1078,31 @@
     }
   },
   {
+    "operation": "propose_measurement_plan",
+    "method": "POST",
+    "path": "/v1/sfx/propose_measurement_plan?workspace=workspace-a",
+    "body": {
+      "scenario_id": "inv",
+      "terms": {
+        "baseline": "12",
+        "calculation": "Count",
+        "metric": "Invoices paid twice",
+        "owner": {
+          "actor_kind": "HUMAN",
+          "principal_id": "user-3"
+        },
+        "period": {
+          "end": "2026-05-01T00:00:00Z",
+          "start": "2026-02-01T00:00:00Z"
+        },
+        "source": "Ledger",
+        "unit": "invoices"
+      },
+      "work_item_id": "wi-1",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
     "operation": "read_approval_package",
     "method": "POST",
     "path": "/v1/sfx/read_approval_package?workspace=workspace-a",
@@ -987,6 +1137,64 @@
     "operation": "read_interview",
     "method": "POST",
     "path": "/v1/sfx/read_interview?workspace=workspace-a",
+    "body": {
+      "scenario_id": "inv",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "read_measurement_plans",
+    "method": "POST",
+    "path": "/v1/sfx/read_measurement_plans?workspace=workspace-a",
+    "body": {
+      "after_version": 0,
+      "approvals": [
+        {
+          "approval_kind": "MEASUREMENT_PLAN_APPROVAL",
+          "approved_artifact_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "approver": {
+            "actor_kind": "HUMAN",
+            "principal_id": "user-2"
+          },
+          "binding_id": "b-1",
+          "canonical_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "created_at": "2026-01-02T03:04:05.000000Z",
+          "decision_proposal_ref": {
+            "branch_id": "main",
+            "decision_id": "decision-1",
+            "lineage_version": "1"
+          },
+          "schema_version": "sfx.scenario_approval_ref.v1",
+          "tenant_id": "tenant-1",
+          "work_artifact_version_ref": {
+            "work_artifact_id": "sfx:inv:measurement-plan",
+            "work_artifact_version_id": "sfx:inv:measurement-plan:v1"
+          },
+          "work_item_id": "work-1",
+          "workspace_id": "workspace-a"
+        }
+      ],
+      "limit": 100,
+      "scenario_id": "inv",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "read_measurement_plans",
+    "method": "POST",
+    "path": "/v1/sfx/read_measurement_plans?workspace=workspace-a",
+    "body": {
+      "after_version": 0,
+      "approvals": [],
+      "limit": 100,
+      "scenario_id": "inv",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "read_proposal",
+    "method": "POST",
+    "path": "/v1/sfx/read_proposal?workspace=workspace-a",
     "body": {
       "scenario_id": "inv",
       "workspace_id": "workspace-a"

@@ -1,3 +1,5 @@
+import { shellTexts } from "../language/catalog/shell";
+import { useTexts } from "../language/context";
 import { NavLink } from "react-router";
 import { StatusChip } from "../components/StatusChip";
 import { StepStatusChip } from "../screens/shared/ScenarioState";
@@ -16,25 +18,26 @@ interface StepperProps {
 
 /** Every step is readable; a status is shown only when the service gave one. */
 export function Stepper({ scenarioId, statuses, failed = false, error }: StepperProps) {
+  const t = useTexts(shellTexts);
   return (
-    <nav aria-label="Lifecycle steps">
+    <nav aria-label={t.stepsNav}>
       <ol className="stepper">
         {STEPS.map((step) => {
           const status = statuses?.[step.slug];
           return (
             <li key={step.slug}>
-              <NavLink to={stepPath(scenarioId, step.slug)}>{step.label}</NavLink>
+              <NavLink to={stepPath(scenarioId, step.slug)}>{t.step[step.slug]}</NavLink>
               {status ? (
                 <StepStatusChip status={status} />
               ) : status === null ? (
-                <StatusChip tone="neutral" label="Not known" />
+                <StatusChip tone="neutral" label={t.notKnown} />
               ) : null}
             </li>
           );
         })}
       </ol>
-      {statuses && failed ? <OldContent label="the step statuses" error={error} /> : null}
-      {statuses ? null : <p className="muted">{failed ? "Step statuses could not be read." : "Step statuses are not loaded yet."}</p>}
+      {statuses && failed ? <OldContent label={t.theStatuses} error={error} /> : null}
+      {statuses ? null : <p className="muted">{failed ? t.statusesUnread : t.statusesNotLoaded}</p>}
     </nav>
   );
 }

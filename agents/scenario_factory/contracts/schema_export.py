@@ -50,6 +50,7 @@ from ..customer.contracts import (
     CustomerClosureRequest,
     CustomerProfile,
 )
+from ..customer_map.contracts import CustomerMap, DiagnosisDelta, NextStepProposal, RediagnosisRequest
 from ..customer_model.contracts import CustomerDomainModel
 from ..deployment.contracts import DeploymentRecord
 from ..deployment.incident_contracts import IncidentRecord
@@ -63,12 +64,13 @@ from ..execution.action_records import ActionApprovalRef, ActionOutcome, ActionP
 from ..execution.connection_records import ConnectionQualification
 from ..execution.models import SandboxRunResult
 from ..execution.recorded import SandboxRunRecord
+from ..handover.contracts import ResultReceipt, ScenarioResult
 from ..intake.classification import FieldClassificationRecord
 from ..intake.manifest import SourceIntakeManifest
 from ..intake.processing_contracts import CustomerDataProcessingRecord, DataDeletionProof, DataHoldingRecord
 from ..intake.quality_contracts import DataQualityProfile
 from ..intake.replica_contracts import SyntheticReplicaRecord
-from ..links.contracts import ScenarioLinkDeclaration
+from ..links.contracts import LinkGraph, ScenarioLinkDeclaration
 from ..measurement.contracts import MeasurementPlan
 from ..metering.contracts import UsageCostStatement
 from ..metering.reconcile import UsageReconciliation
@@ -192,7 +194,14 @@ OWNER_CONTRACTS: Final[tuple[type[SfxRecord], ...]] = (
     IntegrationUseApproval,
     ScenarioOwnerDeclaration,
     ScenarioLinkDeclaration,
+    LinkGraph,
+    ScenarioResult,
+    ResultReceipt,
     CustomerDomainModel,
+    CustomerMap,
+    DiagnosisDelta,
+    NextStepProposal,
+    RediagnosisRequest,
     ProductionAlert,
     ProductionEvaluationRecord,
     ProductionIndicatorPlan,

@@ -31,6 +31,7 @@ from agents.scenario_factory.catalog.operations import (
     CatalogSetStateRequest,
     ScenarioCloneRequest,
 )
+from agents.scenario_factory.deployment import incident as sfx_incidents
 from agents.scenario_factory.dossier.operations import DossierExportRequest
 from agents.scenario_factory.engineering.agentic import AgenticEngineeringAdapter, AgenticEngineeringSettings
 from agents.scenario_factory.engineering.delegated import DelegatedUse
@@ -97,6 +98,7 @@ from intergrax.runtime.long_running.store import SQLiteTaskCheckpointStore
 from pydantic import BaseModel
 
 from scenario_studio_application.host import composition
+from scenario_studio_application.tests.parity import customer_map_worlds, register_worlds
 from scenario_studio_application.tests.serving import lifecycle_support as studio_support
 from scenario_studio_application.tests.serving.test_delivery_operations import (
     _Agentic,  # pyright: ignore[reportPrivateUsage]
@@ -701,6 +703,22 @@ def _value_world(operation_id: str) -> Build:
     return build
 
 
+def _customer_map_world(operation_id: str) -> Build:
+    def build(root: Path, _door: str) -> World:
+        parts = customer_map_worlds.Parts(root)
+        return _world(
+            SCOPE,
+            parts.ports(),
+            lambda invoke, _: customer_map_worlds.PREPARED[operation_id](parts, invoke),
+            lambda: _record_bodies(parts.records),
+            objects=lambda: _objects(parts.records),
+            user_id=customer_map_worlds.APPROVER,
+            close=parts.close,
+        )
+
+    return build
+
+
 # Operations seeded by the walk of one composed Studio (``serving.lifecycle_support``).
 
 
@@ -729,6 +747,10 @@ def _freeze() -> pytest.MonkeyPatch:
     ids = count(1)
     for module in (checkpoint_models, execution_identity):
         patch.setattr(module, "uuid4", lambda: UUID(int=next(ids) << 64))
+    patch.setattr(sfx_incidents, "uuid4", lambda: UUID(int=next(ids) << 64))
+    stopwatch = sfx_incidents.IncidentService.__init__.__kwdefaults__
+    assert stopwatch is not None
+    patch.setitem(stopwatch, "monotonic", lambda: 0.0)
     defaults = SandboxScenarioRunner.__init__.__kwdefaults__
     assert defaults is not None
     patch.setitem(defaults, "monotonic", lambda: 0.0)
@@ -1036,6 +1058,21 @@ def _model_world(operation_id: str, body: dict[str, Any]) -> Build:
 
 #: operation -> world seeded on fresh stores.
 WORLDS: dict[str, Build] = {
+    "sfx.customer_model_read": _studio_world(register_worlds.seed_model_read),
+    "sfx.customer_model_decide": _studio_world(register_worlds.seed_term_decision, user_id=studio_support.APPROVER),
+    "sfx.links_propose": _studio_world(register_worlds.seed_link_proposals),
+    "sfx.links_read": _studio_world(register_worlds.seed_link_read),
+    "sfx.links_confirm": _studio_world(register_worlds.seed_link_confirm, user_id=studio_support.APPROVER),
+    "sfx.deployment_suspend": _studio_world(register_worlds.seed_suspend),
+    "sfx.handover_publish": _studio_world(register_worlds.seed_publish),
+    "sfx.handover_withdraw": _studio_world(register_worlds.seed_published, user_id=studio_support.APPROVER),
+    "sfx.handover_read_result": _studio_world(register_worlds.seed_result_read),
+    "sfx.handover_receipts": _studio_world(register_worlds.seed_receipts),
+    "sfx.register_read": _studio_world(register_worlds.seed_register),
+    "sfx.register_declare_owner": _studio_world(register_worlds.seed_owner),
+    "sfx.register_declare_use": _studio_world(register_worlds.seed_declaration),
+    "sfx.register_read_use": _studio_world(register_worlds.seed_read_use),
+    "sfx.register_approve_use": _studio_world(register_worlds.seed_use_approval, user_id=studio_support.APPROVER),
     "sfx.model_configuration": _model_world("sfx.model_configuration", {}),
     "sfx.model_configure": _model_world(
         "sfx.model_configure", {"action": "SET_CONNECTION", "expected_version": 0, "connection": _CONNECTION}
@@ -1135,6 +1172,7 @@ WORLDS: dict[str, Build] = {
     "sfx.export_package": _studio_world(_seed_package_export),
     "sfx.value_estimate": _value_world("sfx.value_estimate"),
     "sfx.value_handoff": _value_world("sfx.value_handoff"),
+    **{name: _customer_map_world(name) for name in customer_map_worlds.PREPARED},
 }
 
 #: Operations this composition only refuses: the refusal and the untouched store are compared.

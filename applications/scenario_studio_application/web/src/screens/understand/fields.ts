@@ -1,6 +1,9 @@
 // How each editable field of the summary is shown and edited. The shapes are those of the generated
 // types; the values are checked by the service only.
-import { CLASSIFICATIONS, PART, TARGET, type PartName } from "../shared/summaryParts";
+import { understandScreenTexts } from "../../language/catalog/screens/understand";
+import { useLanguage } from "../../language/context";
+import type { Language } from "../../language/language";
+import { CLASSIFICATIONS, partsIn, type PartName } from "../shared/summaryParts";
 import type { Specification } from "../shared/types";
 
 export type Member =
@@ -25,94 +28,103 @@ export const newEntry = (field: FieldShape): Entry =>
 
 const text = (key: string, label: string): Member => ({ key, label, type: "text" });
 
-export const FIELDS: readonly FieldShape[] = [
-  { name: "title", label: PART.title, shape: "value", members: [text("value", PART.title)] },
-  { name: "objective", label: PART.objective, shape: "value", members: [text("value", PART.objective)] },
-  {
-    name: "actors",
-    label: PART.actors,
-    shape: "list",
-    main: "role",
-    members: [
-      text("actor_id", "ID"),
-      text("role", "Role"),
-      { key: "kind", label: "Kind", type: "choice", options: ["HUMAN", "SYSTEM", "AGENT"] },
-    ],
-  },
-  {
-    name: "inputs",
-    label: PART.inputs,
-    shape: "list",
-    main: "description",
-    members: [
-      text("input_id", "ID"),
-      text("description", "Description"),
-      { key: "data_classification", label: "Data classification", type: "choice", options: CLASSIFICATIONS },
-    ],
-  },
-  {
-    name: "outputs",
-    label: PART.outputs,
-    shape: "list",
-    main: "description",
-    members: [text("output_id", "ID"), text("description", "Description")],
-  },
-  {
-    name: "business_rules",
-    label: PART.business_rules,
-    shape: "list",
-    main: "statement",
-    members: [
-      text("rule_id", "ID"),
-      text("statement", "Rule"),
-      { key: "deterministic", label: "Applied automatically as a fixed rule", type: "flag" },
-    ],
-  },
-  {
-    name: "decision_points",
-    label: PART.decision_points,
-    shape: "list",
-    main: "description",
-    members: [
-      text("decision_id", "ID"),
-      text("description", "Decision"),
-      { key: "requires_human_approval", label: "A person must approve it", type: "flag" },
-    ],
-  },
-  {
-    name: "integrations_required",
-    label: PART.integrations_required,
-    shape: "list",
-    main: "purpose",
-    members: [
-      text("integration_id", "ID"),
-      text("purpose", "Purpose"),
-      { key: "direction", label: "The scenario", type: "choice", options: ["INBOUND", "OUTBOUND", "BIDIRECTIONAL"] },
-    ],
-  },
-  {
-    name: "non_functional",
-    label: PART.non_functional,
-    shape: "record",
-    members: [
-      { key: "volume_per_day", label: TARGET.volume_per_day, type: "number" },
-      { key: "latency_p95_target_ms", label: TARGET.latency_p95_target_ms, type: "number" },
-    ],
-  },
-  {
-    name: "acceptance_criteria",
-    label: PART.acceptance_criteria,
-    shape: "list",
-    main: "statement",
-    members: [text("criterion_id", "ID"), text("statement", "Goal"), text("measured_by", "Measure")],
-  },
-  {
-    name: "authority_level_requested",
-    label: PART.authority_level_requested,
-    shape: "value",
-    members: [{ key: "value", label: "Level", type: "choice", options: ["L0", "L1", "L2"] }],
-  },
-];
+function fieldsOf(language: Language): readonly FieldShape[] {
+  const { member } = understandScreenTexts[language];
+  const { PART, TARGET } = partsIn(language);
+  return [
+    { name: "title", label: PART.title, shape: "value", members: [text("value", PART.title)] },
+    { name: "objective", label: PART.objective, shape: "value", members: [text("value", PART.objective)] },
+    {
+      name: "actors",
+      label: PART.actors,
+      shape: "list",
+      main: "role",
+      members: [
+        text("actor_id", member.id),
+        text("role", member.role),
+        { key: "kind", label: member.kind, type: "choice", options: ["HUMAN", "SYSTEM", "AGENT"] },
+      ],
+    },
+    {
+      name: "inputs",
+      label: PART.inputs,
+      shape: "list",
+      main: "description",
+      members: [
+        text("input_id", member.id),
+        text("description", member.description),
+        { key: "data_classification", label: member.dataClassification, type: "choice", options: CLASSIFICATIONS },
+      ],
+    },
+    {
+      name: "outputs",
+      label: PART.outputs,
+      shape: "list",
+      main: "description",
+      members: [text("output_id", member.id), text("description", member.description)],
+    },
+    {
+      name: "business_rules",
+      label: PART.business_rules,
+      shape: "list",
+      main: "statement",
+      members: [
+        text("rule_id", member.id),
+        text("statement", member.rule),
+        { key: "deterministic", label: member.fixedRule, type: "flag" },
+      ],
+    },
+    {
+      name: "decision_points",
+      label: PART.decision_points,
+      shape: "list",
+      main: "description",
+      members: [
+        text("decision_id", member.id),
+        text("description", member.decision),
+        { key: "requires_human_approval", label: member.mustApprove, type: "flag" },
+      ],
+    },
+    {
+      name: "integrations_required",
+      label: PART.integrations_required,
+      shape: "list",
+      main: "purpose",
+      members: [
+        text("integration_id", member.id),
+        text("purpose", member.purpose),
+        { key: "direction", label: member.direction, type: "choice", options: ["INBOUND", "OUTBOUND", "BIDIRECTIONAL"] },
+      ],
+    },
+    {
+      name: "non_functional",
+      label: PART.non_functional,
+      shape: "record",
+      members: [
+        { key: "volume_per_day", label: TARGET.volume_per_day, type: "number" },
+        { key: "latency_p95_target_ms", label: TARGET.latency_p95_target_ms, type: "number" },
+      ],
+    },
+    {
+      name: "acceptance_criteria",
+      label: PART.acceptance_criteria,
+      shape: "list",
+      main: "statement",
+      members: [text("criterion_id", member.id), text("statement", member.goal), text("measured_by", member.measure)],
+    },
+    {
+      name: "authority_level_requested",
+      label: PART.authority_level_requested,
+      shape: "value",
+      members: [{ key: "value", label: member.level, type: "choice", options: ["L0", "L1", "L2"] }],
+    },
+  ];
+}
+
+const BY_LANGUAGE = { en: fieldsOf("en"), pl: fieldsOf("pl") };
+
+/** The names of the parts and their members differ between languages; the shapes do not. */
+export const useFields = () => BY_LANGUAGE[useLanguage().language];
 
 export type Entry = Record<string, unknown>;
 
@@ -137,7 +149,7 @@ export function fromEntries(field: FieldShape, entries: Entry[]): unknown {
  * so earlier hand edits travel with the new one.
  */
 export function editsFor(specification: Specification, name: PartName, value: unknown): Record<string, unknown> {
-  const earlier = FIELDS.filter((field) => specification.field_provenance[field.name] === "MANUAL_EDIT").map(
+  const earlier = BY_LANGUAGE.en.filter((field) => specification.field_provenance[field.name] === "MANUAL_EDIT").map(
     (field) => [field.name, specification[field.name]] as const,
   );
   return { ...Object.fromEntries(earlier), [name]: value };
