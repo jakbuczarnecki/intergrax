@@ -2,11 +2,13 @@
 
 DRAFT. Not approved. Approval is the Operator's.
 
-Type: scoped. Inventory revision `d008cb682d2f687dfb735671490953e5cacef6b5`, baseline `G2` `4d605cc0ce7ed1a469ee4b9a42441a91e411d999`. Exception record draft: HPX-0013. Freeze remains in force for all unaffected surfaces.
+Type: scoped. Inventory revision `d008cb682d2f687dfb735671490953e5cacef6b5`, baseline `G2` `4d605cc0ce7ed1a469ee4b9a42441a91e411d999`. Exception record draft: HPX-0014. Freeze remains in force for all unaffected surfaces.
 
 ## Precondition
 
-`held_path_freeze.v1.json` has phase `FREEZE_HOLD`. In that phase no exception record is valid: a needed held change is an escalation to the Operator and, if accepted, a new `G2`. This record can be used only after an Operator decision (phase change to `POST_FREEZE`, or a new `G2`). The inventory, the path list and the blob hashes of exception record draft HPX-0013 must be regenerated at the final candidate.
+`held_path_freeze.v1.json` has phase `POST_FREEZE` (OD-AHE-01, 2027-01-01), so exception records are read. No phase switch is part of the campaign's publication. This record and HPX-0014 are drafts: they allow nothing until the Operator approves the exception after recertification and independent review. Numbering starts at HPX-0002 because HPX-0001 is taken on `development` by Adaptive Harness; records are append-only and the last record that lists a path governs it. The inventory, the path list and the blob hashes of exception record draft HPX-0014 must be regenerated at the final candidate; they were not regenerated here.
+
+`intergrax/runtime/nexus/tools/invoker.py` is also among the 119 paths of HPX-0001 (result `089a3f97cd269adde1baa1738c0f494b47f5cb04`). HPX-0001 does not cover the candidate's version of the file (`380a87bf4e342f13803097cbe6b53ecfaa9db88c` at `e62b9dc87a`). The campaign's record must therefore be appended after HPX-0001 as HPX-0014 with the merged blob of the final candidate, and its review and recertification must cover the combined file: the Adaptive Harness change and the campaign's changes, including INV-1. HPX-0001 is not edited.
 
 ## Trigger and scoped surface
 

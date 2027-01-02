@@ -4,7 +4,7 @@ DRAFT for publication. Installer-facing. Nothing here records a test run, a PASS
 
 Sources: `INDEPENDENT_AUDIT_A.md` section 6 (ids `A-6.x`), `INDEPENDENT_AUDIT_B.md` M1-M7 (ids `B-Mx`), `INDEPENDENT_AUDIT_C.md` section 7 (ids `C-Mx`). Statements were checked by reading the code at `d008cb682d` against `G2` `4d605cc0ce`; no step below was executed.
 
-Behaviour delivered by `ECS-S5-42-FIXW` and `ECS-S5-42-FIXX` is not in `d008cb682d`; its sentences were checked against the merged code at `738919d2be`. Behaviour delivered by `ECS-S5-42-FIXY`, `FIXZ`, `FIXAA` and `FIXAB` was added from their records and read in the code at `2a3876fc03`. The texts must be checked again at the final candidate.
+Behaviour delivered by `ECS-S5-42-FIXW` and `ECS-S5-42-FIXX` is not in `d008cb682d`; its sentences were checked against the merged code at `738919d2be`. Behaviour delivered by `ECS-S5-42-FIXY`, `FIXZ`, `FIXAA` and `FIXAB` was added from their records and read in the code at `2a3876fc03`. Behaviour delivered by `ECS-S5-42-FIXAC` (C-M15 to C-M19 and the A-6.11 additions) was added from its record and the independent delta review of it (`INDEPENDENT_DELTA_FIXAC.md`, read at `77b64f08dc`). The texts must be checked again at the final candidate.
 
 "Old" means the `G2` behaviour. "New" means the Enterprise Campaign candidate.
 
@@ -108,7 +108,9 @@ Correction to the audit A text: only the PostgreSQL document store keeps idle co
 
 - **Old:** every enqueue wrote `PENDING` again, also for a settled task, and a run id could be used for another task.
 - **New:** a run id names one submission (task name and payload). Another task name or payload under a used run id raises `ValueError("kafka_task_queue_run_id_reused")`.
-- **New:** a repeat of a settled task, also of a `FAILED` or cancelled one, returns its handle; nothing is written or published. Known limit: a repeat that runs at the same time as the worker finishes can set the status back to `PENDING`.
+- **New:** a repeat of a settled task, also of a `FAILED` or cancelled one, returns its handle; nothing is written or published. The `PENDING` status is written by compare-and-set, so a repeat no longer resets a status the worker settled.
+- **New:** a repeat that loses that write to a worker that is just starting still publishes the message and writes no status. A repeat that loses it to a settled task returns the handle and publishes nothing; it emits `ENQUEUE_REQUESTED` without `ENQUEUED`, so a monitor must not read that pair as a lost enqueue.
+- **Known limit:** when two first enqueues of one run id overlap, the task index can say `PENDING` while the status says `SUCCEEDED`; `purge_completed` then does not remove the task.
 - **Action before the upgrade:** affected are all callers of the Kafka task queue. To run a settled task again, use a new run id or purge it with `purge_completed`. Check callers that reuse a run id with a changed payload, such as a changed priority of a manual ingest. A manual ingest without `change_token` is not published again after it settled, also when the file content changed.
 - **Rollback:** `G2` ignores the submission records; a repeat then sets a settled task back to `PENDING` and publishes it again. Stop the producers that repeat run ids before reverting. Tasks settled before the upgrade have no record and any repeat returns them unchanged.
 
@@ -304,13 +306,43 @@ Correction to the audit C text: the three checkpoint errors are not `ValueError`
 - **Action before the upgrade:** pass settings through the environment and start Qdrant. Delete old environment files, because they may hold credentials.
 - **Rollback:** group rollback.
 
-### C-M15 Product dashboard reads (no reopen group assigned in the drafts)
+### C-M15 Product dashboard reads (`GOVERNANCE_BOUNDARY`, assigned after the inventory)
 
 - **Old:** `/ops/dashboard/unified` and `/ops/dashboard/governance` answered a caller without a tenant.
 - **New:** both need a verified tenant. A service key without a tenant gets 403 and a call without identity gets 401, also on a host that wires no harness identity. `/ops/dashboard/health` stays open.
-- **New:** a verified tenant that is not the host tenant is not refused.
-- **Action before the upgrade:** affected are dashboards, monitors and scripts that read these two paths. Give them a credential with a tenant.
-- **Rollback:** the two paths answer callers without a tenant again.
+- **New:** a verified tenant that is not the host tenant gets 403 `host_tenant_mismatch`. A host that binds no tenant (for example a non-strict Governed Contractor host) compares nothing, so any verified tenant still reads its totals.
+- **Action before the upgrade:** affected are dashboards, monitors and scripts that read these two paths. Give them a credential with the host tenant.
+- **Rollback:** the two paths answer callers without a tenant, and callers of another tenant, again.
+
+### C-M16 File watcher after a settled failure (`LKW_HOST`)
+
+- **Old:** a batch whose task had already failed was reported as enqueued and dropped.
+- **New:** the watcher reports `enqueue_failed` with `background_ingest_task_settled_failed` and keeps the batch pending. The warning repeats on every poll cycle until a file of the batch changes, also after a restart. A task that was published and failed before the watcher read its status is reported the same way.
+- **Action before the upgrade:** monitors must accept the new reason and the repeated warning; replace or touch a file that fails permanently.
+- **Rollback:** the old silent drop returns.
+
+### C-M17 Refused side effect without a rule or port (`TOOL_EFFECT`)
+
+- **Old:** the call was refused and raised, and the trace had no authorization event.
+- **New:** the trace also has `meaningful_side_effect_authorization_required`.
+- **Action before the upgrade:** update trace consumers that count events per call.
+- **Rollback:** the event is gone again.
+
+### C-M18 Context build blocked by the after-hook (`GOVERNANCE_BOUNDARY`)
+
+- **Old:** the initialized shared context stayed in the task metadata.
+- **New:** the task metadata is not changed.
+- **Action before the upgrade:** none for hosts that do not read the shared context of a blocked build.
+- **Rollback:** the empty shared context is left again.
+
+### C-M19 Host tenant is required (`HARDENING`, to be classified again)
+
+- **Old:** a host with a blank host tenant let every task pass the tenant gate.
+- **New:** a fail-closed host, in the product and strict profiles, without a named tenant refuses every task with `host_tenant_required`. Laboratory and development hosts are unchanged.
+- **New:** a newly generated product host reads the setting `<PREFIX>_HOST_TENANT_ID`, and `HarnessApplication` takes an optional `tenant_id`.
+- **Action before the upgrade:** name the host tenant. A host factory that was generated earlier has no such setting: edit its code by hand to pass the tenant. The `.env.example` files of `dispute_sim` and `legal` describe the tenant as needed only for STRICT; the product profile needs it too.
+- **Known limit:** a freshly generated product host and a strict `HarnessApplication` cannot be composed at all, also before this change.
+- **Rollback:** a blank host tenant passes every task again.
 
 `PACKAGING` needs no migration text; images must be rebuilt to contain the new extras and system libraries.
 
@@ -319,4 +351,5 @@ Correction to the audit C text: the three checkpoint errors are not `ValueError`
 - The repairs of findings W-1 to W-5 and X-1 were tested with fakes only: no live PostgreSQL permission setup and no real broker.
 - Audit A lists limits that stay after the upgrade: one RabbitMQ redelivery count for identical messages, delayed rows in a mixed fleet, and a DynamoDB rollback that exposes expired items. They are stated in A-6.2, A-6.4 and A-6.9.
 - The watcher resubmission path of B-M2 has not been tested.
+- The behaviour of C-M16 to C-M19 was tested with fakes and unit tests only, and the delta review read code and ran no test.
 - The behaviour of A-6.11, A-6.12, C-M15 and the decision store check of A-6.7 was tested with fakes and unit tests only: no live Kafka, Cassandra, MongoDB, DynamoDB or PostgreSQL.

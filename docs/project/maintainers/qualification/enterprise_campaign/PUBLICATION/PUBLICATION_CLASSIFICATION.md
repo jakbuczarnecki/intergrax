@@ -17,19 +17,27 @@ Draft publication package for item ECS-X-PUBPKG. Nothing here is approved, activ
 
 | Group | Class | Paths | Exception record draft |
 | --- | --- | --- | --- |
-| IDENTITY | C | 12 | HPX-0003 |
-| TOOL_AUTHORIZATION | C | 16 | HPX-0012 |
-| TOOL_EFFECT | C | 1 | HPX-0013 |
-| GOVERNANCE_BOUNDARY | C | 8 | HPX-0001 |
-| LONG_RUNNING | C | 14 | HPX-0006 |
-| MESSAGING | C | 27 | HPX-0007 |
-| SKILL_REGISTRY | C | 1 | HPX-0010 |
-| LKW_HOST | C | 48 | HPX-0005 |
-| LEGAL_HOST | C | 9 | HPX-0004 |
-| PERSISTENCE_PROVIDERS | C | 7 | HPX-0009 |
-| HARDENING | B | 5 | HPX-0002 |
-| PACKAGING | A | 22 | HPX-0008 |
-| TOOLING | A | 11 | HPX-0011 |
+| IDENTITY | C | 12 | HPX-0004 |
+| TOOL_AUTHORIZATION | C | 16 | HPX-0013 |
+| TOOL_EFFECT | C | 1 | HPX-0014 |
+| GOVERNANCE_BOUNDARY | C | 8 | HPX-0002 |
+| LONG_RUNNING | C | 14 | HPX-0007 |
+| MESSAGING | C | 27 | HPX-0008 |
+| SKILL_REGISTRY | C | 1 | HPX-0011 |
+| LKW_HOST | C | 48 | HPX-0006 |
+| LEGAL_HOST | C | 9 | HPX-0005 |
+| PERSISTENCE_PROVIDERS | C | 7 | HPX-0010 |
+| HARDENING | B | 5 | HPX-0003 |
+| PACKAGING | A | 22 | HPX-0009 |
+| TOOLING | A | 11 | HPX-0012 |
+
+Notes of ECS-S5-42-REG11 (2027-01-02). The inventory and hashes were not regenerated; they are regenerated at the final candidate.
+
+- The draft records are numbered HPX-0002 to HPX-0014: HPX-0001 is taken on `development` by Adaptive Harness.
+- HPX-0001 lists `intergrax/runtime/nexus/tools/invoker.py`, the one path of TOOL_EFFECT, with another blob. The campaign's record is appended after it and its review covers the combined file.
+- The dashboard tenant guard (two `intergrax/applications/_shared/product_observability_dashboard_*.py` paths) is assigned to GOVERNANCE_BOUNDARY; it enters the list at the regeneration.
+- `applications/local_workspace_application/file_watcher/runtime.py` changed after the inventory; classify it at the regeneration (LKW_HOST is the area it belongs to).
+- `intergrax/runtime/task/host_tenant_gate.py` is in HARDENING (class B, additive). Since FIXAC a fail-closed host with a blank tenant refuses every task, which is not additive; classify it again at the regeneration.
 
 ## Frozen gate families (guard matrix numbers)
 
@@ -546,7 +554,7 @@ The invariants and statements they asked for are in the reopen drafts. Where a g
 
 `HELD_PATH_EXCEPTIONS_DRAFT.json` is a **draft**. It is not in `held_path_freeze.v1.json` and allows nothing. Each record has `id`, `paths`, `change_class`, `base_sha` (set to `G2`, the commit the change is measured from) and no more. It is therefore not well formed for the guard and was not rehearsed.
 
-| Record field | State for every record HPX-0001 to HPX-0013 |
+| Record field | State for every record HPX-0002 to HPX-0014 |
 | --- | --- |
 | `adr` | Missing. Class C groups have only an unapproved reopen draft; no ADR path is claimed. |
 | `review` | Missing. No independent review record bound to the published result exists. |
@@ -570,7 +578,7 @@ The invariants and statements they asked for are in the reopen drafts. Where a g
 
 ## Guard result
 
-Taken at the inventory revision `d008cb682d`; it must be taken again at the final candidate.
+Taken at the inventory revision `d008cb682d`; it must be taken again at the final candidate. The phase was `FREEZE_HOLD` then and is `POST_FREEZE` since 2027-01-01 (OD-AHE-01).
 
 `uv run --no-sync python scripts/governance/verify_held_path_freeze.py --repo-root . --head d008cb682d2f687dfb735671490953e5cacef6b5` (phase `FREEZE_HOLD`): exit=1, 181 `DENIED` lines. First lines:
 

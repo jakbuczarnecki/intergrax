@@ -13,7 +13,11 @@ raced with the finishing worker left a settled task `PENDING` for ever.
 
 Changed: `PENDING` is written by `compare_and_set` on the value that was read. When the write loses, the status
 is read again; a settled task returns its handle and nothing is published. The task index row is added only
-when it is missing, so the worker's status in the index is not overwritten.
+when it is missing.
+
+Correction (ECS-S5-42-REG11, 2027-01-02): this record also said "so the worker's status in the index is not
+overwritten". That is wrong. When two first enqueues of one run id overlap, the slower one can index `PENDING`
+after the worker indexed `SUCCEEDED` (finding AC-1 of `INDEPENDENT_DELTA_FIXAC.md`, row FIXAC-AC1).
 
 Sibling providers: the pattern is only in the Kafka queue. RabbitMQ, Celery and the cloud queue mint a new id
 for each enqueue. `DocumentStoreTaskQueue` creates with `put_if_absent` and reindexes only `PENDING` rows.
