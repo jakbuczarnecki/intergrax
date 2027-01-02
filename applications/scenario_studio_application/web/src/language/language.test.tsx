@@ -84,19 +84,14 @@ const NOT_YET_TRANSLATED = [
   "screens/approvals",
   "screens/build-job",
   "screens/cockpit",
-  "screens/configure",
-  "screens/describe",
   "screens/design",
-  "screens/discover",
   "screens/dossier",
   "screens/improve",
-  "screens/models",
   "screens/present",
   "screens/resume",
   "screens/run",
   "screens/test",
   "screens/timeline",
-  "screens/understand",
 ];
 const SOURCES = join(__dirname, "..");
 /** Not shown to a person: the catalog itself, what tests are made of and the generated contract. */

@@ -1,6 +1,8 @@
 import { type Carried, type Names } from "../shared/CarriedOver";
 import type { IntegrationSetup } from "../shared/types";
-import { INTEGRATION_KIND } from "../shared/words";
+import { configureScreenTexts } from "../../language/catalog/screens/configure";
+import type { Language } from "../../language/language";
+import { wordsIn } from "../shared/words";
 
 export type Kind = IntegrationSetup["kind"];
 
@@ -12,7 +14,10 @@ export interface Row {
   adapter: string;
   secretName: string;
   secretRef: string;
-  /** What is stored with the adapter and not shown in the form. No input: only so that a change of it is noticed. */
+  /**
+   * What is stored with the adapter and not shown in the form, one `name: value` per line and without words of any
+   * language. No input: only so that a change of it is noticed.
+   */
   references: string;
   settings: string;
 }
@@ -33,11 +38,11 @@ export function rowOf(setup: IntegrationSetup | undefined): Row {
   if (!setup) {
     return EMPTY;
   }
-  const references = setup.secret_refs.map((binding) => `secret reference ${binding.name}: ${binding.secret_ref}`).join(", ");
+  const references = setup.secret_refs.map((binding) => `${binding.name}: ${binding.secret_ref}`).join("\n");
   const settings = Object.entries(setup.settings)
     .sort(([left], [right]) => (left < right ? -1 : 1))
-    .map(([name, value]) => `setting ${name}: ${value}`)
-    .join(", ");
+    .map(([name, value]) => `${name}: ${value}`)
+    .join("\n");
   return { ...EMPTY, kind: setup.kind, adapter: setup.adapter_ref, references, settings };
 }
 
@@ -48,23 +53,29 @@ export function storedWith(own: Row, from: Row | undefined): Pick<Row, "referenc
   return { references: same && !typed ? from.references : "", settings: same ? from.settings : "" };
 }
 
-export const storedText = (row: Pick<Row, "references" | "settings">) => [row.references, row.settings].filter(Boolean).join(", ");
+export function storedText(row: Pick<Row, "references" | "settings">, language: Language): string {
+  const t = configureScreenTexts[language];
+  const lines = (stored: string) => stored.split("\n").filter(Boolean);
+  return [...lines(row.references).map(t.storedReference), ...lines(row.settings).map(t.storedSetting)].join(", ");
+}
 
 export const isReference = (text: string) => text.startsWith("secretref:");
 
 /** A row in words. A secret typed by mistake is never repeated, in neither of the two fields. */
-export function told(row: Row): string {
+export function told(row: Row, language: Language): string {
+  const t = configureScreenTexts[language];
   const secret =
     row.secretName === "" && row.secretRef === ""
       ? ""
       : isReference(row.secretRef)
-        ? `a secret reference ${row.secretRef}`
-        : "a secret field without a valid reference";
+        ? t.toldSecret(row.secretRef)
+        : t.toldInvalidSecret;
+  const stored = storedText(row, language);
   return [
-    row.kind ? INTEGRATION_KIND[row.kind] : "not connected",
-    row.adapter.trim() ? `adapter ${row.adapter.trim()}` : "",
+    row.kind ? wordsIn(language).INTEGRATION_KIND[row.kind] : t.toldNotConnected,
+    row.adapter.trim() ? t.toldAdapter(row.adapter.trim()) : "",
     secret,
-    storedText(row) ? `stored with it: ${storedText(row)}` : "",
+    stored ? t.toldStored(stored) : "",
   ]
     .filter(Boolean)
     .join("; ");

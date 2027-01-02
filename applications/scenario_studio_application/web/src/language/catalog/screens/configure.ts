@@ -1,0 +1,118 @@
+// The texts of the screen configure.
+import { defineCatalog } from "../../catalog";
+
+export const configureScreenTexts = defineCatalog(
+  {
+    title: "Configure",
+    theScenario: "the scenario",
+    theSettings: "the settings",
+    noDesign: "There is no design to configure yet.",
+    seeDesign: "See Design",
+    sandboxChip: "Sandbox (LAB)",
+    noProfile: "Profile and budgets: the service does not give them to Studio.",
+    secrets:
+      "Studio never asks for or holds a secret value, only a reference name. The value stays outside Studio; the service does not report which secret store keeps it or who owns it. It also does not report where a model runs or what data reaches it.",
+    designName: "Design",
+    settingsName: "Connection settings",
+    outdated: (saved: number, current: number) =>
+      `These settings were saved for design version ${saved}, not for version ${current}. Save them again for the current design.`,
+    connections: "Connections",
+    noSystem: "The design connects to no system. Nothing needs to be set up.",
+    allConnected: "Every system already has a test connection. Nothing is left open here.",
+    notConnected: "Not connected yet: an open choice",
+    networkNone: "Network: no outbound access.",
+    networkList: "Network: outbound access to a list.",
+    noSecret: "No secret is used.",
+    secretReference: (name: string) => `Secret reference ${name}:`,
+    technical: (id: string, adapter: string) => `Connection ID ${id}, adapter ${adapter}, kind`,
+    designChanged:
+      "The design changed after this page was loaded. Nothing was saved. The newest version is shown now: check it, then try again.",
+    onlyReference: "A secret field takes only a reference that starts with secretref: . Never type the secret itself.",
+    incomplete: "Choose what each system is connected to and name its adapter.",
+    halfSecret: "A secret reference needs both its name and the reference.",
+    saved: "The connection settings were saved.",
+    change: "Change the connections",
+    testOnly:
+      "A real system cannot be connected in Studio: the sandbox accepts test connections only, and a real one is set up outside Studio after admission.",
+    discard: "Discard my input and show the current settings",
+    stale:
+      "The design or the connection settings changed after you started. Your input is kept, but it cannot be saved over the newer version.",
+    connectTo: "Connect to",
+    choose: "choose",
+    adapter: "Adapter name",
+    adapterHint:
+      "The sandbox adapter's ID. The service does not list the adapters. Another connection or adapter starts without the stored settings and references.",
+    keptWith: (kept: string) =>
+      `Stored with this adapter and kept: ${kept}. A reference you enter below replaces the stored references.`,
+    secretName: "Secret reference name (optional)",
+    secretNameHint: "For example: mailbox_password_ref.",
+    secretRef: "Secret reference (optional)",
+    secretRefHint: "A name such as secretref:lab/mailbox, never the secret. It replaces the stored references.",
+    unsaved: "Not saved yet.",
+    save: "Save connections",
+    storedReference: (pair: string) => `secret reference ${pair}`,
+    storedSetting: (pair: string) => `setting ${pair}`,
+    toldSecret: (reference: string) => `a secret reference ${reference}`,
+    toldInvalidSecret: "a secret field without a valid reference",
+    toldNotConnected: "not connected",
+    toldAdapter: (adapter: string) => `adapter ${adapter}`,
+    toldStored: (kept: string) => `stored with it: ${kept}`,
+  },
+  {
+    title: "Konfiguracja",
+    theScenario: "scenariusz",
+    theSettings: "ustawienia",
+    noDesign: "Nie ma jeszcze projektu do skonfigurowania.",
+    seeDesign: "Zobacz projekt",
+    sandboxChip: "Sandbox (LAB)",
+    noProfile: "Profil i budżety: usługa nie udostępnia ich w Studio.",
+    secrets:
+      "Studio nigdy nie prosi o wartość sekretu ani jej nie przechowuje, zna tylko nazwę odwołania. Wartość pozostaje poza Studio; usługa nie podaje, w którym magazynie sekretów się znajduje ani kto nim zarządza. Nie podaje też, gdzie działa model ani jakie dane do niego trafiają.",
+    designName: "Projekt",
+    settingsName: "Ustawienia połączeń",
+    outdated: (saved: number, current: number) =>
+      `Te ustawienia zapisano dla projektu w wersji ${saved}, a nie w wersji ${current}. Zapisz je ponownie dla bieżącego projektu.`,
+    connections: "Połączenia",
+    noSystem: "Projekt nie łączy się z żadnym systemem. Nie trzeba niczego ustawiać.",
+    allConnected: "Każdy system ma już połączenie testowe. Nie ma tu otwartych spraw.",
+    notConnected: "Jeszcze niepołączony: do wyboru",
+    networkNone: "Sieć: brak dostępu wychodzącego.",
+    networkList: "Sieć: dostęp wychodzący do listy adresów.",
+    noSecret: "Żaden sekret nie jest używany.",
+    secretReference: (name: string) => `Odwołanie do sekretu ${name}:`,
+    technical: (id: string, adapter: string) => `Identyfikator połączenia ${id}, adapter ${adapter}, rodzaj`,
+    designChanged:
+      "Projekt zmienił się po wczytaniu strony. Nic nie zostało zapisane. Widać teraz najnowszą wersję: sprawdź ją i spróbuj ponownie.",
+    onlyReference:
+      "Pole sekretu przyjmuje tylko odwołanie zaczynające się od secretref: . Nigdy nie wpisuj samego sekretu.",
+    incomplete: "Dla każdego systemu wybierz rodzaj połączenia i podaj nazwę adaptera.",
+    halfSecret: "Odwołanie do sekretu wymaga nazwy i samego odwołania.",
+    saved: "Ustawienia połączeń zapisano.",
+    change: "Zmiana połączeń",
+    testOnly:
+      "W Studio nie można podłączyć prawdziwego systemu: sandbox przyjmuje tylko połączenia testowe, a prawdziwe ustawia się poza Studio po dopuszczeniu.",
+    discard: "Odrzuć wpisane dane i pokaż bieżące ustawienia",
+    stale:
+      "Projekt lub ustawienia połączeń zmieniły się po rozpoczęciu edycji. Wpisane dane są zachowane, ale nie można nimi nadpisać nowszej wersji.",
+    connectTo: "Połącz z",
+    choose: "wybierz",
+    adapter: "Nazwa adaptera",
+    adapterHint:
+      "Identyfikator adaptera w sandboxie. Usługa nie podaje listy adapterów. Inne połączenie lub inny adapter nie przejmuje zapisanych ustawień i odwołań.",
+    keptWith: (kept: string) =>
+      `Zapisane przy tym adapterze i zachowane: ${kept}. Odwołanie wpisane poniżej zastępuje zapisane odwołania.`,
+    secretName: "Nazwa odwołania do sekretu (opcjonalnie)",
+    secretNameHint: "Na przykład: mailbox_password_ref.",
+    secretRef: "Odwołanie do sekretu (opcjonalnie)",
+    secretRefHint: "Nazwa taka jak secretref:lab/mailbox, nigdy sam sekret. Zastępuje zapisane odwołania.",
+    unsaved: "Jeszcze nie zapisano.",
+    save: "Zapisz połączenia",
+    storedReference: (pair: string) => `odwołanie do sekretu ${pair}`,
+    storedSetting: (pair: string) => `ustawienie ${pair}`,
+    toldSecret: (reference: string) => `odwołanie do sekretu ${reference}`,
+    toldInvalidSecret: "pole sekretu bez poprawnego odwołania",
+    toldNotConnected: "niepołączony",
+    toldAdapter: (adapter: string) => `adapter ${adapter}`,
+    toldStored: (kept: string) => `zapisane przy nim: ${kept}`,
+  },
+);

@@ -1,7 +1,10 @@
 import { type InterviewState } from "../shared/statements";
 import type { Specification } from "../shared/types";
-import { choiceWords, levelWords } from "../shared/words";
+import { useWords } from "../shared/words";
 import { type Entry, type FieldShape, type Member } from "./fields";
+import { describeScreenTexts } from "../../language/catalog/screens/describe";
+import { understandScreenTexts } from "../../language/catalog/screens/understand";
+import { useTexts } from "../../language/context";
 
 export type Save = (field: FieldShape, value: unknown, done: string, saved?: () => void) => void;
 
@@ -15,15 +18,24 @@ export interface FieldDraft {
 
 export const draftKey = (specification: Specification, field: FieldShape) => `edit:${specification.scenario_id}:${field.name}`;
 
-export function shown(member: Member, value: unknown): string {
-  if (member.type === "flag") {
-    return value ? "yes" : "no";
-  }
-  if (value === null || value === undefined || value === "") {
-    return "not set";
-  }
-  if (member.type !== "choice") {
-    return String(value);
-  }
-  return member.key === "value" ? levelWords(String(value)) : choiceWords(String(value));
+/** Says in words what a member of an entry holds. */
+export function useShown(): (member: Member, value: unknown) => string {
+  const t = useTexts(understandScreenTexts);
+  const classes: Readonly<Record<string, string>> = useTexts(describeScreenTexts).describe.classes;
+  const { choiceWords, levelWords } = useWords();
+  return (member, value) => {
+    if (member.type === "flag") {
+      return value ? t.yes : t.no;
+    }
+    if (value === null || value === undefined || value === "") {
+      return t.notSet;
+    }
+    if (member.type !== "choice") {
+      return String(value);
+    }
+    if (member.key === "data_classification") {
+      return classes[String(value)] ?? String(value);
+    }
+    return member.key === "value" ? levelWords(String(value)) : choiceWords(String(value));
+  };
 }

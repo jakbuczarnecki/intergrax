@@ -7,6 +7,8 @@ import { type Action } from "../shared/hooks";
 import { type Door } from "../shared/reads";
 import type { Discovery } from "../shared/types";
 import { Source } from "../shared/statements";
+import { understandScreenTexts } from "../../language/catalog/screens/understand";
+import { useTexts } from "../../language/context";
 
 export function Compose({
   door,
@@ -20,6 +22,7 @@ export function Compose({
   action: Action;
 }) {
   const [slug, setSlug, clearSlug] = useDraft(`slug:${discovery.scenario_id}`, "");
+  const t = useTexts(understandScreenTexts).compose;
   return (
     <form
       noValidate
@@ -30,7 +33,7 @@ export function Compose({
         }
       }}
     >
-      <h2>What the interview holds</h2>
+      <h2>{t.title}</h2>
       <ul>
         {discovery.inferred_facts.map((fact) => (
           <li key={fact.fact_id}>
@@ -38,21 +41,18 @@ export function Compose({
           </li>
         ))}
       </ul>
-      <p>
-        No summary is recorded yet. Writing version 1 records it and moves the scenario on; every statement in it can
-        then be corrected, and each correction is a new version.
-      </p>
+      <p>{t.none}</p>
       <TextField
-        label="Short technical name"
-        hint="Lower-case letters, digits and underscores, for example invoice_check."
+        label={t.name}
+        hint={t.nameHint}
         type="text"
         value={slug}
         readOnly={action.busy}
         onChange={setSlug}
       />
       <Preview door={door} scenarioId={discovery.scenario_id} slug={slug.trim()} edits={null} />
-      <Button type="submit" disabledReason={slug.trim() && !action.busy ? undefined : "Enter a short technical name."}>
-        Write the summary
+      <Button type="submit" disabledReason={slug.trim() && !action.busy ? undefined : t.enterName}>
+        {t.write}
       </Button>
       <ActionFeedback banner action={action} />
     </form>

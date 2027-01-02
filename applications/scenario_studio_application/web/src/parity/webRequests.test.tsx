@@ -173,7 +173,7 @@ describe.each([
         discovery_turn: turn,
       }),
     );
-    await press(/This is right/);
+    await press(/^(This is right|To się zgadza)/);
     await sent("confirm_assumption");
     await fill("Or write what is right", "VAT is 8 percent");
     await press("Save the correction");
@@ -187,11 +187,11 @@ describe.each([
     await sent("preview_specification");
 
     visit("/scenarios/inv/understand", scenarioHost(undefined));
-    await press(/^Confirm as it stands \(Unknown supplier/);
+    await press(/^(Confirm as it stands|Potwierdź bez zmian) \(Unknown supplier/);
     await sent("confirm_statement");
 
     visit("/scenarios/inv/understand", scenarioHost(undefined));
-    await press("This is wrong (Rules 1)");
+    await press(/^(This is wrong \(Rules|To się nie zgadza \(Reguły) 1\)$/);
     await fill("Rule", "Unknown supplier goes to a person");
     await press("Save correction");
     await sent("store_specification");
@@ -406,22 +406,22 @@ describe.each([
     });
     await sent("model_configuration");
     await screen.findByRole("heading", { name: named("Models in use") });
-    const put = (label: string, value: string) =>
-      fireEvent.change(screen.getByLabelText(named(label)), { target: { value } });
+    const put = (label: string | RegExp, value: string) =>
+      fireEvent.change(screen.getByLabelText(typeof label === "string" ? named(label) : label), { target: { value } });
     put("Name", "second");
     put("Provider", "ollama");
     fireEvent.click(screen.getByRole("checkbox", { name: named("Internal") }));
     await press("Store provider");
-    await screen.findByText("The provider second is stored.");
-    put("Model to test at local", "llama3.1:8b");
+    await screen.findByText(/^(The provider second is stored|Dostawcę second zapisano)\.$/);
+    put(/^(Model to test at|Model do sprawdzenia u dostawcy) local$/, "llama3.1:8b");
     await press("Test connection");
-    await screen.findByText("The model llama3.1:8b answered.");
-    put("Model: provider", "local");
-    put("Model: model name", "llama3.1:8b");
+    await screen.findByText(/^(The model llama3\.1:8b answered|Model llama3\.1:8b odpowiedział)\.$/);
+    put(/^(Model: provider|Model: dostawca)$/, "local");
+    put(/^(Model: model name|Model: nazwa modelu)$/, "llama3.1:8b");
     await press("Test and assign");
-    await screen.findByText(/is assigned/);
-    await press("Remove local");
-    await screen.findByText("The provider local is removed.");
+    await screen.findByText(/is assigned|został przypisany/);
+    await press(/^(Remove|Usuń) local( ?L\d)?$/);
+    await screen.findByText(/^(The provider local is removed|Dostawcę local usunięto)\.$/);
   });
 
   it("approves and rejects a design", async () => {

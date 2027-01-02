@@ -2,11 +2,10 @@ import { type FormEvent } from "react";
 import { SelectField } from "../../components/SelectField";
 import { TextField } from "../../components/TextField";
 import { Tech } from "../shared/parts";
-import { SfxError } from "../../api/errors";
 import { Button } from "../../components/Button";
 import { StatusChip } from "../../components/StatusChip";
 import { carryOver } from "../shared/CarriedOver";
-import { STALE_REASON, StaleInput } from "../shared/StaleInput";
+import { StaleInput } from "../shared/StaleInput";
 import { useDraft, useDraftStored } from "../shared/drafts";
 import { ActionFeedback } from "../shared/parts";
 import { useAction } from "../shared/hooks";
@@ -24,9 +23,15 @@ import {
   type Row,
   type Draft,
 } from "./settingsDraft";
-import { INTEGRATION_KIND } from "../shared/words";
+import { useWords } from "../shared/words";
+import { ScreenError } from "../shared/screenError";
+import { configureScreenTexts } from "../../language/catalog/screens/configure";
+import { statementTexts } from "../../language/catalog/statements";
+import { useLanguage, useTexts } from "../../language/context";
 
 export function Connection({ purpose, setup }: { purpose: string; setup: IntegrationSetup | undefined }) {
+  const t = useTexts(configureScreenTexts);
+  const { INTEGRATION_KIND } = useWords();
   return (
     <li>
       <p>
@@ -34,25 +39,23 @@ export function Connection({ purpose, setup }: { purpose: string; setup: Integra
         {setup ? (
           <StatusChip tone="info" label={INTEGRATION_KIND[setup.kind]} />
         ) : (
-          <StatusChip tone="warning" label="Not connected yet: an open choice" />
+          <StatusChip tone="warning" label={t.notConnected} />
         )}
       </p>
       {setup ? (
         <>
-          <p>
-            Network: {setup.network_egress.mode === "DENY_ALL" ? "no outbound access" : "outbound access to a list"}.
-          </p>
-          {setup.secret_refs.length === 0 ? <p>No secret is used.</p> : null}
+          <p>{setup.network_egress.mode === "DENY_ALL" ? t.networkNone : t.networkList}</p>
+          {setup.secret_refs.length === 0 ? <p>{t.noSecret}</p> : null}
           <ul>
             {setup.secret_refs.map((binding) => (
               <li key={binding.name}>
-                Secret reference {binding.name}: <code className="full-digest">{binding.secret_ref}</code>
+                {t.secretReference(binding.name)} <code className="full-digest">{binding.secret_ref}</code>
               </li>
             ))}
           </ul>
           <Tech>
             <p>
-              Connection ID {setup.integration_id}, adapter {setup.adapter_ref}, kind <code>{setup.kind}</code>
+              {t.technical(setup.integration_id, setup.adapter_ref)} <code>{setup.kind}</code>
             </p>
           </Tech>
         </>
@@ -96,6 +99,10 @@ export function Settings({
   const { base, rows } = draft;
   const stale = base.design !== now.design || base.settings !== now.settings;
   const action = useAction();
+  const t = useTexts(configureScreenTexts);
+  const statements = useTexts(statementTexts);
+  const { language } = useLanguage();
+  const { INTEGRATION_KIND } = useWords();
   const row = (id: string) => rows[id] ?? rowOf(stored(id));
   const set = (id: string, patch: Partial<Row>) => setDraft({ ...draft, rows: { ...rows, [id]: { ...row(id), ...patch } } });
   const keep = () => {
@@ -107,7 +114,7 @@ export function Settings({
       return [id, same ? at : { ...own, ...storedWith(own, draft.from.input.rows[id]) }] as const;
     });
     const { value, carried } = carryOver(draft.from, { rows: Object.fromEntries(mine) }, current, {
-      tell: (_part, row) => told(row as Row),
+      tell: (_part, row) => told(row as Row, language),
       earlier: draft.carried,
     });
     const kept = Object.entries(value.rows).map(([id, own]) => [id, { ...own, ...storedWith(own, newer[id]) }]);
@@ -123,13 +130,13 @@ export function Settings({
     return (choice.secretName === "") !== (choice.secretRef === "");
   });
   const reason = stale
-    ? STALE_REASON
+    ? statements.staleReason
     : notReference
-    ? "A secret field takes only a reference that starts with secretref: . Never type the secret itself."
+    ? t.onlyReference
     : incomplete
-      ? "Choose what each system is connected to and name its adapter."
+      ? t.incomplete
       : halfSecret
-        ? "A secret reference needs both its name and the reference."
+        ? t.halfSecret
         : undefined;
 
   function submit(event: FormEvent) {
@@ -140,11 +147,7 @@ export function Settings({
     const store = async () => {
       const current = await latestRef(door, scenarioId, blueprint.artifact_id);
       if (current.canonical_digest !== blueprint.canonical_digest) {
-        throw new SfxError(
-          "client.stale_version",
-          "The design changed after this page was loaded. Nothing was saved. The newest version is shown now: check it, then try again.",
-          409,
-        );
+        throw new ScreenError("client.stale_version", (said) => configureScreenTexts[said].designChanged, 409);
       }
       // Another door may have saved settings meanwhile; they must not be replaced unseen.
       await requireCurrent(door, scenarioId, "integration-plan", plan?.canonical_digest ?? null);
@@ -179,63 +182,62 @@ export function Settings({
       );
       draftStored(draft);
       onStored(record);
-      return "The connection settings were saved.";
+      return t.saved;
     };
     action.run(() => orReload(reload, store));
   }
 
   return (
     <form onSubmit={submit} noValidate>
-      <h2>Change the connections</h2>
-      <p>
-        A real system cannot be connected in Studio: the sandbox accepts test connections only, and a real one is set up
-        outside Studio after admission.
-      </p>
+      <h2>{t.change}</h2>
+      <p>{t.testOnly}</p>
       <StaleInput
         stale={stale}
         onKeep={keep}
-        discard="Discard my input and show the current settings"
+        discard={t.discard}
         onDiscard={clear}
         carried={draft.carried}
       >
-        The design or the connection settings changed after you started. Your input is kept, but it cannot be saved over the
-        newer version.
+        {t.stale}
       </StaleInput>
       {required.map((item) => {
         const value = row(item.integration_id);
-        const kept = storedText(storedWith({ ...value, secretName: "", secretRef: "" }, current.input.rows[item.integration_id]));
+        const kept = storedText(
+          storedWith({ ...value, secretName: "", secretRef: "" }, current.input.rows[item.integration_id]),
+          language,
+        );
         return (
           <fieldset key={item.integration_id}>
             <legend>{item.purpose}</legend>
             <SelectField
-              label="Connect to"
+              label={t.connectTo}
               value={value.kind}
-              options={[["", "choose"], ...OFFERED.map((kind) => [kind, INTEGRATION_KIND[kind]] as const)]}
+              options={[["", t.choose], ...OFFERED.map((kind) => [kind, INTEGRATION_KIND[kind]] as const)]}
               onChange={(kind) => set(item.integration_id, { kind: kind as Kind })}
             />
             <TextField
-              label="Adapter name"
-              hint="The sandbox adapter's ID. The service does not list the adapters. Another connection or adapter starts without the stored settings and references."
+              label={t.adapter}
+              hint={t.adapterHint}
               type="text"
               value={value.adapter}
               onChange={(adapter) => set(item.integration_id, { adapter })}
             />
             {kept ? (
               <p className="user-text">
-                Stored with this adapter and kept: {kept}. A reference you enter below replaces the stored references.
+                {t.keptWith(kept)}
               </p>
             ) : null}
             <TextField
-              label="Secret reference name (optional)"
-              hint="For example: mailbox_password_ref."
+              label={t.secretName}
+              hint={t.secretNameHint}
               type="text"
               autoComplete="off"
               value={value.secretName}
               onChange={(secretName) => set(item.integration_id, { secretName })}
             />
             <TextField
-              label="Secret reference (optional)"
-              hint="A name such as secretref:lab/mailbox, never the secret. It replaces the stored references."
+              label={t.secretRef}
+              hint={t.secretRefHint}
               type="text"
               autoComplete="off"
               value={value.secretRef}
@@ -244,9 +246,9 @@ export function Settings({
           </fieldset>
         );
       })}
-      {unsaved ? <p className="muted">Not saved yet.</p> : null}
+      {unsaved ? <p className="muted">{t.unsaved}</p> : null}
       <Button type="submit" disabledReason={reason}>
-        Save connections
+        {t.save}
       </Button>
       <ActionFeedback banner action={action} />
     </form>
