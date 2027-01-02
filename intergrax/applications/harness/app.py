@@ -48,9 +48,12 @@ class HarnessApplication:
         name: str | None = None,
         route_prefix: str | None = None,
         env_prefix: str | None = None,
+        tenant_id: str | None = None,
     ) -> None:
+        """``tenant_id`` names the one tenant the host serves; a fail-closed posture refuses every task without it."""
         slug = app_id.strip().lower()
         self._app_id = slug
+        self._tenant_id = (tenant_id or "").strip() or None
         self._name = name or f"{slug.replace('_', ' ').title()} Application"
         self._route_prefix = route_prefix or f"/v1/{slug}"
         self._env_prefix = env_prefix or f"{slug.upper()}_"
@@ -177,6 +180,7 @@ class HarnessApplication:
             application_host=self._host,
             orchestration_decision_requirement_policy=orchestration_decision_requirement_policy,
             disable_human_decision_persistence=True,
+            tenant_id=self._tenant_id,
         )
         return self._runtime
 

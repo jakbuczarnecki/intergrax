@@ -108,20 +108,40 @@ tenant. Many such hosts were already refused at composition (declarative catalog
 registry); this gate covers the others. The `intergrax_assistant`, `poc_template` and `attestation_demo`
 factories use laboratory defaults and are unchanged.
 
-Also affected, read from the code and not run with a task: `HarnessApplication` in strict mode passes no
-tenant; the application scaffold generates a host that passes no tenant, so a generated product host refuses
-tasks until a tenant is passed.
+Follow-up, checked by composing the hosts:
+
+- Product scaffold: as generated, the host does not compose, at the base too. It passes no durable document
+  store, its shipped skill bundle needs tools the host does not carry, and a skill on such a host already
+  requires a tenant at composition (`skill policy fragments require a host tenant scope`). With those worked
+  round, it then stops on agent package closure and on the PostgreSQL driver. It also had no way to name a
+  tenant.
+- `HarnessApplication`: in strict mode it does not compose, at the base too (no durable profile revision
+  store). With the product profile it does not compose without a document store (central diagnostics).
+- Lab and minimal scaffold: no fail-closed posture can be generated, so they are unchanged.
+
+New: a generated product host reads `<PREFIX>_HOST_TENANT_ID` into `host_tenant_id` and passes it to the
+runtime; `.env.example` and `CONFIGURATION.md` list it, commented out. `HarnessApplication` takes an optional
+`tenant_id`. Neither has a default value, and without a tenant the refusal stays.
+
+Evidence (`test_scaffold_host_tenant.py`): red against the unchanged product files 4 failed, 1 passed (the refusal without a
+tenant); green 5 passed. `HarnessApplication` in a balanced product posture, with a document store supplied by the test, runs
+its own tenant, refuses another (`host_tenant_mismatch`) and refuses everything without a tenant
+(`host_tenant_required`). For the generated host the test proves the tenant the factory hands to composition.
 
 Evidence (`test_host_tenant_bound_execution.py`): red 4 failed, green passed. One existing assertion lists the
 bound fields and now includes the new one.
 
 Not covered: `NexusWorkerExecution` binds its gate without a posture and does not require a tenant. The
 governed contractor host binds no gate in non-strict mode without a configured run tenant. The strict-only case
-(laboratory profile with strict mode) is covered by the shared predicate, not by a composed test.
+(laboratory profile with strict mode) is covered by the shared predicate, not by a composed test. No generated product host and no strict
+`HarnessApplication` was run with a task; making them compose needs durable stores, a matching tool profile and their live backends, outside this item.
 
 ## Checks
 
 Seven test files and the TRACE-X pin test, green: 63 passed.
+
+Follow-up: the new test, `tests/unit/scaffold`, the minimal harness test and the test files that reference the
+scaffold or `HarnessApplication`, one run: 268 passed, 1 skipped.
 
 Dependents of the changed modules, one batch of 265 test files: 2715 passed, 4 skipped, 14 failed. All 14 stop
 on a package that this environment does not have: `confluent_kafka` (2 Kafka integration tests) and `chromadb`
