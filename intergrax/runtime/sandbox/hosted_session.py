@@ -9,7 +9,7 @@ import shlex
 import time
 from uuid import uuid4
 
-from intergrax.integrations.contracts.sandbox_host import SandboxHostBackend
+from intergrax.integrations.contracts.sandbox_host import SandboxHostBackend, SandboxSessionTeardown
 from intergrax.runtime.sandbox.contracts import (
     SandboxSecurityCapabilities,
     SandboxSecurityCapable,
@@ -63,6 +63,7 @@ class HostedSandboxSession:
         self._security_capabilities = security_capabilities
         self._audit: list[SandboxAuditEntry] = []
         self._cancelled = False
+        self._closed = False
 
     @classmethod
     def open(
@@ -74,16 +75,21 @@ class HostedSandboxSession:
         allowed_operations: frozenset[str] | None = None,
         security_requirements: SandboxSecurityRequirements | None = None,
     ) -> HostedSandboxSession | None:
-        """Open a hosted session; return ``None`` when allowlist policy cannot be admitted."""
+        """Open a hosted session; return ``None`` when allowlist policy cannot be admitted.
+
+        A host that takes security requirements gets them for ``deny`` as well as for ``allowlist``.
+        Any other host opens a plain session for ``deny``; its evidence stays unknown, and a
+        consumer that needs the denial must refuse the session.
+        """
         tenant_id = _require_non_blank_label(tenant_id, field_name="tenant_id")
         task_id = _require_non_blank_label(task_id, field_name="task_id")
         security_capabilities: SandboxSecurityCapabilities | None = None
-        if security_requirements is not None and security_requirements.network_egress == "allowlist":
-            if not isinstance(backend, SandboxSecurityConfigurable):
-                return None
+        if security_requirements is not None and isinstance(backend, SandboxSecurityConfigurable):
             session = backend.create_session_with_security(security_requirements)
             if isinstance(backend, SandboxSessionSecurityEvidenceProvider):
                 security_capabilities = backend.session_security_capabilities(session.session_id)
+        elif security_requirements is not None and security_requirements.network_egress == "allowlist":
+            return None
         else:
             session = backend.create_session()
         return cls(
@@ -123,6 +129,21 @@ class HostedSandboxSession:
 
     def cancel(self) -> None:
         self._cancelled = True
+
+    def close(self) -> bool:
+        """End the session at its provider; ``False`` when the host has no teardown.
+
+        No operation runs afterwards. A failed teardown raises and can be tried again.
+        """
+        self._cancelled = True
+        if self._closed:
+            return True
+        backend = self._backend
+        if not isinstance(backend, SandboxSessionTeardown):
+            return False
+        backend.destroy_session(self.session_id)
+        self._closed = True
+        return True
 
     def execute(self, operation: str, payload: dict | None = None) -> SandboxExecutionResult:
         started = time.perf_counter()

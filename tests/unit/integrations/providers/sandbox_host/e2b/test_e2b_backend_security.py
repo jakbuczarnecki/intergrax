@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from pathlib import Path
 
 import pytest
 from intergrax.contracts.sandbox_network_egress import canonicalize_network_egress_allowlist
@@ -13,11 +14,13 @@ from intergrax.integrations.providers.sandbox_host.e2b.backend import E2bSandbox
 from intergrax.integrations.providers.sandbox_host.e2b.client import E2bCreatedSandbox
 from intergrax.integrations.providers.sandbox_host.e2b.config import E2bSandboxHostConfig
 from intergrax.integrations.providers.sandbox_host.e2b.errors import E2bSandboxSecurityError
+from intergrax.integrations.providers.sandbox_host.e2b.integration import E2bSandboxHostIntegration
 from intergrax.integrations.providers.sandbox_host.e2b.network_policy import (
     E2bNetworkCreatePayload,
     E2bProviderNetworkState,
 )
 from intergrax.runtime.sandbox.contracts import SandboxSecurityRequirements
+from intergrax.runtime.sandbox.hosted_session import HostedSandboxSession
 
 pytestmark = pytest.mark.unit
 
@@ -159,3 +162,71 @@ def test_concurrent_sessions_keep_isolated_evidence() -> None:
     evidence_b = backend.session_security_capabilities(session_b.session_id)
     assert evidence_a.enforced_network_hosts == allow_a
     assert evidence_b.enforced_network_hosts == allow_b
+
+
+_DENY = SandboxSecurityRequirements(isolation_tier="cloud", network_egress="deny")
+
+
+def test_deny_is_requested_read_back_and_attested() -> None:
+    client = _FakeE2bClient()
+    client.network_states["sbx-1"] = E2bProviderNetworkState(allow_out=(), deny_out=("0.0.0.0/0",))
+    backend = _backend(client)
+    session = backend.create_session_with_security(_DENY)
+    assert client.created_network == [E2bNetworkCreatePayload(allow_out=(), deny_out=("0.0.0.0/0",))]
+    evidence = backend.session_security_capabilities(session.session_id)
+    assert evidence.isolation_tier == "cloud"
+    assert evidence.network_egress_deny_enforced is True
+    assert evidence.network_egress_allowlist_enforced is False
+    assert evidence.enforced_network_hosts is None
+
+
+@pytest.mark.parametrize(
+    "state",
+    [
+        E2bProviderNetworkState(allow_out=(), deny_out=()),
+        E2bProviderNetworkState(allow_out=(), deny_out=("10.0.0.0/8",)),
+        E2bProviderNetworkState(allow_out=(), deny_out=("::/0",)),
+        E2bProviderNetworkState(allow_out=("8.8.8.8",), deny_out=("0.0.0.0/0",)),
+        E2bProviderNetworkState(allow_out=("approved.example.com",), deny_out=("0.0.0.0/0",)),
+        None,
+    ],
+)
+def test_deny_not_applied_by_the_provider_is_refused_and_torn_down(state: E2bProviderNetworkState | None) -> None:
+    client = _FakeE2bClient()
+    if state is not None:
+        client.network_states["sbx-1"] = state
+    backend = _backend(client)
+    with pytest.raises(E2bSandboxSecurityError):
+        backend.create_session_with_security(_DENY)
+    assert client.destroyed == ["sbx-1"]
+
+
+def test_failed_teardown_does_not_hide_the_refusal() -> None:
+    class _Stuck(_FakeE2bClient):
+        def destroy_sandbox(self, sandbox_id: str) -> None:
+            raise RuntimeError("provider unavailable")
+
+    client = _Stuck()
+    client.network_states["sbx-1"] = E2bProviderNetworkState(allow_out=(), deny_out=())
+    with pytest.raises(E2bSandboxSecurityError, match="IPv4 global deny"):
+        _backend(client).create_session_with_security(_DENY)
+
+
+def test_integration_opens_uploads_and_closes_a_denied_session(tmp_path: Path) -> None:
+    client = _FakeE2bClient()
+    client.network_states["sbx-1"] = E2bProviderNetworkState(allow_out=(), deny_out=("0.0.0.0/0",))
+    backend = _backend(client)
+    integration = E2bSandboxHostIntegration.from_client(backend)
+    session = HostedSandboxSession.open(
+        integration, tenant_id="tenant-a", task_id="task-1", security_requirements=_DENY
+    )
+    assert session is not None
+    assert session.security_capabilities().network_egress_deny_enforced is True
+    source = tmp_path / "a.txt"
+    source.write_text("a", encoding="utf-8")
+    artifact = integration.upload_artifact(session.session_id, local_path=str(source), remote_name="a.txt")
+    assert artifact.artifact_id == "a.txt"
+    assert session.close() is True
+    assert session.close() is True
+    assert client.destroyed == ["sbx-1"]
+    assert session.execute("run_shell", {"command": "true"}).success is False

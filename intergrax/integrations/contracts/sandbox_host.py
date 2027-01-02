@@ -46,3 +46,11 @@ class SandboxHostBackend(Protocol):
 
     def upload_artifact(self, session_id: str, *, local_path: str, remote_name: str) -> SandboxArtifact:
         """Upload a local file into the sandbox session."""
+
+
+@runtime_checkable
+class SandboxSessionTeardown(Protocol):
+    """Optional for a host: ending one session before its provider timeout."""
+
+    def destroy_session(self, session_id: str) -> None:
+        """End the session; an already ended one is no error, a failed teardown raises."""

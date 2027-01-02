@@ -115,6 +115,7 @@ from intergrax.collaborative_work.persistence import (
 from intergrax.contracts.agent_contract_meta import AgentContract
 from intergrax.contracts.agent_execution_result import AgentExecutionResult
 from intergrax.contracts.host_observability_stores import HostObservabilityStores
+from intergrax.contracts.meaningful_side_effect_authorization import MeaningfulSideEffectAuthorizationPort
 from intergrax.integrations.contracts.document_store import DocumentStore
 from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 from intergrax.memory.contracts.provider_admission_evidence import (
@@ -211,6 +212,7 @@ class ScenarioRuntimeComposition:
     agent_contract_authority: ContractAuthority | None = None
     application_tool_registry: ToolRegistry | None = None
     memory_admission_evidence: MemoryProviderAdmissionEvidenceContext | None = None
+    meaningful_side_effect_authorization: MeaningfulSideEffectAuthorizationPort | None = None
     document_store: Any | None = None
     _owned_declarative_tool_invoker: CatalogDeclarativeToolInvoker | None = None
 
@@ -410,6 +412,7 @@ def rebuild_scenario_runtime_from_composition(
         application_tool_registry=composition.application_tool_registry,
         agent_contract_authority=composition.agent_contract_authority,
         memory_admission_evidence=composition.memory_admission_evidence,
+        meaningful_side_effect_authorization=composition.meaningful_side_effect_authorization,
         document_store=composition.document_store,
     )
 
@@ -437,6 +440,7 @@ def build_scenario_runtime_from_environment(
     memory_admission_evidence: MemoryProviderAdmissionEvidenceContext | None = None,
     extra_verification_stages: tuple[Any, ...] = (),
     llm_adapter: LLMAdapter | None = None,
+    meaningful_side_effect_authorization: MeaningfulSideEffectAuthorizationPort | None = None,
 ) -> ScenarioRuntimeComposition:
     """
     Compose a lighter Nexus-backed scenario runtime from platform primitives.
@@ -446,6 +450,9 @@ def build_scenario_runtime_from_environment(
 
     ``memory_admission_evidence`` is platform-owned; without it STRICT/PRODUCT memory
     admission fails closed.
+
+    ``meaningful_side_effect_authorization`` replaces the port the environment resolves to,
+    as in the harness host; without it the resolution is unchanged.
     """
     resolved_tenant_id = validate_scenario_tenant_id(tenant_id)
     if llm_adapter is not None and wiring_fails_closed(environment):
@@ -537,6 +544,7 @@ def build_scenario_runtime_from_environment(
     )
     meaningful_side_effect_wiring = resolve_harness_host_meaningful_side_effect_authorization_wiring(
         effective_environment,
+        explicit=meaningful_side_effect_authorization,
         collaborative_work_repositories=scenario_collaborative_work,
         decision_requirement_policy=PermissiveDecisionRequirementPolicy(),
         runtime_event_persistence=observability.runtime_event_store,
@@ -645,6 +653,7 @@ def build_scenario_runtime_from_environment(
         manifest=resolved_manifest,
         agent_contract_authority=agent_contract_authority,
         memory_admission_evidence=memory_admission_evidence,
+        meaningful_side_effect_authorization=meaningful_side_effect_authorization,
         document_store=document_store,
         application_tool_registry=application_tool_registry,
         _owned_declarative_tool_invoker=declarative_tool_invoker,

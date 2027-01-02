@@ -69,10 +69,10 @@ def _require_e2b_sdk() -> Any:
 
 
 def _network_payload_to_sdk(network: E2bNetworkCreatePayload) -> dict[str, object]:
-    return {
-        "allow_out": list(network.allow_out),
-        "deny_out": lambda ctx: [ctx.all_traffic],
-    }
+    options: dict[str, object] = {"deny_out": lambda ctx: [ctx.all_traffic]}
+    if network.allow_out:
+        options["allow_out"] = list(network.allow_out)
+    return options
 
 
 def _normalize_sdk_exit_code(result: Any, *, missing_fallback: int = 1) -> int:
@@ -164,7 +164,8 @@ class SdkE2bSandboxApiClient:
     def exec_command(self, sandbox_id: str, command: str) -> SandboxExecResult:
         sandbox = self._require_handle(sandbox_id)
         try:
-            result = sandbox.commands.run(command)
+            # The SDK's own default ends a command after 60 seconds; the sandbox lifetime is the limit here.
+            result = sandbox.commands.run(command, timeout=self._config.sandbox_timeout_seconds)
         except Exception as exc:  # noqa: BLE001 — provider boundary
             raise E2bSandboxHostError("E2B sandbox command execution failed") from exc
         exit_code = _normalize_sdk_exit_code(result)
@@ -182,13 +183,14 @@ class SdkE2bSandboxApiClient:
         return remote_path
 
     def destroy_sandbox(self, sandbox_id: str) -> None:
-        sandbox = self._handles.pop(sandbox_id, None)
+        sandbox = self._handles.get(sandbox_id)
         if sandbox is None:
             return
         try:
             sandbox.kill()
-        except Exception:
-            return
+        except Exception as exc:  # noqa: BLE001 - provider boundary
+            raise E2bSandboxHostError("E2B sandbox teardown failed") from exc
+        del self._handles[sandbox_id]
 
     def health(self) -> bool:
         return bool(self._config.resolved_api_key())
@@ -260,8 +262,9 @@ class LegacyInjectedE2bSandboxApiClient:
         return str(data.get("artifact_id") or data.get("id") or remote_path)
 
     def destroy_sandbox(self, sandbox_id: str) -> None:
-        if hasattr(self._client, "destroy_sandbox"):
-            self._client.destroy_sandbox(sandbox_id)
+        if not hasattr(self._client, "destroy_sandbox"):
+            raise E2bSandboxHostError("legacy E2B client does not support sandbox teardown")
+        self._client.destroy_sandbox(sandbox_id)
 
     def health(self) -> bool:
         if hasattr(self._client, "health"):

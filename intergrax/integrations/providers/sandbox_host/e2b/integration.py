@@ -5,19 +5,21 @@
 
 from __future__ import annotations
 
-
-from pydantic import PrivateAttr
-
-from intergrax.integrations.providers.sandbox_host.e2b.config import E2bSandboxHostConfig
 from intergrax.integrations.contracts.base import IntegrationConfigurationError
-from intergrax.integrations.contracts.sandbox_host import SandboxHostBackend, SandboxSession
-from intergrax.runtime.integrations.categories.devops import SandboxHostIntegrationContract
+from intergrax.integrations.contracts.sandbox_host import (
+    SandboxHostBackend,
+    SandboxSession,
+    SandboxSessionTeardown,
+)
+from intergrax.integrations.providers.sandbox_host.e2b.config import E2bSandboxHostConfig
 from intergrax.runtime.integrations.categories._base import CategoryIntegrationConfig
+from intergrax.runtime.integrations.categories.devops import SandboxHostIntegrationContract
 from intergrax.runtime.sandbox.contracts import (
     SandboxSecurityConfigurable,
     SandboxSecurityRequirements,
     SandboxSessionSecurityEvidenceProvider,
 )
+from pydantic import PrivateAttr
 
 E2B_SANDBOX_HOST_PROVIDER_ID = "e2b"
 
@@ -30,6 +32,7 @@ class E2bSandboxHostIntegrationConfig(E2bSandboxHostConfig, CategoryIntegrationC
 
 E2bSandboxHostClient = SandboxHostBackend
 
+
 class E2bSandboxHostIntegration(SandboxHostIntegrationContract):
     """
     Single public E2B sandbox host entrypoint.
@@ -39,7 +42,6 @@ class E2bSandboxHostIntegration(SandboxHostIntegrationContract):
 
     config: E2bSandboxHostIntegrationConfig = E2bSandboxHostIntegrationConfig()
     _client: E2bSandboxHostClient | None = PrivateAttr(default=None)
-    
 
     def create_session(self):
         return self._require_client().create_session()
@@ -67,7 +69,15 @@ class E2bSandboxHostIntegration(SandboxHostIntegrationContract):
         return self._require_client().exec(session_id, command)
 
     def upload_artifact(self, session_id, local_path, remote_name):
-        return self._require_client().upload_artifact(session_id, local_path, remote_name)
+        return self._require_client().upload_artifact(session_id, local_path=local_path, remote_name=remote_name)
+
+    def destroy_session(self, session_id: str) -> None:
+        client = self._require_client()
+        if not isinstance(client, SandboxSessionTeardown):
+            raise IntegrationConfigurationError(
+                f"{type(self).__name__} client does not support session teardown",
+            )
+        client.destroy_session(session_id)
 
     def _require_client(self) -> SandboxHostBackend:
         if self._client is None:
@@ -75,7 +85,6 @@ class E2bSandboxHostIntegration(SandboxHostIntegrationContract):
                 f"{type(self).__name__} requires a catalog client for operations",
             )
         return self._client
-
 
     @classmethod
     def from_client(
@@ -96,6 +105,8 @@ class E2bSandboxHostIntegration(SandboxHostIntegrationContract):
     def client(self) -> E2bSandboxHostClient | None:
         return self._client
 
+
 SandboxHostBackend.register(E2bSandboxHostIntegration)
 SandboxSecurityConfigurable.register(E2bSandboxHostIntegration)
 SandboxSessionSecurityEvidenceProvider.register(E2bSandboxHostIntegration)
+SandboxSessionTeardown.register(E2bSandboxHostIntegration)
