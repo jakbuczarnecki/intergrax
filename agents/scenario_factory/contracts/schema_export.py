@@ -34,6 +34,7 @@ from ..autonomy.contracts import (
 from ..backtest.contracts import BackTestRecord
 from ..candidates.contracts import CandidateComparison, CandidateComparisonReport, MetricDeclaration
 from ..catalog.family_records import FamilyAssetEntry
+from ..catalog.instantiation_records import FamilyInstantiation, FamilyReuseRecord
 from ..catalog.operations import (
     CatalogListPackageRequest,
     CatalogListRequest,
@@ -128,6 +129,8 @@ OWNER_CONTRACTS: Final[tuple[type[SfxRecord], ...]] = (
     DataQualityProfile,
     DossierRequest,
     FamilyAssetEntry,
+    FamilyInstantiation,
+    FamilyReuseRecord,
     FamilyDomainModel,
     FieldClassificationRecord,
     GrantQuery,
