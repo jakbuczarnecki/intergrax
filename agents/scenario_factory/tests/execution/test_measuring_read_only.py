@@ -25,8 +25,9 @@ from agents.scenario_factory.tests.testplan.support import specification
 pytestmark = pytest.mark.unit
 
 _ROOT = Path(__file__).resolve().parents[2]
-#: Only a diagnostic run produces findings; this comparison permits nothing to be written and refuses every other type.
-ONE_TYPE_ON_PURPOSE = {"discovery/finding_service.py": 1}
+#: Only a diagnostic run produces findings, and only a diagnosis is scheduled; these comparisons permit nothing to be
+#: written and refuse every other type.
+ONE_TYPE_ON_PURPOSE = {"discovery/finding_service.py": 1, "scheduling/service.py": 1}
 TYPES = sorted(c.READ_ONLY_SCENARIO_TYPES)
 
 

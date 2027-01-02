@@ -10,9 +10,10 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from intergrax.contracts.collaborative_work import CollaborativePrincipal, PrincipalKind
+from intergrax.contracts.collaborative_work import CollaborativePrincipal, MembershipStatus, PrincipalKind
 from intergrax.contracts.human_approver import HumanApproverAuthMode
 
+from agents.scenario_factory.blueprint import ScenarioApprovalService
 from agents.scenario_factory.blueprint.errors import ApprovalError
 from agents.scenario_factory.discovery.errors import DiscoveryError
 from agents.scenario_factory.discovery.finding_service import FindingDraft
@@ -21,7 +22,7 @@ from agents.scenario_factory.discovery.root_cause import FindingRef
 from agents.scenario_factory.persistence import SfxScope
 from agents.scenario_factory.portfolio import Admission, OpportunityDecision, PortfolioService
 from agents.scenario_factory.services.errors import SfxError
-from agents.scenario_factory.tests.blueprint.support import evidence
+from agents.scenario_factory.tests.blueprint.support import Harness, evidence
 from agents.scenario_factory.tests.discovery.finding_support import (
     AUTHOR,
     CONTENT,
@@ -54,8 +55,15 @@ def world(tmp_path: Path) -> World:
     return build_world(tmp_path)
 
 
-def portfolio(world: World) -> PortfolioService:
-    return PortfolioService(records=world.backend.records, findings=world.service)
+def rights(
+    members: tuple[str, ...] = ("user-approver",), status: MembershipStatus = MembershipStatus.ACTIVE
+) -> ScenarioApprovalService:
+    """The approval service over a real enforcement gate of the portfolio's workspace."""
+    return Harness(members, WORK_ITEM, tenant=SCOPE.tenant_id, workspace=SCOPE.workspace_id, status=status).service
+
+
+def portfolio(world: World, approvals: ScenarioApprovalService | None = None) -> PortfolioService:
+    return PortfolioService(records=world.backend.records, findings=world.service, approvals=approvals or rights())
 
 
 def lines_of(*keys: str) -> Mapping[str, Collection[LossTerm]]:
@@ -224,3 +232,65 @@ def test_an_unknown_run_or_opportunity_is_refused(world: World) -> None:
         portfolio(world).admit(SCOPE, scenario_id=SCENARIO, run_id="no-run", admitted_by=AUTHOR, admitted_at=at(9))
     with pytest.raises(SfxError):
         decide(world, "opportunity-unknown", "ACCEPTED")
+
+
+@pytest.mark.parametrize(
+    "denied",
+    [{"members": ()}, {"members": ("user-other",)}, {"status": MembershipStatus.SUSPENDED}],
+    ids=["no-member", "another-person", "suspended"],
+)
+def test_a_person_without_the_right_in_the_workspace_decides_nothing(world: World, denied: dict[str, Any]) -> None:
+    first = run_and_admit(world, RUN_ID, ("E1",), "15.00")
+    service = portfolio(world, rights(**denied))
+    with pytest.raises(ApprovalError) as caught:
+        service.decide(
+            SCOPE,
+            opportunity_id=first.new[0],
+            choice="ACCEPTED",
+            reason="checked",
+            approver=evidence(tenant_id=SCOPE.tenant_id),
+            principal=CollaborativePrincipal(
+                principal_id="user-approver", principal_kind=PrincipalKind.HUMAN, tenant_id=SCOPE.tenant_id
+            ),
+            decided_at=at(20),
+        )
+    assert caught.value.code == "sfx.approval.not_permitted"
+    assert service.entry(SCOPE, first.new[0]).decision_ref is None
+
+
+def test_a_finished_diagnosis_reports_its_findings_and_admits_them_once(world: World) -> None:
+    world.record(finding(world, "f1", ("E1",), "15.00", CONTENT))
+    service = portfolio(world)
+    done = service.finish_diagnosis(SCOPE, scenario_id=SCENARIO, run_id=RUN_ID, finished_by=AUTHOR, finished_at=at(5))
+    assert [item.finding_id for item in done.findings.findings] == ["f1"] and len(done.admission.new) == 1
+    assert service.entry(SCOPE, done.admission.new[0]).findings[0].run_id == RUN_ID
+    again = service.finish_diagnosis(SCOPE, scenario_id=SCENARIO, run_id=RUN_ID, finished_by=AUTHOR, finished_at=at(6))
+    assert not again.admission.new and again.admission.unchanged == done.admission.new
+
+
+def test_a_run_whose_findings_do_not_hold_admits_nothing(world: World) -> None:
+    world.record(finding(world, "f1", ("E1",), "15.00", CONTENT))
+    world.fixtures.content = changed(E1_OLD, "E1,INV-100,10,99.00,11.00,EUR")
+    service = portfolio(world)
+    with pytest.raises(DiscoveryError):
+        service.finish_diagnosis(SCOPE, scenario_id=SCENARIO, run_id=RUN_ID, finished_by=AUTHOR, finished_at=at(5))
+    assert not service.rebuild(SCOPE).entries
+
+
+def test_a_service_that_only_verifies_approvals_decides_nothing(world: World) -> None:
+    first = run_and_admit(world, RUN_ID, ("E1",), "15.00")
+    harness = Harness(tenant=SCOPE.tenant_id, workspace=SCOPE.workspace_id)
+    verifying = ScenarioApprovalService(bindings=harness.bindings, artifact_versions=harness.artifacts.version)
+    with pytest.raises(ApprovalError) as caught:
+        portfolio(world, verifying).decide(
+            SCOPE,
+            opportunity_id=first.new[0],
+            choice="ACCEPTED",
+            reason="checked",
+            approver=evidence(tenant_id=SCOPE.tenant_id),
+            principal=CollaborativePrincipal(
+                principal_id="user-approver", principal_kind=PrincipalKind.HUMAN, tenant_id=SCOPE.tenant_id
+            ),
+            decided_at=at(20),
+        )
+    assert caught.value.code == "sfx.approval.decision_unavailable"

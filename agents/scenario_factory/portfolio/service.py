@@ -16,11 +16,11 @@ from intergrax.contracts.collaborative_work import CollaborativePrincipal
 from intergrax.contracts.human_approver import HumanApproverEvidence
 from pydantic import ValidationError
 
-from agents.scenario_factory.blueprint.approval import require_human_approver
+from agents.scenario_factory.blueprint.approval import ScenarioApprovalService, require_human_approver
 from agents.scenario_factory.canonical import canonical_digest
 from agents.scenario_factory.contracts import PrincipalRef
 from agents.scenario_factory.contracts.base import SfxArtifactRecord
-from agents.scenario_factory.discovery.finding_report import count_once
+from agents.scenario_factory.discovery.finding_report import DiagnosticFindingsReport, count_once
 from agents.scenario_factory.discovery.finding_service import DiagnosticFindingService
 from agents.scenario_factory.intake.masking import active_masker
 from agents.scenario_factory.persistence import SfxArtifactStore, SfxScope, sfx_artifact_id
@@ -67,10 +67,34 @@ class Admission:
     unchanged: tuple[str, ...]
 
 
+@dataclass(frozen=True, slots=True)
+class FinishedDiagnosis:
+    """The checked findings of a finished run and what they added to the portfolio."""
+
+    findings: DiagnosticFindingsReport
+    admission: Admission
+
+
 class PortfolioService:
-    def __init__(self, *, records: SfxArtifactStore, findings: DiagnosticFindingService) -> None:
+    def __init__(
+        self, *, records: SfxArtifactStore, findings: DiagnosticFindingService, approvals: ScenarioApprovalService
+    ) -> None:
         self._records = records
         self._findings = findings
+        self._approvals = approvals
+
+    def finish_diagnosis(
+        self, scope: SfxScope, *, scenario_id: str, run_id: str, finished_by: PrincipalRef, finished_at: datetime
+    ) -> FinishedDiagnosis:
+        """Report the findings of a finished diagnosis and take them into the portfolio.
+
+        A finding that no longer holds refuses both; finishing the same run again changes nothing.
+        """
+        report = self._findings.report(scope, scenario_id=scenario_id, run_id=run_id)
+        admission = self.admit(
+            scope, scenario_id=scenario_id, run_id=run_id, admitted_by=finished_by, admitted_at=finished_at
+        )
+        return FinishedDiagnosis(report, admission)
 
     def admit(
         self, scope: SfxScope, *, scenario_id: str, run_id: str, admitted_by: PrincipalRef, admitted_at: datetime
@@ -130,7 +154,7 @@ class PortfolioService:
         principal: CollaborativePrincipal,
         decided_at: datetime,
     ) -> OpportunityDecision:
-        """Only an identity-provider authenticated person of this tenant decides."""
+        """Only an identity-provider authenticated person with the right in the run's work item decides."""
         require_human_approver(approver, principal, scope.tenant_id)
         found = self.entry(scope, opportunity_id)
         scenario_id = found.findings[0].scenario_id
@@ -139,6 +163,7 @@ class PortfolioService:
         sighting = self._records.current(scope, sighting_id, OpportunitySighting)
         if sighting is None:
             raise _refused("unknown", f"opportunity {opportunity_id} has no stored sighting; take its run in again")
+        self._approvals.require_right(sighting, principal)
         try:
             decision = OpportunityDecision.sealed(
                 tenant_id=scope.tenant_id,
