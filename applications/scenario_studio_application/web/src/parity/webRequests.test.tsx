@@ -945,6 +945,47 @@ describe.each([
     await sent("approve_measurement_plan");
   });
 
+  it("chooses the next scenario and opens it", async () => {
+    const page = (state: "NEW" | "ACCEPTED") => ({
+      schema_version: "sfx.next_step_page.v1",
+      proposal_digest: digest("e"),
+      ordering_rule: "Most runs first.",
+      statement: "This is not a value claim.",
+      candidates: [
+        {
+          rank: 1,
+          opportunity_id: "opportunity-1",
+          state,
+          findings: [
+            { scenario_id: "inv", run_id: "run-1", finding_id: "finding-1", line_id: "line-1", finding_digest: digest("a") },
+          ],
+          proof_level: "TECHNICAL",
+          evidence_refs: ["evidence-1"],
+          amounts: [{ currency: "EUR", amount: "15" }],
+          runs_seen: 1,
+          first_seen: "2026-01-02T03:00:00.000000Z",
+          candidate_links: [],
+          unknowns: ["The value is not measured."],
+        },
+      ],
+      next_after_rank: null,
+    });
+    visit("/next-steps", { list_next_steps: () => page("NEW"), choose_next_step: () => ({}) });
+    await fill("Reason for the choice", "Checked with the owner");
+    await press("Choose opportunity-1");
+    await sent("choose_next_step");
+
+    visit("/next-steps", {
+      list_next_steps: () => page("ACCEPTED"),
+      open_opportunity_scenario: () => ({ scenario_id: "inv-2" }),
+    });
+    await fill("Language of the scenario", "en");
+    await fill("Business domain", "accounts payable");
+    await fill("Business objective", "Stop double payments");
+    await press("Open the scenario");
+    await sent("open_opportunity_scenario");
+  });
+
   it("cover every operation the sources of the web name", () => {
     const code = Object.values(sources).join("\n");
     const named = operations.filter((name) => code.includes(`"${name}"`)).sort();

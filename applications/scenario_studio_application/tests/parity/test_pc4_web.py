@@ -84,8 +84,6 @@ NOT_SENT: dict[str, str] = {
     "sfx.catalog_list_package": _NO_SCREEN,
     "sfx.catalog_set_state": _NO_SCREEN,
     "sfx.scenario_clone": _NO_SCREEN,
-    "sfx.list_next_steps": _NO_SCREEN,
-    "sfx.choose_next_step": _NO_SCREEN,
 }
 
 #: Replays the service refuses in these worlds, on both doors alike; the set must not grow silently.

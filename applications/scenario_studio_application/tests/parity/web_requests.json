@@ -206,6 +206,17 @@
     }
   },
   {
+    "operation": "choose_next_step",
+    "method": "POST",
+    "path": "/v1/sfx/choose_next_step?workspace=workspace-a",
+    "body": {
+      "opportunity_id": "opportunity-1",
+      "proposal_digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "reason": "Checked with the owner",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
     "operation": "compare_candidates",
     "method": "POST",
     "path": "/v1/sfx/compare_candidates?workspace=workspace-a",
@@ -654,6 +665,16 @@
       "after_id": null,
       "limit": 50,
       "scenario_id": "REF-1",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "list_next_steps",
+    "method": "POST",
+    "path": "/v1/sfx/list_next_steps?workspace=workspace-a",
+    "body": {
+      "after_rank": null,
+      "limit": 50,
       "workspace_id": "workspace-a"
     }
   },
