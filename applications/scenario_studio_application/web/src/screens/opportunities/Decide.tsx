@@ -16,8 +16,8 @@ export function Decide({ entry, model }: { entry: Entry; model: Opportunities })
   const t = useTexts(opportunityTexts);
   const d = t.decide;
   const id = entry.opportunity_id;
-  const [choice, setChoice] = useDraft<Choice>(`opportunity choice:${id}`, "ACCEPTED");
-  const [reason, setReason, clearReason] = useDraft(`opportunity reason:${id}`, "");
+  const [choice, setChoice] = useDraft<Choice>(`opportunity-choice:${id}`, "ACCEPTED");
+  const [reason, setReason, clearReason] = useDraft(`opportunity-reason:${id}`, "");
   const [asked, setAsked] = useState(false);
   const text = reason.trim();
 

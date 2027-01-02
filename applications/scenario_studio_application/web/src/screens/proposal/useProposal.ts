@@ -26,13 +26,13 @@ export function useProposal(scenarioId: string) {
       throw error;
     }
   });
-  const runs = useLoad(`proposal runs ${workspace} ${scenarioId}`, async () => {
+  const runs = useLoad(`proposal-runs:${workspace} ${scenarioId}`, async () => {
     const { entries } = await readPortfolio(client, workspace);
     const found = entries.flatMap((entry) => entry.findings.filter((item) => item.scenario_id === scenarioId));
     return [...new Set(found.map((item) => item.run_id))].sort();
   });
   // The service lists no approval of a proposal, so the one just given is held while the page lives.
-  const [held, setHeld] = useDraft<Approval | null>(`proposal approval:${scenarioId}`, null, { unsaved: false });
+  const [held, setHeld] = useDraft<Approval | null>(`proposal-approval:${scenarioId}`, null, { unsaved: false });
   const [exported, setExported] = useState<Exported>();
   const action = useAction();
 

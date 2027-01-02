@@ -839,6 +839,73 @@ describe.each([
     await sent("export_proposal");
   });
 
+  it("proposes, changes, reads and approves a measurement plan", async () => {
+    const plan = {
+      artifact_id: "sfx:inv:measurement-plan",
+      version: 1,
+      canonical_digest: digest("c"),
+      created_at: "2026-01-02T03:00:00.000000Z",
+      created_by: { actor_kind: "HUMAN", principal_id: "user-1" },
+      change_reason: null,
+      terms: {
+        metric: "Invoices paid twice",
+        unit: "invoices",
+        baseline: "12",
+        period: { start: "2026-02-01T00:00:00.000000Z", end: "2026-05-01T00:00:00.000000Z" },
+        source: "Ledger",
+        calculation: "Count",
+        owner: { actor_kind: "HUMAN", principal_id: "user-3" },
+      },
+    };
+    const path = "/scenarios/inv/measurement";
+    visit(path, {
+      ...scenarioHost(),
+      read_measurement_plans: () => ({ entries: [], next_after_version: null }),
+      propose_measurement_plan: () => plan,
+    });
+    await fill("What is measured", "Invoices paid twice");
+    await fill("Unit", "invoices");
+    await fill("Starting value", "12");
+    await fill("Period from", "2026-02-01");
+    await fill("Period to", "2026-05-01");
+    await fill("Where the numbers come from", "Ledger");
+    await fill("How the value is calculated", "Count");
+    await fill("Owner (user ID)", "user-3");
+    await press("Record the plan");
+    await sent("propose_measurement_plan");
+
+    visit(path, {
+      ...scenarioHost(),
+      read_measurement_plans: () => ({ entries: [{ plan, approval: null }], next_after_version: null }),
+      change_measurement_plan: () => ({ ...plan, version: 2 }),
+      // The record the service answers with; the next read passes it on whole.
+      approve_measurement_plan: () => ({
+        schema_version: "sfx.scenario_approval_ref.v1",
+        canonical_digest: digest("a"),
+        tenant_id: "tenant-1",
+        workspace_id: WORKSPACE,
+        work_item_id: "work-1",
+        binding_id: "b-1",
+        approval_kind: "MEASUREMENT_PLAN_APPROVAL",
+        work_artifact_version_ref: {
+          work_artifact_id: plan.artifact_id,
+          work_artifact_version_id: `${plan.artifact_id}:v1`,
+        },
+        approved_artifact_digest: plan.canonical_digest,
+        decision_proposal_ref: { decision_id: "decision-1", lineage_version: "1", branch_id: "main" },
+        approver: { actor_kind: "HUMAN", principal_id: "user-2" },
+        created_at: "2026-01-02T03:04:05.000000Z",
+      }),
+    });
+    await fill("Reason of the change", "The owner changed");
+    await press("Record the change");
+    await sent("change_measurement_plan");
+    await fill("Reason", "Agreed");
+    await press("Approve version 1");
+    await press("Yes, approve it");
+    await sent("approve_measurement_plan");
+  });
+
   it("cover every operation the sources of the web name", () => {
     const code = Object.values(sources).join("\n");
     const named = operations.filter((name) => code.includes(`"${name}"`)).sort();

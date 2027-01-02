@@ -59,7 +59,7 @@ function Nothing() {
 
 function Compose({ model, workItemId }: { model: Proposals; workItemId: string }) {
   const t = useTexts(proposalTexts);
-  const [run, setRun] = useDraft(`proposal run:${workItemId}`, "", { unsaved: false });
+  const [run, setRun] = useDraft(`proposal-run:${workItemId}`, "", { unsaved: false });
   return (
     <section aria-label={t.compose.title}>
       <h2>{t.compose.title}</h2>

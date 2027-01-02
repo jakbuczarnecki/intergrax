@@ -3,7 +3,7 @@ import { Field, type FieldProps } from "./Field";
 
 type Props = FieldProps &
   Pick<InputHTMLAttributes<HTMLInputElement>, "inputMode" | "autoFocus" | "autoComplete" | "maxLength" | "readOnly"> & {
-    type?: "text" | "number" | undefined;
+    type?: "text" | "number" | "date" | undefined;
     value: string;
     onChange: (value: string) => void;
   };

@@ -36,6 +36,17 @@
     }
   },
   {
+    "operation": "approve_measurement_plan",
+    "method": "POST",
+    "path": "/v1/sfx/approve_measurement_plan?workspace=workspace-a",
+    "body": {
+      "reason": "Agreed",
+      "reviewed_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "scenario_id": "inv",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
     "operation": "approve_proposal",
     "method": "POST",
     "path": "/v1/sfx/approve_proposal?workspace=workspace-a",
@@ -156,6 +167,31 @@
       },
       "reviewed_digest": "sha256:7777777777777777777777777777777777777777777777777777777777777777",
       "scenario_id": "REF-1",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "change_measurement_plan",
+    "method": "POST",
+    "path": "/v1/sfx/change_measurement_plan?workspace=workspace-a",
+    "body": {
+      "reason": "The owner changed",
+      "scenario_id": "inv",
+      "terms": {
+        "baseline": "12",
+        "calculation": "Count",
+        "metric": "Invoices paid twice",
+        "owner": {
+          "actor_kind": "HUMAN",
+          "principal_id": "user-3"
+        },
+        "period": {
+          "end": "2026-05-01T00:00:00.000000Z",
+          "start": "2026-02-01T00:00:00.000000Z"
+        },
+        "source": "Ledger",
+        "unit": "invoices"
+      },
       "workspace_id": "workspace-a"
     }
   },
@@ -1042,6 +1078,31 @@
     }
   },
   {
+    "operation": "propose_measurement_plan",
+    "method": "POST",
+    "path": "/v1/sfx/propose_measurement_plan?workspace=workspace-a",
+    "body": {
+      "scenario_id": "inv",
+      "terms": {
+        "baseline": "12",
+        "calculation": "Count",
+        "metric": "Invoices paid twice",
+        "owner": {
+          "actor_kind": "HUMAN",
+          "principal_id": "user-3"
+        },
+        "period": {
+          "end": "2026-05-01T00:00:00Z",
+          "start": "2026-02-01T00:00:00Z"
+        },
+        "source": "Ledger",
+        "unit": "invoices"
+      },
+      "work_item_id": "wi-1",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
     "operation": "read_approval_package",
     "method": "POST",
     "path": "/v1/sfx/read_approval_package?workspace=workspace-a",
@@ -1077,6 +1138,55 @@
     "method": "POST",
     "path": "/v1/sfx/read_interview?workspace=workspace-a",
     "body": {
+      "scenario_id": "inv",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "read_measurement_plans",
+    "method": "POST",
+    "path": "/v1/sfx/read_measurement_plans?workspace=workspace-a",
+    "body": {
+      "after_version": 0,
+      "approvals": [
+        {
+          "approval_kind": "MEASUREMENT_PLAN_APPROVAL",
+          "approved_artifact_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "approver": {
+            "actor_kind": "HUMAN",
+            "principal_id": "user-2"
+          },
+          "binding_id": "b-1",
+          "canonical_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "created_at": "2026-01-02T03:04:05.000000Z",
+          "decision_proposal_ref": {
+            "branch_id": "main",
+            "decision_id": "decision-1",
+            "lineage_version": "1"
+          },
+          "schema_version": "sfx.scenario_approval_ref.v1",
+          "tenant_id": "tenant-1",
+          "work_artifact_version_ref": {
+            "work_artifact_id": "sfx:inv:measurement-plan",
+            "work_artifact_version_id": "sfx:inv:measurement-plan:v1"
+          },
+          "work_item_id": "work-1",
+          "workspace_id": "workspace-a"
+        }
+      ],
+      "limit": 100,
+      "scenario_id": "inv",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "read_measurement_plans",
+    "method": "POST",
+    "path": "/v1/sfx/read_measurement_plans?workspace=workspace-a",
+    "body": {
+      "after_version": 0,
+      "approvals": [],
+      "limit": 100,
       "scenario_id": "inv",
       "workspace_id": "workspace-a"
     }

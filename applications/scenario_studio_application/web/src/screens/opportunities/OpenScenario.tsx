@@ -14,10 +14,10 @@ export function OpenScenario({ entry, model }: { entry: Entry; model: Opportunit
   const t = useTexts(opportunityTexts).scenario;
   const { language } = useLanguage();
   const id = entry.opportunity_id;
-  const [scenarioLanguage, setLanguage] = useDraft<string>(`opening language:${id}`, language, { unsaved: false });
-  const [domain, setDomain, clearDomain] = useDraft(`opening domain:${id}`, "");
-  const [objective, setObjective, clearObjective] = useDraft(`opening objective:${id}`, "");
-  const [classification, setClassification] = useDraft<Classification>(`opening class:${id}`, "INTERNAL", {
+  const [scenarioLanguage, setLanguage] = useDraft<string>(`opening-language:${id}`, language, { unsaved: false });
+  const [domain, setDomain, clearDomain] = useDraft(`opening-domain:${id}`, "");
+  const [objective, setObjective, clearObjective] = useDraft(`opening-objective:${id}`, "");
+  const [classification, setClassification] = useDraft<Classification>(`opening-class:${id}`, "INTERNAL", {
     unsaved: false,
   });
   const missing = domain.trim() && objective.trim() ? undefined : t.missing;

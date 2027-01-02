@@ -20,6 +20,7 @@ export const sharedTexts = defineCatalog(
     timeline: "Timeline",
     dossier: "Qualification and dossier",
     proposal: "Proposal",
+    measurement: "Measurement plan",
     mission: "Mission",
     status: {
       not_started: "Not started",
@@ -75,6 +76,7 @@ export const sharedTexts = defineCatalog(
     timeline: "Oś czasu",
     dossier: "Kwalifikacja i dossier",
     proposal: "Propozycja",
+    measurement: "Plan pomiaru",
     mission: "Misja",
     status: {
       not_started: "Nierozpoczęty",
