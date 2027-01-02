@@ -55,6 +55,7 @@ DATA_STORES: tuple[DataStore, ...] = (
             "execution/write_path.py",
             "intake/dataplane.py",
             "jobs/service.py",
+            "links/graph_record.py",
             "links/service.py",
             "measurement/service.py",
             "mission/driver.py",

@@ -51,6 +51,20 @@ class ScenarioLink(SfxContractModel):
         return self
 
 
+class LinkEdge(SfxContractModel):
+    scenario_id: Identifier
+    sources: Annotated[ArrayOf[Identifier], sorted_set()]
+
+
+class LinkGraph(SfxArtifactRecord):
+    """The confirmed links of one customer; every confirmation publishes the next version."""
+
+    SCHEMA_ID: ClassVar[str] = "sfx.link_graph.v1"
+
+    schema_version: Literal["sfx.link_graph.v1"]
+    edges: Annotated[ArrayOf[LinkEdge], sorted_set("scenario_id")]
+
+
 class ScenarioLinkDeclaration(SfxArtifactRecord):
     """CON-P-22. Confirmed by a person for one specification version."""
 

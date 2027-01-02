@@ -50,6 +50,12 @@ def edges_of(declarations: dict[str, ScenarioLinkDeclaration]) -> Edges:
     }
 
 
+def declared_scenarios(records: SfxArtifactStore, scope: SfxScope) -> tuple[str, ...]:
+    """Every scenario that has a declaration, retired ones too: a change names everyone who declared a use."""
+    suffix = declaration_id("x").removeprefix("sfx:x")
+    return tuple(key.split(":")[1] for key in records.workspace_artifact_ids(scope) if key.endswith(suffix))
+
+
 def offered_by(
     records: SfxArtifactStore,
     scope: SfxScope,

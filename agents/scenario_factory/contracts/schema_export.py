@@ -61,7 +61,7 @@ from ..intake.manifest import SourceIntakeManifest
 from ..intake.processing_contracts import CustomerDataProcessingRecord, DataDeletionProof, DataHoldingRecord
 from ..intake.quality_contracts import DataQualityProfile
 from ..intake.replica_contracts import SyntheticReplicaRecord
-from ..links.contracts import ScenarioLinkDeclaration
+from ..links.contracts import LinkGraph, ScenarioLinkDeclaration
 from ..measurement.contracts import MeasurementPlan
 from ..metering.contracts import UsageCostStatement
 from ..metering.reconcile import UsageReconciliation
@@ -179,6 +179,7 @@ OWNER_CONTRACTS: Final[tuple[type[SfxRecord], ...]] = (
     IntegrationUseApproval,
     ScenarioOwnerDeclaration,
     ScenarioLinkDeclaration,
+    LinkGraph,
     CustomerDomainModel,
     ProductionAlert,
     ProductionEvaluationRecord,

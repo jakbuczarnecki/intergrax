@@ -52,9 +52,15 @@ class IncidentService:
         cause_code: str,
         suspended_by: PrincipalRef,
         evidence: Sequence[IncidentEvidence] = (),
+        accepted_dependents: tuple[str, ...] = (),
     ) -> IncidentRecord:
-        """Stop first, then record. A suspension that already holds keeps its incident."""
+        """Stop first, then record. A suspension that already holds keeps its incident.
+
+        A person who suspends a scenario that others use names exactly these dependents (SFP-S16-02).
+        """
         deployment = read_deployment(self._records, scope, scenario_id, deployment_id)
+        if suspended_by.actor_kind == "HUMAN":
+            self._require_accepted(scope, scenario_id, deployment_id, accepted_dependents)
         asked = self._monotonic()
         candidate = f"inc-{uuid4().hex}"
         incident_id = self._board.suspend(scope, scenario_id, deployment_id, candidate)
@@ -86,6 +92,26 @@ class IncidentService:
             writes=writes,
             evidence=(running, *evidence),
             resumption=None,
+        )
+
+    def _require_accepted(
+        self, scope: SfxScope, scenario_id: str, deployment_id: str, accepted: tuple[str, ...]
+    ) -> None:
+        # The links read the register, which reads deployments: imported here to break that cycle.
+        from ..links.dependents import dependents_of
+        from ..links.errors import LinkRefused
+
+        try:
+            affected = dependents_of(self._records, scope, scenario_id)
+        except LinkRefused:
+            return  # stopping is the safe direction: an unreadable declaration never delays the kill switch
+        if not affected or tuple(sorted(set(accepted))) == affected:
+            return
+        if self._board.holder(scope, scenario_id, deployment_id) is not None:
+            return  # the stop already holds
+        raise DeploymentRefused(
+            "sfx.suspension.dependents",
+            f"suspending {scenario_id} affects {', '.join(affected)}; name exactly these scenarios and ask again",
         )
 
     def assess(

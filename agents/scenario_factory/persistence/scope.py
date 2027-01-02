@@ -80,6 +80,9 @@ OPPORTUNITY_DECISION_KIND = "opportunity-decision"
 DIAGNOSIS_SCHEDULE_KIND = "diagnosis-schedule"
 #: What a scenario uses from and offers to other scenarios (SFP-S16-02); written only by its service.
 LINK_DECLARATION_KIND = "link-declaration"
+#: The confirmed links of one customer as one record, so two confirmations cannot both pass (SFP-S16-02).
+LINK_GRAPH_WORK_ITEM = "sfx-link-graph"
+LINK_GRAPH_KIND = "link-graph"
 RESERVED_KINDS = frozenset(
     {
         CONNECTION_QUALIFICATION_KIND,
@@ -132,6 +135,7 @@ RESERVED_KINDS = frozenset(
         OPPORTUNITY_DECISION_KIND,
         DIAGNOSIS_SCHEDULE_KIND,
         LINK_DECLARATION_KIND,
+        LINK_GRAPH_KIND,
         CUSTOMER_MODEL_KIND,
         BACK_TEST_RUN_KIND,
         PROPOSAL_PACKAGE_KIND,
