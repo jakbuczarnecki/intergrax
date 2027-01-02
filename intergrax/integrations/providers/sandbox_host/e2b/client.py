@@ -188,7 +188,7 @@ class SdkE2bSandboxApiClient:
             return
         try:
             sandbox.kill()
-        except Exception as exc:  # noqa: BLE001 — provider boundary
+        except Exception as exc:  # noqa: BLE001 - provider boundary
             raise E2bSandboxHostError("E2B sandbox teardown failed") from exc
         del self._handles[sandbox_id]
 
