@@ -526,8 +526,11 @@ export INTERGRAX_POSTGRESQL_SCHEMA=rehearsal
 BASE="--data $PRACTICE/data --tenant tenant-rehearsal --workspace workspace-1"
 ```
 
-   `pg_ctl` ends with `server started`. If it does not, read `$PRACTICE/pg.log`, then remove everything
-   (step 5) and start again.
+   `pg_ctl` ends with exit code 0 (`echo $?`); its message is in the language of the system. With another
+   exit code read `$PRACTICE/pg.log`, then remove everything (step 5) and start again.
+
+   The setup contains no customer report, no list of sent starts and no answers of owners. Make them up, mark
+   them SIMULATED, and keep them and the evidence folder inside `$PRACTICE`, so that step 5 removes them.
 
    No password exists and none is typed. The server listens on this machine only and lets every local user
    in, so put synthetic data only into it and remove it afterwards.
