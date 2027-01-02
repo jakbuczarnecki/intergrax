@@ -204,7 +204,7 @@ def _runs(
     wanted = {record.deployment_id for record in deployments}
     found: dict[tuple[str, str], RunSummary] = {}
 
-    def put(deployment_id: str, start: str, state: str, row: Mapping[str, Any]) -> None:
+    def note(deployment_id: str, start: str, state: str, row: Mapping[str, Any]) -> None:
         key = (deployment_id, start)
         stopped = row.get("refused_by")
         found[key] = RunSummary.model_validate(
@@ -226,14 +226,14 @@ def _runs(
     for record in deployments:
         for anomaly in board.ledger.anomalies(start_partition(scope, record)):
             if anomaly["kind"] == "REFUSED_START":
-                put(record.deployment_id, str(anomaly["key"]), "REFUSED", {"code": anomaly["detail"]})
+                note(record.deployment_id, str(anomaly["key"]), "REFUSED", {"code": anomaly["detail"]})
     partition = suspension_partition(scope, scenario_id)
     for row in board.journal.accepted_rows(partition).values():
         if row["deployment_id"] in wanted:
-            put(str(row["deployment_id"]), str(row["start"]), "QUEUED", {})
+            note(str(row["deployment_id"]), str(row["start"]), "QUEUED", {})
     for row in board.journal.run_rows(partition).values():
         if row["deployment_id"] in wanted:
-            put(str(row["deployment_id"]), str(row["start"]), str(row["state"]), row)
+            note(str(row["deployment_id"]), str(row["start"]), str(row["state"]), row)
     return found
 
 
