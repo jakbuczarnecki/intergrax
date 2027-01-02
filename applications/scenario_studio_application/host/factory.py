@@ -39,7 +39,8 @@ from scenario_studio_application.host.settings import ScenarioStudioApplicationS
 from scenario_studio_application.host.spa_mount import DEFAULT_WEB_DIST_DIR, mount_studio_spa
 from scenario_studio_application.manifest import build_scenario_studio_manifest
 from scenario_studio_application.operation.config import checked_settings
-from scenario_studio_application.operation.host_worker import compose_host_worker
+from scenario_studio_application.operation.health import register_readiness
+from scenario_studio_application.operation.host_worker import compose_host_worker, host_readiness
 from scenario_studio_application.operation.worker import ScenarioHosting, SupervisedLoop
 from scenario_studio_application.serving.api_v1 import register_sfx_routes
 
@@ -174,6 +175,19 @@ def create_scenario_studio_application(
     register_sfx_routes(app, layer, harness_auth, host_tenant_id=tenant_id)
     worker_state, loop = compose_host_worker(settings, resources, ports, hosting, tenant_id=tenant_id)
     app.state.scenario_studio_worker = worker_state
+    register_readiness(
+        app,
+        host_readiness(
+            settings,
+            resources,
+            ports,
+            environment.integration_profile,
+            model_bound=discovery_model is not None,
+            scanner_bound=malware_scanner is not None,
+            worker=worker_state,
+            loop=loop,
+        ),
+    )
     mount_studio_spa(
         app,
         Path(settings.web_dist_dir) if settings.web_dist_dir else DEFAULT_WEB_DIST_DIR,

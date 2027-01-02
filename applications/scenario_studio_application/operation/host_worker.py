@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""The worker of a composed host, or the plain statement of what it misses."""
+"""The worker and the readiness of a composed host, or the plain statement of what it misses."""
 
 from __future__ import annotations
 
@@ -8,9 +8,12 @@ from pathlib import Path
 
 from agents.scenario_factory.intake.masking import masked_logger
 from agents.scenario_factory.services.ports import SfxPorts
+from intergrax.integrations.registry.profile import IntegrationProfile
 
 from scenario_studio_application.host.composition import CheckoutMeasurementSha, StudioResources
+from scenario_studio_application.host.platform_sandbox import profile_sandbox_host
 from scenario_studio_application.host.settings import ScenarioStudioApplicationSettings
+from scenario_studio_application.operation.health import Readiness
 from scenario_studio_application.operation.worker import (
     ScenarioHosting,
     SupervisedLoop,
@@ -63,3 +66,27 @@ def compose_host_worker(
     )
     state = WorkerState()
     return state, SupervisedLoop(worker, interval_seconds=settings.worker_interval_seconds, state=state)
+
+
+def host_readiness(
+    settings: ScenarioStudioApplicationSettings,
+    resources: StudioResources,
+    ports: SfxPorts,
+    profile: IntegrationProfile | None,
+    *,
+    model_bound: bool,
+    scanner_bound: bool,
+    worker: WorkerState,
+    loop: SupervisedLoop | None,
+) -> Readiness:
+    jobs = resources.jobs
+    return Readiness(
+        data_dir=settings.data_dir,
+        records_bound=ports.records is not None,
+        jobs_probe=None if jobs is None else lambda: jobs.documents.get("sfx.readiness", "probe"),
+        model_bound=model_bound,
+        sandbox_probe=None if resources.sandbox is None else profile_sandbox_host(profile or IntegrationProfile()),
+        scanner_bound=scanner_bound,
+        worker=worker,
+        loop=loop,
+    )
