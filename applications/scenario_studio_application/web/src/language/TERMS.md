@@ -72,6 +72,7 @@ One term for one thing. Write for business users: short sentences, no calques, n
 | diagnostic run | uruchomienie diagnostyczne |
 | loss | strata |
 | decision (of a person) | decyzja |
+| proposal (of the factory to a customer) | propozycja |
 
 Steps: Opis, Rozpoznanie, Zrozumienie, Projekt, Konfiguracja, Zatwierdzenie, Budowa, Testy, Uruchomienie,
 Prezentacja, Ulepszanie.

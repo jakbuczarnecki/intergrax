@@ -43,10 +43,6 @@ NOT_SENT: dict[str, str] = {
     **{
         f"sfx.{name}": _NO_SCREEN
         for name in (
-            "compose_proposal",
-            "read_proposal",
-            "approve_proposal",
-            "export_proposal",
             "propose_measurement_plan",
             "change_measurement_plan",
             "read_measurement_plans",

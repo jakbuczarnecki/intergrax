@@ -13,7 +13,7 @@ import { Home } from "./screens/home/Home";
 import { LanguageModels } from "./screens/models/Models";
 import { Opportunities } from "./screens/opportunities/Opportunities";
 import { Resume } from "./screens/resume/Resume";
-import { CockpitRoute, DossierRoute, TimelineRoute } from "./shell/screensD";
+import { CockpitRoute, DossierRoute, ProposalRoute, TimelineRoute } from "./shell/screensD";
 import { NotFound } from "./screens/NotBuilt";
 import { GlobalBar } from "./shell/GlobalBar";
 import { ScenarioShell } from "./shell/ScenarioShell";
@@ -45,6 +45,7 @@ export function App() {
             <Route path="/scenarios/:scenarioId/:step" element={<ScenarioShell />} />
             <Route path="/scenarios/:scenarioId/:step/v/:version" element={<ScenarioShell />} />
             <Route path="/scenarios/:scenarioId/dossier" element={<DossierRoute />} />
+            <Route path="/scenarios/:scenarioId/proposal" element={<ProposalRoute />} />
             <Route path="/scenarios/:scenarioId/timeline" element={<TimelineRoute />} />
             <Route path="/scenarios/:scenarioId/mission" element={<CockpitRoute />} />
             <Route path="*" element={<NotFound />} />

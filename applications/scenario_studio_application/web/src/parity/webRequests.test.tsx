@@ -794,6 +794,51 @@ describe.each([
     await sent("open_opportunity_scenario");
   });
 
+  it("composes, reads, approves and exports a proposal", async () => {
+    const pack = {
+      artifact_id: "sfx:inv:proposal-package",
+      version: 1,
+      canonical_digest: digest("c"),
+      created_at: "2026-01-02T03:00:00.000000Z",
+      created_by: { actor_kind: "HUMAN", principal_id: "user-1" },
+      environment_class: "LAB",
+      parts: [],
+      statements: [],
+    };
+    const approval = {
+      schema_version: "sfx.proposal_approval_ref.v1",
+      canonical_digest: digest("a"),
+      tenant_id: "tenant-1",
+      workspace_id: WORKSPACE,
+      work_item_id: "work-1",
+      binding_id: "b-1",
+      approval_kind: "PROPOSAL_EXPORT",
+      work_artifact_version_ref: {
+        work_artifact_id: pack.artifact_id,
+        work_artifact_version_id: `${pack.artifact_id}:v1`,
+      },
+      approved_artifact_digest: pack.canonical_digest,
+      decision_proposal_ref: { decision_id: "decision-1", lineage_version: "1", branch_id: "main" },
+      approver: { actor_kind: "HUMAN", principal_id: "user-2" },
+      created_at: "2026-01-02T03:04:05.000000Z",
+    };
+    visit("/scenarios/inv/proposal", {
+      ...scenarioHost(),
+      list_opportunities: () => ({ entries: [], hypotheses_not_listed: 0, next_after_id: null }),
+      read_proposal: () => pack,
+      compose_proposal: () => pack,
+      approve_proposal: () => approval,
+      export_proposal: () => ({ package: pack, approval, files: [] }),
+    });
+    await press("Compose the proposal");
+    await sent("compose_proposal");
+    await fill("Reason", "Checked with the owner");
+    await press("Approve version 1");
+    await press("Yes, approve it");
+    await press("Export the approved version");
+    await sent("export_proposal");
+  });
+
   it("cover every operation the sources of the web name", () => {
     const code = Object.values(sources).join("\n");
     const named = operations.filter((name) => code.includes(`"${name}"`)).sort();

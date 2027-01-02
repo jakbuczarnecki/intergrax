@@ -36,6 +36,17 @@
     }
   },
   {
+    "operation": "approve_proposal",
+    "method": "POST",
+    "path": "/v1/sfx/approve_proposal?workspace=workspace-a",
+    "body": {
+      "reason": "Checked with the owner",
+      "reviewed_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "scenario_id": "inv",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
     "operation": "autonomy_read",
     "method": "POST",
     "path": "/v1/sfx/autonomy_read?workspace=workspace-a",
@@ -180,6 +191,17 @@
       "from_version": 1,
       "scenario_id": "inv",
       "to_version": 2,
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "compose_proposal",
+    "method": "POST",
+    "path": "/v1/sfx/compose_proposal?workspace=workspace-a",
+    "body": {
+      "run_id": null,
+      "scenario_id": "inv",
+      "work_item_id": "wi-1",
       "workspace_id": "workspace-a"
     }
   },
@@ -437,6 +459,39 @@
       "mission_id": "mission-1",
       "run_id": "run-1",
       "scenario_id": "REF-1",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "export_proposal",
+    "method": "POST",
+    "path": "/v1/sfx/export_proposal?workspace=workspace-a",
+    "body": {
+      "approval": {
+        "approval_kind": "PROPOSAL_EXPORT",
+        "approved_artifact_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "approver": {
+          "actor_kind": "HUMAN",
+          "principal_id": "user-2"
+        },
+        "binding_id": "b-1",
+        "canonical_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "created_at": "2026-01-02T03:04:05.000000Z",
+        "decision_proposal_ref": {
+          "branch_id": "main",
+          "decision_id": "decision-1",
+          "lineage_version": "1"
+        },
+        "schema_version": "sfx.proposal_approval_ref.v1",
+        "tenant_id": "tenant-1",
+        "work_artifact_version_ref": {
+          "work_artifact_id": "sfx:inv:proposal-package",
+          "work_artifact_version_id": "sfx:inv:proposal-package:v1"
+        },
+        "work_item_id": "work-1",
+        "workspace_id": "workspace-a"
+      },
+      "scenario_id": "inv",
       "workspace_id": "workspace-a"
     }
   },
@@ -1021,6 +1076,15 @@
     "operation": "read_interview",
     "method": "POST",
     "path": "/v1/sfx/read_interview?workspace=workspace-a",
+    "body": {
+      "scenario_id": "inv",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "read_proposal",
+    "method": "POST",
+    "path": "/v1/sfx/read_proposal?workspace=workspace-a",
     "body": {
       "scenario_id": "inv",
       "workspace_id": "workspace-a"

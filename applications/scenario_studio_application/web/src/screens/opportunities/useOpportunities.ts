@@ -2,15 +2,13 @@
 import { useSession } from "../../auth/session";
 import type { Schemas } from "../shared/api";
 import { useAction, useLoad } from "../shared/hooks";
+import { readPortfolio, type Portfolio } from "../shared/portfolio";
+
+export type { Portfolio };
 
 export type Entry = Schemas["PortfolioEntry"];
 export type Choice = Schemas["DecideOpportunityCommand"]["choice"];
 export type Opening = Omit<Schemas["OpenOpportunityScenarioCommand"], "workspace_id">;
-
-export interface Portfolio {
-  entries: Entry[];
-  hypotheses: number;
-}
 
 /** The largest loss first, only where every listed amount is in one currency; otherwise the order of the service. */
 export function byValue(entries: readonly Entry[]): { rows: Entry[]; ordered: boolean } {
@@ -22,22 +20,7 @@ export function byValue(entries: readonly Entry[]): { rows: Entry[]; ordered: bo
 
 export function useOpportunities() {
   const { client, workspace } = useSession();
-  const portfolio = useLoad(`opportunities ${workspace}`, async (): Promise<Portfolio> => {
-    const entries: Entry[] = [];
-    let after: string | null = null;
-    let hypotheses: number;
-    do {
-      const { record }: { record: Schemas["OpportunityPageView"] } = await client.call(
-        "list_opportunities",
-        { workspace_id: workspace, after_id: after, limit: 100 },
-        { workspace },
-      );
-      entries.push(...record.entries);
-      hypotheses = record.hypotheses_not_listed;
-      after = record.next_after_id;
-    } while (after);
-    return { entries, hypotheses };
-  });
+  const portfolio = useLoad(`opportunities ${workspace}`, () => readPortfolio(client, workspace));
   const action = useAction();
 
   return {
