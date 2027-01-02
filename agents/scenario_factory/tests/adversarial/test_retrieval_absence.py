@@ -30,8 +30,11 @@ _RETRIEVAL = frozenset(
     }
 )
 
-#: The register of tenant connections lives in the same platform package but retrieves no text.
-_CONNECTION_REGISTER = "intergrax.runtime.vendor_knowledge.tenant_connections."
+#: The register of tenant connections and its durable store live in the same platform package but retrieve no text.
+_CONNECTION_REGISTER = (
+    "intergrax.runtime.vendor_knowledge.tenant_connections.",
+    "intergrax.runtime.vendor_knowledge.tenant_connection_document_store.",
+)
 
 
 def _sources(package: str) -> list[Path]:
@@ -77,6 +80,7 @@ def test_no_module_imports_a_retrieval_component(package: str) -> None:
         "from a import rag",
         "import a.vendor_knowledge",
         "from intergrax.runtime.vendor_knowledge import tenant_connections",
+        "from intergrax.runtime.vendor_knowledge import tenant_connection_document_store",
         "from intergrax.runtime.vendor_knowledge.retrieval import x",
     ],
 )
