@@ -42,6 +42,12 @@ describe("the fields of a record", () => {
     expect(screen.getByText("sfx.safety.egress.denied").closest("details")).toBeTruthy();
   });
 
+  it("keeps a code of two parts as a technical detail", () => {
+    const code = "context_budget_exceeded: input_too_large";
+    render(<Fields value={{ detail_code: code }} />);
+    expect(screen.getByText(code).closest("details")).toBeTruthy();
+  });
+
   it("keeps a short name and the settings of a connection as typed", () => {
     render(<Fields value={{ scenario_slug: "candidate", settings: { mode: "READ" } }} />);
     expect(screen.getByText("candidate")).toBeTruthy();

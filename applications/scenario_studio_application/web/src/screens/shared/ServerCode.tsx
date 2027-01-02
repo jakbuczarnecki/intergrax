@@ -3,12 +3,13 @@
 import { Tech } from "./parts";
 import { codeWords, looksLikeCode, serverText, UNKNOWN_CODE } from "./serverCodes";
 
-export function ServerCode({ value }: { value: string }) {
+/** `codeOnly`: the field holds a code and never a sentence, so a value without words is always a technical detail. */
+export function ServerCode({ value, codeOnly = false }: { value: string; codeOnly?: boolean }) {
   const named = codeWords(value);
   if (named !== undefined) {
     return <>{named}</>;
   }
-  if (!looksLikeCode(value)) {
+  if (!codeOnly && !looksLikeCode(value)) {
     return <>{serverText(value)}</>;
   }
   return (

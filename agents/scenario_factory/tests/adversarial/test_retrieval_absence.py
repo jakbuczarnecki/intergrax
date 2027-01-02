@@ -30,6 +30,9 @@ _RETRIEVAL = frozenset(
     }
 )
 
+#: The register of tenant connections lives in the same platform package but retrieves no text.
+_CONNECTION_REGISTER = "intergrax.runtime.vendor_knowledge.tenant_connections."
+
 
 def _sources(package: str) -> list[Path]:
     root = _REPOSITORY / package
@@ -46,7 +49,11 @@ def _imported(source: str) -> Iterator[str]:
 
 
 def _retrieval_imports(source: str) -> list[str]:
-    return [name for name in _imported(source) if _RETRIEVAL & set(name.split("."))]
+    return [
+        name
+        for name in _imported(source)
+        if _RETRIEVAL & set(name.split(".")) and not name.startswith(_CONNECTION_REGISTER)
+    ]
 
 
 @pytest.mark.parametrize("package", _PACKAGES)
@@ -64,7 +71,14 @@ def test_no_module_imports_a_retrieval_component(package: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["from intergrax.rag import x", "import intergrax.knowledge", "from a import rag", "import a.vendor_knowledge"],
+    [
+        "from intergrax.rag import x",
+        "import intergrax.knowledge",
+        "from a import rag",
+        "import a.vendor_knowledge",
+        "from intergrax.runtime.vendor_knowledge import tenant_connections",
+        "from intergrax.runtime.vendor_knowledge.retrieval import x",
+    ],
 )
 def test_the_check_sees_a_retrieval_import(source: str) -> None:
     assert _retrieval_imports(source)

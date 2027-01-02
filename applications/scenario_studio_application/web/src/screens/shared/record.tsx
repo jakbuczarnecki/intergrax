@@ -97,7 +97,7 @@ export function Fields({ value, name = "" }: { value: unknown; name?: string }) 
     return <span className="muted">not recorded</span>;
   }
   if (typeof value === "string" && SERVICE_CODES.has(name)) {
-    return <ServerCode value={value} />;
+    return <ServerCode value={value} codeOnly />;
   }
   const say = SAY.get(name) ?? words;
   return <>{typeof value === "string" ? say(value) : typeof value === "boolean" ? (value ? "yes" : "no") : String(value)}</>;

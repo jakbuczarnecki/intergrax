@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import ast
 import logging
+import re
 from pathlib import Path
 from typing import Literal
 
@@ -221,4 +222,7 @@ def test_there_is_one_model_boundary_and_one_way_to_a_logger() -> None:
     assert connection_test.count("ChatMessage(") == 1
     assert 'ChatMessage(role="user", content=_TEST_QUESTION)' in connection_test
     # The command line only sets up the platform log; it writes no record through it.
-    assert _calls("getLogger") == ["cli/main.py", "intake/masking.py"]
+    # The connection only puts a filter on the loggers of the HTTP library; it writes no record either.
+    assert _calls("getLogger") == ["cli/main.py", "execution/connection_http.py", "intake/masking.py"]
+    connection = (_ROOT / "execution/connection_http.py").read_text(encoding="utf-8")
+    assert set(re.findall(r"\blogger\.(\w+)", connection)) == {"addFilter", "removeFilter"}
