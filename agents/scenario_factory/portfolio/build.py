@@ -13,8 +13,10 @@ from agents.scenario_factory.value.opportunity import OpportunityAssessment
 
 from .contracts import (
     Amount,
+    AnsweredBy,
     AssessedAs,
     HistoryEvent,
+    OpportunityBuildEntry,
     OpportunityDecision,
     OpportunitySighting,
     PortfolioEntry,
@@ -126,6 +128,7 @@ def entry(
     *,
     assessments: Sequence[OpportunityAssessment],
     decisions: Sequence[OpportunityDecision],
+    builds: Sequence[OpportunityBuildEntry],
 ) -> PortfolioEntry:
     keys = keys_of(group)
     mine = sorted(
@@ -159,4 +162,11 @@ def entry(
         changed_since_decision=decision is not None and not _same(decision.amounts, latest),
         loss_keys=tuple(sorted(keys)),
         history=_history(seen, mine),
+        answered_by=tuple(
+            AnsweredBy(
+                scenario_id=item.scenario_id, work_item_id=item.work_item_id, build_entry_ref=item.artifact_ref()
+            )
+            for item in sorted(builds, key=lambda item: (item.created_at, item.artifact_id))
+            if keys.intersection(item.loss_keys)
+        ),
     )

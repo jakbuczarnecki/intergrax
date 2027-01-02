@@ -16,6 +16,7 @@ from .contracts import (
     StartPlan,
 )
 from .errors import DeploymentRefused
+from .follow_up import RunFollowUp
 from .incident import IncidentService
 from .incident_contracts import IncidentEvidence, IncidentRecord
 from .journal import RunRef, RunState
@@ -49,6 +50,7 @@ __all__ = [
     "IncidentRecord",
     "IncidentService",
     "RunRef",
+    "RunFollowUp",
     "RunResult",
     "RunState",
     "SUSPENSION_LIMIT_SECONDS",
