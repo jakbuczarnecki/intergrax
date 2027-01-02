@@ -1,5 +1,5 @@
 # © Artur Czarnecki. All rights reserved.
-# Intergrax framework — proprietary and confidential.
+# Intergrax framework - proprietary and confidential.
 
 """Unit tests for provider-neutral remote resource discovery boundary."""
 

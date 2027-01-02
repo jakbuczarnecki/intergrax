@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ARCH-FREEZE package F — durable external-effect admission across OS processes."""
+"""ARCH-FREEZE package F - durable external-effect admission across OS processes."""
 
 from __future__ import annotations
 

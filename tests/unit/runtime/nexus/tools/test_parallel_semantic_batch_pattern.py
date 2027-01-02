@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""TOOL-ENG-25 — ParallelSemanticBatchPattern acceptance tests."""
+"""TOOL-ENG-25 - ParallelSemanticBatchPattern acceptance tests."""
 
 from __future__ import annotations
 

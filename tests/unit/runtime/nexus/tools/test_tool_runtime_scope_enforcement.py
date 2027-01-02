@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P0-SAFETY-1C — ToolRuntime dynamic scope enforcement for legacy capabilities."""
+"""P0-SAFETY-1C - ToolRuntime dynamic scope enforcement for legacy capabilities."""
 
 from __future__ import annotations
 

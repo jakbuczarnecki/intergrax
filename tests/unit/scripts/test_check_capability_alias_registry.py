@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""APP-EVOL-3 — capability alias registry CI script."""
+"""APP-EVOL-3 - capability alias registry CI script."""
 
 from __future__ import annotations
 

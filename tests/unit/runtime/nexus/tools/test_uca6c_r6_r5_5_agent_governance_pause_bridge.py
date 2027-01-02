@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-6C-R6-R5.5 — Agent Governance EE L3 canonical pause bridge."""
+"""UCA-6C-R6-R5.5 - Agent Governance EE L3 canonical pause bridge."""
 
 from __future__ import annotations
 

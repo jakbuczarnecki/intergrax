@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""TOOL-LIFE-X L3-R1 — MCP subprocess + HTTP lost-ack RuntimeToolInvoker qualification."""
+"""TOOL-LIFE-X L3-R1 - MCP subprocess + HTTP lost-ack RuntimeToolInvoker qualification."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""APP-CON-7 — standalone scenario matrix CI script."""
+"""APP-CON-7 - standalone scenario matrix CI script."""
 
 from __future__ import annotations
 

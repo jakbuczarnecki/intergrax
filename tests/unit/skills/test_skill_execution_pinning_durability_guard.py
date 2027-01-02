@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""T-IGX-043-D (PT-FC4) — STRICT skill execution pinning refuses non-durable backing stores.
+"""T-IGX-043-D (PT-FC4) - STRICT skill execution pinning refuses non-durable backing stores.
 
 Negative tests NT-1..NT-8 plus lab/positive guards PT-3 and PT-4. Every refusal is a
 ``SkillResolutionError`` carrying ``DURABLE_SKILL_EXECUTION_PINNING_REQUIRED_MSG``.

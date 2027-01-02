@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-4R6 — SQLite human decision store must not fabricate approver provenance on read."""
+"""MP-4R6 - SQLite human decision store must not fabricate approver provenance on read."""
 
 from __future__ import annotations
 
@@ -66,7 +66,7 @@ def _insert_legacy_row(
     decision_id: str = _DECISION,
 ) -> None:
     store = SQLiteHumanDecisionStore(db_path=db_path)
-    with store._connection() as conn:  # noqa: SLF001 — persistence contract test fixture
+    with store._connection() as conn:  # noqa: SLF001 - persistence contract test fixture
         conn.execute(
             """
             INSERT INTO human_decisions (

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""APP-EVOL-6 — environment diff CI script."""
+"""APP-EVOL-6 - environment diff CI script."""
 
 from __future__ import annotations
 

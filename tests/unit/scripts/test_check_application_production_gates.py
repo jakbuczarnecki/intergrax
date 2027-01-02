@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""APP-PROD-9 — Tier-3 application production gates in pytest -m gate."""
+"""APP-PROD-9 - Tier-3 application production gates in pytest -m gate."""
 
 from __future__ import annotations
 

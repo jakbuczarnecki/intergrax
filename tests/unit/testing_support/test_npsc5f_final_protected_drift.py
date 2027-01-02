@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-5F Final — Evidence Plane drift tri-classifier and sentinel."""
+"""NPSC-5F Final - Evidence Plane drift tri-classifier and sentinel."""
 
 from __future__ import annotations
 
@@ -94,5 +94,5 @@ def test_final_breaking_classifier_lists_only_protected_paths() -> None:
 
 
 def test_npsc5f_final_protected_drift() -> None:
-    """Final drift sentinel — BREAKING Evidence Plane production drift must be empty."""
+    """Final drift sentinel - BREAKING Evidence Plane production drift must be empty."""
     assert collect_breaking_evidence_plane_production_drift(_REPO_ROOT) == []

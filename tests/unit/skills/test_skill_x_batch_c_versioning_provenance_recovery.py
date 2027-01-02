@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""SKILL-X Batch C — versioning, provenance, durable pinning and recovery."""
+"""SKILL-X Batch C - versioning, provenance, durable pinning and recovery."""
 
 from __future__ import annotations
 
@@ -503,7 +503,7 @@ def test_concurrent_identical_bind_single_winner() -> None:
 
 
 def test_forged_trace_payload_does_not_grant_execution_permission() -> None:
-    """Runtime events remain non-authoritative — recovery requires pinning store evidence."""
+    """Runtime events remain non-authoritative - recovery requires pinning store evidence."""
     store = InMemorySkillExecutionPinningStore()
     forged_pack = MagicMock()
     forged_pack.skill_ids = ("forged.skill",)

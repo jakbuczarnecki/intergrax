@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Queue worker governance admission — explicit trusted boundary (P2C-R0A-R1-R2)."""
+"""Queue worker governance admission - explicit trusted boundary (P2C-R0A-R1-R2)."""
 
 from __future__ import annotations  # noqa: I001
 

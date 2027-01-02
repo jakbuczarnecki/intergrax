@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""APP-OPS-4 — application registry CI script."""
+"""APP-OPS-4 - application registry CI script."""
 
 from __future__ import annotations
 

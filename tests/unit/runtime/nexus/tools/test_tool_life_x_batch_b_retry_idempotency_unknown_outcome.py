@@ -1,5 +1,5 @@
 # © Artur Czarnecki. All rights reserved.
-"""TOOL-LIFE-X Batch B — retry, idempotency, unknown-outcome safety qualification."""
+"""TOOL-LIFE-X Batch B - retry, idempotency, unknown-outcome safety qualification."""
 
 from __future__ import annotations
 

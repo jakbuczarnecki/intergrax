@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""TOOL-ENG-13 — ToolCatalogEmbedder acceptance tests."""
+"""TOOL-ENG-13 - ToolCatalogEmbedder acceptance tests."""
 
 from __future__ import annotations
 

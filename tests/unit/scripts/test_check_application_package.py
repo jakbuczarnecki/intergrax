@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""APP-EVOL-7 — application package CI script."""
+"""APP-EVOL-7 - application package CI script."""
 
 from __future__ import annotations
 

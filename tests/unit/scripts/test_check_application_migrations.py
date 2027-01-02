@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""APP-EVOL-2 — standalone application migrations CI script."""
+"""APP-EVOL-2 - standalone application migrations CI script."""
 
 from __future__ import annotations
 

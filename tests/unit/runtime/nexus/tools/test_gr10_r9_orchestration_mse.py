@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-10-R9 — RuntimeToolInvoker canonical MSE boundary adoption."""
+"""GR-10-R9 - RuntimeToolInvoker canonical MSE boundary adoption."""
 
 from __future__ import annotations
 

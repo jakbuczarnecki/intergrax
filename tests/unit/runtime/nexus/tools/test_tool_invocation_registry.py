@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""TOOL-ENG-24 — invocation pattern entry-point loader tests."""
+"""TOOL-ENG-24 - invocation pattern entry-point loader tests."""
 
 from __future__ import annotations
 

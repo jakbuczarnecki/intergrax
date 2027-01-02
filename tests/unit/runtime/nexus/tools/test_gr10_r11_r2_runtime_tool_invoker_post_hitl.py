@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-10-R11-R2 — RuntimeToolInvoker ordinary ALLOW vs post-HITL grant evidence."""
+"""GR-10-R11-R2 - RuntimeToolInvoker ordinary ALLOW vs post-HITL grant evidence."""
 
 from __future__ import annotations
 

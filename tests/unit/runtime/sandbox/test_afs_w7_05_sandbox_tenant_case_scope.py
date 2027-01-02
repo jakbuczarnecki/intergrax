@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""AFS-W7-05-P25 (DF-081) — tenants that differ only in letter case never share a sandbox directory."""
+"""AFS-W7-05-P25 (DF-081) - tenants that differ only in letter case never share a sandbox directory."""
 
 from __future__ import annotations
 

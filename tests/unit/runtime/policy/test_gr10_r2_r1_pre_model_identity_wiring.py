@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-10-R2-R1 — PRE_MODEL runtime identity conformance gates."""
+"""GR-10-R2-R1 - PRE_MODEL runtime identity conformance gates."""
 
 from __future__ import annotations
 

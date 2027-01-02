@@ -298,7 +298,7 @@ async def test_fenced_completion_rejected(tmp_path) -> None:
     )[0]
     with patch.object(SystemTimeProvider, "utc_now", return_value=datetime.now(UTC)):
         store.complete_claim(claim_a)
-    # Simulate superseded fence by direct status reset is not allowed — use stale claim object
+    # Simulate superseded fence by direct status reset is not allowed - use stale claim object
     stale = claim_a
     with pytest.raises(StaleClaimError):
         store.complete_claim(stale)

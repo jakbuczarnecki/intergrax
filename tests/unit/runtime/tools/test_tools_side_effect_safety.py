@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""TOOLS-SIDE-EFFECT-SAFETY — idempotency identity, retry safety, outcome states."""
+"""TOOLS-SIDE-EFFECT-SAFETY - idempotency identity, retry safety, outcome states."""
 
 from __future__ import annotations
 

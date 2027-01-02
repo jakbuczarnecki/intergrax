@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Unit gate — RuntimeToolInvoker cross-tenant invocation context (EBH-7 ST-01)."""
+"""Unit gate - RuntimeToolInvoker cross-tenant invocation context (EBH-7 ST-01)."""
 
 from __future__ import annotations
 

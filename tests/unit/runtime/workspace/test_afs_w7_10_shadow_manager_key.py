@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""AFS-W7-10 — two different tenant and task pairs never share a shadow workspace."""
+"""AFS-W7-10 - two different tenant and task pairs never share a shadow workspace."""
 
 from __future__ import annotations
 

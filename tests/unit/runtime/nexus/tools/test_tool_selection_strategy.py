@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""TOOL-ENG-5 — ToolSelectionStrategy acceptance tests."""
+"""TOOL-ENG-5 - ToolSelectionStrategy acceptance tests."""
 
 from __future__ import annotations
 

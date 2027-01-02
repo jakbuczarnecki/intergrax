@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""W5-F — distributed observability transport boundary qualification."""
+"""W5-F - distributed observability transport boundary qualification."""
 
 from __future__ import annotations
 

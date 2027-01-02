@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-5F/R4 Final reconstruction quality — protected production drift classification."""
+"""NPSC-5F/R4 Final reconstruction quality - protected production drift classification."""
 
 from __future__ import annotations
 

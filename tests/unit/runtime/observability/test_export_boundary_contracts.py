@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P2-003-D2-R3 — observability export-boundary runtime and facade hard-contract proofs."""
+"""P2-003-D2-R3 - observability export-boundary runtime and facade hard-contract proofs."""
 
 from __future__ import annotations
 

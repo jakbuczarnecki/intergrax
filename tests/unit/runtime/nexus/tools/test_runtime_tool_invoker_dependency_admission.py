@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""W2-B2 — RuntimeToolInvoker dependency admission integration."""
+"""W2-B2 - RuntimeToolInvoker dependency admission integration."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""APP-EVOL-4 — agent certification roster CI script."""
+"""APP-EVOL-4 - agent certification roster CI script."""
 
 from __future__ import annotations
 

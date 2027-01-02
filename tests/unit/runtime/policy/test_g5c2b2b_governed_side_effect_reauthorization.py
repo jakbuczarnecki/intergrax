@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""G5C-2B-2B — fresh re-evaluation + single-use governed grant consumption."""
+"""G5C-2B-2B - fresh re-evaluation + single-use governed grant consumption."""
 
 from __future__ import annotations
 

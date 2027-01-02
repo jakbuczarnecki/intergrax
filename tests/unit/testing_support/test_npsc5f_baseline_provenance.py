@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-5F Final — frozen baseline Git provenance guards."""
+"""NPSC-5F Final - frozen baseline Git provenance guards."""
 
 from __future__ import annotations
 

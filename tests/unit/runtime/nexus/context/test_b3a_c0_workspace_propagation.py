@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-5F-B3A-C0 — canonical workspace_id propagation to ContextAssemblyRequest."""
+"""MP-5F-B3A-C0 - canonical workspace_id propagation to ContextAssemblyRequest."""
 
 from __future__ import annotations
 

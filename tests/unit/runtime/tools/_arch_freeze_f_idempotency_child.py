@@ -115,7 +115,7 @@ def _process_a_before_admit_exit() -> None:
         f"{coordination.claim_context.claim.owner_id},{coordination.claim_context.claim.fence}",
         encoding="utf-8",
     )
-    os._exit(0)  # noqa: PLW1509 — deliberate orphan STARTED row without admit bit
+    os._exit(0)  # noqa: PLW1509 - deliberate orphan STARTED row without admit bit
 
 
 def _process_a_complete() -> None:

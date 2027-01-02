@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P0-SAFETY-8 — retry / redelivery authorization conformance."""
+"""P0-SAFETY-8 - retry / redelivery authorization conformance."""
 
 from __future__ import annotations
 

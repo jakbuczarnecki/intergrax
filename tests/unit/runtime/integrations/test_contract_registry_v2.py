@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Contract registry v2 guards — INTEGRATIONS-3A."""
+"""Contract registry v2 guards - INTEGRATIONS-3A."""
 
 from __future__ import annotations
 

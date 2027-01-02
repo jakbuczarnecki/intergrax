@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P0-SAFETY-4 — fresh side-effect authorization conformance at RuntimeToolInvoker."""
+"""P0-SAFETY-4 - fresh side-effect authorization conformance at RuntimeToolInvoker."""
 
 from __future__ import annotations
 

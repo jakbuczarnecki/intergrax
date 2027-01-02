@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PLATFORM-SE-FAIL-CLOSED-1-R1 — runtime policy authorization ownership gate."""
+"""PLATFORM-SE-FAIL-CLOSED-1-R1 - runtime policy authorization ownership gate."""
 
 from __future__ import annotations
 

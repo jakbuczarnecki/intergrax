@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P0-SAFETY-6 — credential boundary integrity conformance."""
+"""P0-SAFETY-6 - credential boundary integrity conformance."""
 
 from __future__ import annotations
 

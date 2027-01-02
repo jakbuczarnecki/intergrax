@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PLATFORM-5D — canonical root ExecutionId binding via upstream ExecutionRuntime."""
+"""PLATFORM-5D - canonical root ExecutionId binding via upstream ExecutionRuntime."""
 
 from __future__ import annotations
 

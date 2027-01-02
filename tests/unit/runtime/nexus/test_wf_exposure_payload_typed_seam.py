@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NT-WF-B01..B06 — Nexus decision exposure typed payload seam (FRZ-TYP-01, FRZ-TYP-03)."""
+"""NT-WF-B01..B06 - Nexus decision exposure typed payload seam (FRZ-TYP-01, FRZ-TYP-03)."""
 
 from __future__ import annotations
 

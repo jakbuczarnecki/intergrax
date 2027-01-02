@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""APP-EVOL-5 — application recovery contract CI script."""
+"""APP-EVOL-5 - application recovery contract CI script."""
 
 from __future__ import annotations
 

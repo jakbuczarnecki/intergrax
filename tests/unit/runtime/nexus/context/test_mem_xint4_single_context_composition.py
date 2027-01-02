@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MEM-XINT-4 — single canonical Context Engine composition (no legacy direct injection)."""
+"""MEM-XINT-4 - single canonical Context Engine composition (no legacy direct injection)."""
 
 from __future__ import annotations
 

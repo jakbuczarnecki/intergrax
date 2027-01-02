@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""S24-GAP-02-CERT harness — composes production Marketplace→AW→EE stacks for certification."""
+"""S24-GAP-02-CERT harness - composes production Marketplace→AW→EE stacks for certification."""
 
 from __future__ import annotations
 

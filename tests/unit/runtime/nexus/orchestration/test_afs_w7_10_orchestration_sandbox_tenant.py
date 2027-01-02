@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""AFS-W7-10 (EX-D4-04) — artifact rollup and cleanup use a sandbox session only for its tenant."""
+"""AFS-W7-10 (EX-D4-04) - artifact rollup and cleanup use a sandbox session only for its tenant."""
 
 from __future__ import annotations
 

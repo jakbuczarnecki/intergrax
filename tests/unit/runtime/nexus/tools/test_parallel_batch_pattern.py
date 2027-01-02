@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""TOOL-ENG-9 — ParallelBatchPattern acceptance tests."""
+"""TOOL-ENG-9 - ParallelBatchPattern acceptance tests."""
 
 from __future__ import annotations
 

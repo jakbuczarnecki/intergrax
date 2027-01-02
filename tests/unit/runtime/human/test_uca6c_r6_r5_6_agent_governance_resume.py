@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-6C-R6-R5.6 — Agent Governance grant + resume wiring."""
+"""UCA-6C-R6-R5.6 - Agent Governance grant + resume wiring."""
 
 from __future__ import annotations
 
