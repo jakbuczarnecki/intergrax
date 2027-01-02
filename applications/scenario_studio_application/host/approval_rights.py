@@ -16,13 +16,9 @@ from __future__ import annotations
 import argparse
 from collections.abc import Sequence
 
-from intergrax.collaborative_work.decision_binding_service import (
-    TRUSTED_OPERATION_COLLABORATIVE_DECISION_BINDING_CREATE,
-)
+from agents.scenario_factory.customer.access import APPROVAL_SCOPE, approval_profile, approval_rule
 from intergrax.collaborative_work.persistence import open_sqlite_collaborative_work_repositories
 from intergrax.collaborative_work.repository import (
-    CreateCollaborativeOperationPolicyProfileCommand,
-    CreateCollaborativePolicyRuleCommand,
     CreatePrincipalAuthorityGrantCommand,
     PrincipalAuthorityGrantScopeKey,
     PrincipalAuthorityRepository,
@@ -30,22 +26,15 @@ from intergrax.collaborative_work.repository import (
 )
 from intergrax.contracts.collaborative_work import (
     AuthorityGrantStatus,
-    CollaborativeOperationPolicyProfileStatus,
     CollaborativePolicyRuleStatus,
     MembershipStatus,
-    OperationPolicyRequirement,
     PolicyCompositionLayer,
-    PolicyLayerApplicability,
     PrincipalAuthorityGrant,
 )
 from intergrax.contracts.policy_action import PolicyAction
 
 from scenario_studio_application.host.resources import collaborative_work_db
 from scenario_studio_application.host.settings import ScenarioStudioApplicationSettings
-
-#: Opens the decision-binding operation and nothing else.
-APPROVAL_SCOPE = "sfx.decision_binding.approve"
-APPROVAL_RULE_ID = "sfx-approval-workspace-allow"
 
 
 class ApprovalRightsError(RuntimeError):
@@ -86,18 +75,7 @@ def grant_approval_rights(data_dir: str, *, tenant_id: str, workspace_id: str, p
             CollaborativePolicyRuleStatus.ACTIVE,
         ):
             raise ApprovalRightsError("a different workspace rule exists for approvals; it is not overwritten")
-        wanted = CreateCollaborativeOperationPolicyProfileCommand(
-            tenant_id=tenant_id,
-            workspace_id=workspace_id,
-            operation_id=TRUSTED_OPERATION_COLLABORATIVE_DECISION_BINDING_CREATE,
-            authority_scope=APPROVAL_SCOPE,
-            workspace_policy_applicability=PolicyLayerApplicability.REQUIRED,
-            resource_policy_applicability=PolicyLayerApplicability.NOT_APPLICABLE,
-            runtime_policy_applicability=PolicyLayerApplicability.NOT_APPLICABLE,
-            resource_requirement=OperationPolicyRequirement.NOT_APPLICABLE,
-            meaningful_side_effect_requirement=OperationPolicyRequirement.NOT_APPLICABLE,
-            status=CollaborativeOperationPolicyProfileStatus.ACTIVE,
-        )
+        wanted = approval_profile(tenant_id, workspace_id)
         profile = core.operation_profile.get_for_operation(
             tenant_id=tenant_id, workspace_id=workspace_id, operation_id=wanted.operation_id
         )
@@ -107,17 +85,7 @@ def grant_approval_rights(data_dir: str, *, tenant_id: str, workspace_id: str, p
 
         # Every conflict is refused above, before the first write.
         if rule is None:
-            core.policy.create(
-                CreateCollaborativePolicyRuleCommand(
-                    tenant_id=tenant_id,
-                    workspace_id=workspace_id,
-                    policy_rule_id=APPROVAL_RULE_ID,
-                    layer=PolicyCompositionLayer.WORKSPACE_POLICY,
-                    authority_scope=APPROVAL_SCOPE,
-                    action=PolicyAction.ALLOW,
-                    status=CollaborativePolicyRuleStatus.ACTIVE,
-                )
-            )
+            core.policy.create(approval_rule(tenant_id, workspace_id))
         if profile is None:
             core.operation_profile.create(wanted)
         if grant is not None:

@@ -8,18 +8,44 @@ import re
 from pathlib import Path
 
 import pytest
+from intergrax.collaborative_work.repository import CreateWorkItemCommand
 
+from agents.scenario_factory.audit_export import CustomerAuditManifest
 from agents.scenario_factory.audit_export.errors import AuditExportRefused
 from agents.scenario_factory.blueprint.errors import ApprovalError
-from agents.scenario_factory.customer import CustomerProfile, CustomerRefused
+from agents.scenario_factory.customer import (
+    ClosingResult,
+    CustomerClosureApprovalRef,
+    CustomerClosureProof,
+    CustomerProfile,
+    CustomerRefused,
+    files,
+)
+from agents.scenario_factory.customer.kept import FREE_TEXT_FIELDS
 from agents.scenario_factory.customer.records import CustomerRecords, scan
 from agents.scenario_factory.deployment.contracts import DeploymentRecord
+from agents.scenario_factory.deployment.suspension import SuspensionBoard
+from agents.scenario_factory.intake.processing_contracts import CustomerDataProcessingRecord
 from agents.scenario_factory.intake.stores import DATA_STORES
 from agents.scenario_factory.persistence.scope import CUSTOMER_PROFILE_KIND
 from agents.scenario_factory.tests.blueprint.support import evidence, principal
 from agents.scenario_factory.tests.deployment.stop_support import TARGET
+from agents.scenario_factory.tests.deployment.support import T0
 
-from .support import ADMIN, APPROVER, HOME, SCOPES, TENANT, VIEWER, Crash, Customer, order, person
+from .support import (
+    ADMIN,
+    APPROVER,
+    HOME,
+    MARKER,
+    SCOPES,
+    SECOND,
+    TENANT,
+    VIEWER,
+    Crash,
+    Customer,
+    order,
+    person,
+)
 
 pytestmark = pytest.mark.unit
 
@@ -36,6 +62,21 @@ def _refused(code: str, call) -> None:
     with pytest.raises((CustomerRefused, ApprovalError)) as refused:
         call()
     assert refused.value.code == code
+
+
+def _proof(result: ClosingResult) -> CustomerClosureProof:
+    assert result.proof is not None
+    return result.proof
+
+
+def _manifest(result: ClosingResult) -> CustomerAuditManifest:
+    assert result.manifest is not None
+    return result.manifest
+
+
+def _board(customer: Customer) -> SuspensionBoard:
+    assert customer.deployment is not None
+    return customer.deployment.board
 
 
 def _erasable(customer: Customer) -> set[tuple[str, str, int]]:
@@ -56,7 +97,7 @@ def test_closing_stops_exports_then_deletes_and_the_proof_names_it_all(tmp_path:
     waiting = customer.closing().close(HOME, approval=approval, destination=customer.destination)
 
     assert waiting.status == "AWAITING_EXPORT_APPROVAL"
-    board = customer.deployment.board
+    board = _board(customer)
     assert board.holder(*TARGET) is not None
     assert customer.marker_copies() == 1 and customer.readable_erasable() and not customer.destination.exists()
     before = _erasable(customer)
@@ -66,10 +107,10 @@ def test_closing_stops_exports_then_deletes_and_the_proof_names_it_all(tmp_path:
         HOME,
         approval=approval,
         destination=customer.destination,
-        export_approval=customer.approve_export(waiting.manifest),
+        export_approval=customer.approve_export(_manifest(waiting)),
     )
 
-    proof = result.proof
+    proof = _proof(result)
     assert result.status == "CLOSED" and (customer.destination / "verify.py").is_file()
     assert customer.readable_erasable() == [] and customer.marker_copies() == 0
     named = {(item.workspace_id, item.artifact_id, item.version) for item in proof.removed_records}
@@ -80,7 +121,7 @@ def test_closing_stops_exports_then_deletes_and_the_proof_names_it_all(tmp_path:
         for item in proof.removed_objects
     )
     assert [item.deployment_id for item in proof.stopped] == [TARGET[2]]
-    assert proof.export_manifest_digest == waiting.manifest.canonical_digest
+    assert proof.export_manifest_digest == _manifest(waiting).canonical_digest
     assert {item.store_id for item in proof.stores} == {store.store_id for store in DATA_STORES}
     assert all(item.reason for item in (*proof.kept, *proof.not_proven))
     assert "platform.session_storage" in {item.name for item in proof.not_proven}
@@ -94,7 +135,7 @@ def test_closing_stops_exports_then_deletes_and_the_proof_names_it_all(tmp_path:
 def test_a_repeated_close_changes_nothing_and_a_closed_customer_is_not_reopened(tmp_path: Path) -> None:
     customer = _open(tmp_path)
     approval = customer.approve(customer.request())
-    proof = customer.close(approval).proof
+    proof = _proof(customer.close(approval))
     writes, objects = customer.fuse.writes, dict(customer.objects.objects)
 
     assert customer.close(approval).proof == proof
@@ -103,13 +144,13 @@ def test_a_repeated_close_changes_nothing_and_a_closed_customer_is_not_reopened(
 
 
 def test_a_closing_that_crashes_between_any_two_writes_ends_in_the_same_state(tmp_path: Path) -> None:
-    def prepared(name: str) -> tuple[Customer, object]:
+    def prepared(name: str) -> tuple[Customer, CustomerClosureApprovalRef]:
         customer = _open(tmp_path / name)
         return customer, customer.approve(customer.request())
 
     whole, approval = prepared("whole")
     start = whole.fuse.writes
-    expected = whole.close(approval).proof
+    expected = _proof(whole.close(approval))
     writes = whole.fuse.writes - start
     assert writes > 10
     for step in range(writes):
@@ -118,7 +159,7 @@ def test_a_closing_that_crashes_between_any_two_writes_ends_in_the_same_state(tm
         with pytest.raises(Crash):
             customer.close(approval)
         customer.fuse.left = None
-        proof = customer.close(approval).proof
+        proof = _proof(customer.close(approval))
         assert customer.readable_erasable() == [] and customer.marker_copies() == 0, step
         assert _keys(proof.removed_records) == _keys(expected.removed_records), step
         assert {item.digest for item in proof.removed_objects} == {item.digest for item in expected.removed_objects}
@@ -145,7 +186,7 @@ def test_without_the_decision_of_another_person_nothing_happens(tmp_path: Path) 
         lambda: closing.close(HOME, approval=approval, destination=customer.destination),
     )
     assert other.version == request.version + 1
-    assert customer.fuse.writes == writes and customer.deployment.board.holder(*TARGET) is None
+    assert customer.fuse.writes == writes and _board(customer).holder(*TARGET) is None
 
 
 @pytest.mark.parametrize("principal_id", [APPROVER, VIEWER, "user-stranger"])
@@ -183,11 +224,12 @@ def test_an_export_approval_by_the_one_who_asked_is_refused(tmp_path: Path) -> N
     customer = _open(tmp_path)
     approval = customer.approve(customer.request())
     waiting = customer.closing().close(HOME, approval=approval, destination=customer.destination)
+    manifest = _manifest(waiting)
     with pytest.raises((ApprovalError, AuditExportRefused)):
         customer.audit.approve(
             HOME,
-            manifest=waiting.manifest,
-            reviewed_digest=waiting.manifest.canonical_digest,
+            manifest=manifest,
+            reviewed_digest=manifest.canonical_digest,
             approver=evidence(ADMIN, tenant_id=TENANT),
             principal=principal(ADMIN, tenant_id=TENANT),
         )
@@ -204,14 +246,14 @@ def test_a_record_written_before_the_export_asks_for_a_new_export_approval(tmp_p
     customer = _open(tmp_path)
     approval = customer.approve(customer.request())
     waiting = customer.closing().close(HOME, approval=approval, destination=customer.destination)
-    old = customer.approve_export(waiting.manifest)
+    old = customer.approve_export(_manifest(waiting))
     written = _write_again(customer)
 
     again = customer.closing().close(HOME, approval=approval, destination=customer.destination, export_approval=old)
 
     assert again.status == "AWAITING_EXPORT_APPROVAL" and not customer.destination.exists()
-    assert again.manifest.canonical_digest != waiting.manifest.canonical_digest
-    proof = customer.close(approval).proof
+    assert _manifest(again).canonical_digest != _manifest(waiting).canonical_digest
+    proof = _proof(customer.close(approval))
     assert written in {(item.workspace_id, item.artifact_id, item.version) for item in proof.removed_records}
 
 
@@ -225,7 +267,78 @@ def test_a_record_written_after_the_export_is_erased_and_named_as_not_exported(t
     customer.memberships.stop_at_revoke = False
     written = _write_again(customer)
 
-    proof = customer.close(approval).proof
+    proof = _proof(customer.close(approval))
 
     assert {(item.workspace_id, item.artifact_id, item.version) for item in proof.removed_without_export} == {written}
     assert customer.readable_erasable() == []
+
+
+def test_the_factory_directories_of_the_customer_are_deleted_and_titles_are_neutral(tmp_path: Path) -> None:
+    customer = _open(tmp_path)
+    job, runtime = customer.job(), customer.runtime_directory()
+    other = customer.workspace_root / "another-customer"
+    other.mkdir()
+    customer.platform.work_items.create(
+        CreateWorkItemCommand(
+            tenant_id=TENANT,
+            workspace_id=SECOND.workspace_id,
+            work_item_id="titled",
+            created_by_principal_id=ADMIN,
+            created_at=T0,
+            updated_at=T0,
+            title=f"invoices of {MARKER}",
+            description=MARKER,
+        )
+    )
+
+    proof = _proof(customer.close(customer.approve(customer.request())))
+
+    assert not job.exists() and not runtime.exists() and other.is_dir()
+    removed_names = {(item.store, item.name) for item in proof.removed_directories}
+    assert {("job_workspace", job.name), ("scenario_runtime", runtime.name)} <= removed_names
+    items = [
+        item
+        for scope in SCOPES
+        for item in customer.platform.work_items.list_for_workspace(tenant_id=TENANT, workspace_id=scope.workspace_id)
+    ]
+    assert {(item.title, item.description) for item in items} == {("closed customer", None)}
+    assert proof.neutral_work_items == len(items)
+
+
+def test_a_directory_that_cannot_be_deleted_stops_the_closing_until_it_can(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    customer = _open(tmp_path)
+    job = customer.job()
+    approval = customer.approve(customer.request())
+
+    def held(path: str) -> None:
+        raise PermissionError(path)
+
+    monkeypatch.setattr(files.shutil, "rmtree", held)
+    _refused("sfx.customer.not_erased", lambda: customer.close(approval))
+    assert job.exists()
+    monkeypatch.undo()
+    assert _proof(customer.close(approval)).removed_directories and not job.exists()
+
+
+def test_the_proof_names_every_kept_field_with_free_text_or_a_member(tmp_path: Path) -> None:
+    customer = _open(tmp_path)
+
+    proof = _proof(customer.close(customer.approve(customer.request())))
+
+    free = {item.field for item in proof.kept_fields if item.contains == "free_text"}
+    assert free == {"legal_basis", "purpose", "source_origins[]"}
+    assert free <= FREE_TEXT_FIELDS[CustomerDataProcessingRecord.SCHEMA_ID]
+    named = {(item.artifact_id, item.version, item.field) for item in proof.kept_fields}
+    members = {ADMIN, APPROVER, VIEWER}
+    for item in scan(customer.records, SCOPES):
+        document = item.document()
+        if item.erasable or document is None:
+            continue
+        artifact = (item.version.artifact_id, item.version.version)
+        assert document["created_by"]["principal_id"] not in members or (*artifact, "created_by.principal_id") in named
+        if document.get("member_ids"):
+            assert (*artifact, "member_ids[]") in named
+        if document.get("approver"):
+            assert (*artifact, "approver.principal_id") in named
