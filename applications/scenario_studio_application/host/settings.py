@@ -49,6 +49,8 @@ class ScenarioStudioApplicationSettings(ApplicationSettingsEnvHost, IntergraxApp
     schedule_workspaces: frozenset[str] = field(default_factory=frozenset)
     #: Seconds between two cycles of the worker.
     worker_interval_seconds: int = 5
+    #: File or directory of TEST admission decisions the operator wrote; set, the LAB hosting is composed.
+    test_admission_decisions: str | None = None
 
     def require_host_tenant(self) -> str:
         """The host tenant; there is no default and a blank one is refused."""
@@ -74,4 +76,5 @@ class ScenarioStudioApplicationSettings(ApplicationSettingsEnvHost, IntergraxApp
             "web_dist_dir": env.optional_str("WEB_DIST_DIR"),
             "schedule_workspaces": env.csv_set("SCHEDULE_WORKSPACES"),
             "worker_interval_seconds": env.int("WORKER_INTERVAL_SECONDS", default=5),
+            "test_admission_decisions": env.optional_str("TEST_ADMISSION_DECISIONS"),
         }

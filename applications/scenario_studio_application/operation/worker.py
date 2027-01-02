@@ -27,6 +27,7 @@ from agents.scenario_factory.deployment import (
     IncidentService,
     PackageRoots,
     ScenarioComposer,
+    ScenarioRunner,
     ScenarioRuntimeBuilder,
     StartJob,
     StartJobHandler,
@@ -65,12 +66,21 @@ _NOT_SCHEDULED = "sfx.deployment.trigger_not_planned"
 
 @dataclass(frozen=True)
 class ScenarioHosting:
-    """What a deployment supplies to run deployed scenarios; the delivered host has none (OD-P-05)."""
+    """What runs deployed scenarios. The delivered host composes only the LAB one (``lab_hosting``).
+
+    Production composition waits for OD-P-05.
+    """
 
     decisions: AdmissionDecisionSource
     packages: PackageRoots
     builder: ScenarioRuntimeBuilder
     work: Callable[[ComposedScenario, StartJob], ScenarioWork]
+    #: How a composed scenario runs; ``None`` runs it as a platform scenario runtime of this process.
+    runner: Callable[[Callable[[ComposedScenario, StartJob], ScenarioWork], ScheduledRunRecording], ScenarioRunner] | (
+        None
+    ) = None
+    #: What logs and readiness say about the decisions of this hosting.
+    note: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -110,6 +120,7 @@ class ScheduleWorker:
                         refused.append(exc.code)
                     continue
                 started += len(result.started)
+                refused.extend(self._codes(scope, scenario_id, deployment_id, result.refused))
                 if result.clock_went_back:
                     refused.append("sfx.deployment.clock_went_back")
         handled = 0
@@ -119,7 +130,16 @@ class ScheduleWorker:
             if not taken:
                 break
             handled += taken
+        if refused:
+            _LOGGER.warning("scenario studio worker: starts refused: %s", ", ".join(sorted(set(refused))))
         return CycleReport(started, handled, tuple(refused))
+
+    def _codes(self, scope: SfxScope, scenario_id: str, deployment_id: str, keys: tuple[str, ...]) -> Sequence[str]:
+        """The cause of each refused occurrence, as the ledger recorded it."""
+        if not keys:
+            return ()
+        recorded = self.starter.anomalies(scope, scenario_id, deployment_id)
+        return sorted({str(row["detail"]) for row in recorded if row["kind"] == "REFUSED_START" and row["key"] in keys})
 
     def _scheduled(self, scope: SfxScope) -> Sequence[tuple[str, str]]:
         found = []
@@ -186,7 +206,11 @@ def build_schedule_worker(
             storage_root=data_dir / RUNTIME_DIR,
             document_store=lambda _tenant: documents,
         ),
-        runner=PlatformScenarioRunner(hosting.work, recording),
+        runner=(
+            PlatformScenarioRunner(hosting.work, recording)
+            if hosting.runner is None
+            else hosting.runner(hosting.work, recording)
+        ),
         clock=clock,
         follow_up=completion,
     )
