@@ -1,6 +1,6 @@
 # ec-v7-a-r2-gap-closure
 
-Continuation of [`ec-v7-a-product-completion.md`](ec-v7-a-product-completion.md). EC-V7-A wave closeout preserved candidate `7ff094a24` (A05 Part D only vs `b5724c3c`). This plan closes authority, residual, and evidence gaps without reopening full wave execution. **Do not declare EC-02 CLOSED.** Expected wave verdict while A01/A02 lack **Approved** write-sets: **`EC-V7-A-R2_PARTIAL`** — not `PRODUCT_COMPLETE`.
+Continuation of [`ec-v7-a-product-completion.md`](ec-v7-a-product-completion.md). EC-V7-A wave closeout preserved candidate `7ff094a24` (A05 Part D only vs `b5724c3c`). This plan closes authority, residual, and evidence gaps without reopening full wave execution. **Do not declare EC-02 CLOSED.** Expected wave verdict while A01/A02 lack **Approved** write-sets: **`EC-V7-A-R2_PARTIAL`** - not `PRODUCT_COMPLETE`.
 
 Main checkout stays `development`. Product edits only on worktree `D:\Projekty\_wt\intergrax\ec-v7-a-product-int`, branch `factory/ec-v7-a-product/int`. Documentation publication is not product publication.
 
@@ -18,7 +18,7 @@ Main checkout stays `development`. Product edits only on worktree `D:\Projekty\_
   - integration: A01/A02 must not merge into candidate without approval.
 
 - [ ] **R2-04** A03 residuals (S04)
-  - objective: Disposition `load_agent_class` and `agent_certification_wiring` compat resolver against `T-IGX-051-I` — fix only if defect is inside that ticket's Approved write-set; else log EC-V7-B residual.
+  - objective: Disposition `load_agent_class` and `agent_certification_wiring` compat resolver against `T-IGX-051-I` - fix only if defect is inside that ticket's Approved write-set; else log EC-V7-B residual.
   - ticket: `governance/tickets/T-IGX-051-I.md`
   - base: `7ff094a24`
   - write: conditional per 051-I write-set only
@@ -33,12 +33,12 @@ Main checkout stays `development`. Product edits only on worktree `D:\Projekty\_
 - [ ] **R2-06** A06 E2–E4 (S06B)
   - objective: Evidence and status read only unless activation condition met (`WF_E2_E4_STATUS.md`, Campaign B-1 ancestor of base, named in-write-set defect).
   - ticket: `T-IGX-043-J.md`
-  - write: _(empty — external dependency)_
+  - write: _(empty - external dependency)_
   - tests: independent slice only if re-run requested
 
 - [ ] **R2-07** A07 manifest / evidence / baseline consumers
   - objective: Record disposition vs `T-IGX-043-I` (engine qualified) and `T-IGX-043-M` (Part E consumers, baseline promotion blocked per plan §8.4).
-  - write: _(empty — EC-V7-B unless new Approved scope)_
+  - write: _(empty - EC-V7-B unless new Approved scope)_
   - tests: four `test_wd_*` engine modules (re-qualify if candidate moves)
 
 - [x] **A04** preservation
@@ -56,4 +56,4 @@ Main checkout stays `development`. Product edits only on worktree `D:\Projekty\_
 
 ## R2 terminal dispositions
 
-R2 gap-closure closeout is recorded in [`.tmp/session/ec-v7-a-r2/final-report.md`](../../.tmp/session/ec-v7-a-r2/final-report.md) (sections A–G). **Wave verdict:** `EC-V7-A_PARTIAL_EXACT_BLOCKERS` — `PRODUCT_COMPLETE` not met (Seam Ledger and CW-11/CW-12 uncorrected). Candidate remains `factory/ec-v7-a-product/int` @ `7ff094a24`; not published to `origin/development`. A01, A02, and A06 E2–E4 remain open per the disposition matrix; deferrals and EC-V7-B inputs are listed in the final report.
+R2 gap-closure closeout is recorded in [`.tmp/session/ec-v7-a-r2/final-report.md`](../../.tmp/session/ec-v7-a-r2/final-report.md) (sections A–G). **Wave verdict:** `EC-V7-A_PARTIAL_EXACT_BLOCKERS` - `PRODUCT_COMPLETE` not met (Seam Ledger and CW-11/CW-12 uncorrected). Candidate remains `factory/ec-v7-a-product/int` @ `7ff094a24`; not published to `origin/development`. A01, A02, and A06 E2–E4 remain open per the disposition matrix; deferrals and EC-V7-B inputs are listed in the final report.

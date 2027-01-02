@@ -25,6 +25,6 @@
   <text x="850" y="468" text-anchor="middle" font-family="system-ui,Segoe UI,sans-serif" font-size="18" font-weight="700" fill="#1a1a2e">Nexus Execution Runtime</text>
   <text x="850" y="488" text-anchor="middle" font-family="system-ui,Segoe UI,sans-serif" font-size="14" fill="#3d4f66">side effects · checkpoints</text>
   <text x="600" y="560" text-anchor="middle" font-family="system-ui,Segoe UI,sans-serif" font-size="15" fill="#3d4f66">A correct decision may still be blocked or require human approval</text>
-  <text x="600" y="590" text-anchor="middle" font-family="system-ui,Segoe UI,sans-serif" font-size="15" fill="#3d4f66">Approval for v1 does NOT authorize v2 — version binding is mandatory</text>
+  <text x="600" y="590" text-anchor="middle" font-family="system-ui,Segoe UI,sans-serif" font-size="15" fill="#3d4f66">Approval for v1 does NOT authorize v2 - version binding is mandatory</text>
   <text x="600" y="620" text-anchor="middle" font-family="system-ui,Segoe UI,sans-serif" font-size="15" fill="#3d4f66">No loose context dict as authority identity</text>
 </svg>

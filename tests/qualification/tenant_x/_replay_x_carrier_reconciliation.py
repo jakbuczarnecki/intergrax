@@ -23,7 +23,10 @@ TENANT_X_FINAL_IMMUTABLE_CARRIER_TOTAL: Final[int] = 800
 # Re-pinned AFS-W3-22-P27: +2 ADAS carriers (SearchEvaluation #1967, SelectionReport) -> 890. Interim: the default
 # tenant removal may move it; the final value belongs to the S re-pin procedure.
 # Re-pinned AFS-W7-05-P11: +1 KafkaEnvelope carrier (b5d07fabfb) -> 891.
-TENANT_X_REPLAY_HEAD_CARRIER_TOTAL: Final[int] = 891
+# Re-pinned AHS-W6-06: +13 ADAS carriers of the joined Adaptive Harness packages -> 904.
+# Re-pinned AHS-W6-06: +3 ADAS carriers (data lifecycle event and report, shadow run record) -> 907.
+# Re-pinned AHS-W8-05: +1 ADAS carrier (data authorization of AHS-W6-06, 3bd9b6b078) -> 908.
+TENANT_X_REPLAY_HEAD_CARRIER_TOTAL: Final[int] = 908
 # Net delta of the pin against TENANT-X-FINAL: 19 classified at ROADMAP-REPLAY-X plus the P7 net (+56).
 TENANT_X_REPLAY_CARRIER_DELTA: Final[int] = TENANT_X_REPLAY_HEAD_CARRIER_TOTAL - TENANT_X_FINAL_IMMUTABLE_CARRIER_TOTAL
 
@@ -284,9 +287,10 @@ REPLAY_P7_ADDED_CLASSIFICATION: Final[Mapping[str, tuple[str, str]]] = {
         _S,
         "Required tenant of a promotion request.",
     ),
-    "intergrax/runtime/adaptive/agent_design_search/promotion_contracts.py::PromotionApproval" + _SUFFIX: (
+    "intergrax/runtime/adaptive/promotion_authority.py::CandidatePromotionSubmission" + _SUFFIX: (
         _S,
-        "Tenant of a promotion approval; checked against the request.",
+        "Required non-empty tenant of a candidate promotion submission (AHS-W6-01); it is part of the approval "
+        "scope, and the version, pointers and recorded canary allocation are checked against it.",
     ),
     "intergrax/runtime/adaptive/agent_design_search/promotion_contracts.py::PromotionEvidenceAttestation" + _SUFFIX: (
         _S,
@@ -395,6 +399,78 @@ REPLAY_P7_ADDED_CLASSIFICATION: Final[Mapping[str, tuple[str, str]]] = {
         "one); the worker keys status, result, task index and authority-record reads by it. It comes from the "
         "broker message, so it names the tenant and is not a trust root.",
     ),
+    "intergrax/runtime/adaptive/agent_design_search/consumer_contracts.py::AdasSearchRequest" + _SUFFIX: (
+        _S,
+        "Required non-empty tenant of an ADAS consumer search question; with workspace_id it names the scope the ADAS "
+        "owner admits or refuses.",
+    ),
+    "intergrax/runtime/adaptive/agent_design_search/consumer_contracts.py::AdasSearchResult" + _SUFFIX: (
+        _S,
+        "Owning tenant of the recorded result of one consumer search; it authorizes nothing.",
+    ),
+    "intergrax/runtime/adaptive/agent_design_search/consumer_contracts.py::AdasExperienceRequest" + _SUFFIX: (
+        _S,
+        "Required non-empty tenant of a scoped experience retrieval request (with workspace_id).",
+    ),
+    "intergrax/runtime/adaptive/agent_design_search/consumer_contracts.py::AdasExperienceResult" + _SUFFIX: (
+        _S,
+        "Tenant of an advisory experience retrieval result; it authorizes nothing.",
+    ),
+    "intergrax/runtime/adaptive/agent_design_search/consumer_contracts.py::AdasPromotionProposal" + _SUFFIX: (
+        _S,
+        "Required non-empty tenant of a promotion stage proposal; approval stays with its owner.",
+    ),
+    "intergrax/runtime/adaptive/agent_design_search/evidence_export.py::AdasEvidenceExport" + _SUFFIX: (
+        _S,
+        "Tenant of one search's evidence export; the export refuses another tenant's identity and every "
+        "exported record outside the tenant and workspace.",
+    ),
+    "intergrax/runtime/adaptive/agent_design_search/experience_effect.py::ExperienceSearchSetting" + _SUFFIX: (
+        _S,
+        "Tenant of a recorded search setting; reads are keyed by tenant, workspace and search run.",
+    ),
+    "intergrax/runtime/adaptive/agent_design_search/experience_feedback.py::ExperienceFeedbackReport" + _SUFFIX: (
+        _S,
+        "Tenant of the feedback applied for one search run (with workspace_id).",
+    ),
+    "intergrax/runtime/adaptive/agent_design_search/experience_usage.py::ExperienceUsageRecord" + _SUFFIX: (
+        _S,
+        "Owning tenant of an experience usage record; the journal reads by tenant, workspace and search run.",
+    ),
+    "intergrax/runtime/adaptive/agent_design_search/pattern_objective_source.py::PatternObjectiveProposal" + _SUFFIX: (
+        _S,
+        "Required tenant the process patterns were mined for; a blank tenant is refused.",
+    ),
+    "intergrax/runtime/adaptive/agent_design_search/selection_report.py::SearchRunReport" + _SUFFIX: (
+        _S,
+        "Owning tenant of a stored search run report; the stores key it by tenant, workspace and search run.",
+    ),
+    "intergrax/runtime/adaptive/agent_design_search/shared_selection.py::SelectionRunScope" + _SUFFIX: (
+        _S,
+        "Tenant of a selection run scope; it comes from the admission context, never from a candidate.",
+    ),
+    "intergrax/runtime/adaptive/agent_design_search/stage_records.py::AdasStageRecord" + _SUFFIX: (
+        _S,
+        "Required non-blank tenant of a stage record; every read is bound to one tenant and workspace.",
+    ),
+    "intergrax/runtime/adaptive/agent_design_search/data_lifecycle.py::AdasDataLifecycleEvent" + _SUFFIX: (
+        _S,
+        "Tenant of the audit record of one data operation; the authorizer refuses a principal of another tenant, "
+        "and the event is published under this tenant.",
+    ),
+    "intergrax/runtime/adaptive/agent_design_search/data_lifecycle.py::AdasDataLifecycleReport" + _SUFFIX: (
+        _S,
+        "Tenant of one hold, compaction or purge report; the operation is authorized for that tenant and workspace.",
+    ),
+    "intergrax/runtime/adaptive/agent_design_search/promotion_contracts.py::AdasShadowRunRecord" + _SUFFIX: (
+        _S,
+        "Required non-empty tenant of one shadow execution record; the journal reads it by tenant and workspace.",
+    ),
+    "intergrax/runtime/adaptive/agent_design_search/data_authorization.py::AdasDataAuthorization" + _SUFFIX: (
+        _S,
+        "Tenant of one issued allow decision, set by AdasDataOperationAuthorizer after it checked the principal's "
+        "tenant and the control plane permitted; a store refuses the authorization for another tenant or workspace.",
+    ),
 }
 
 # Surfaces of the 819-pin that no longer exist: B-D8 (92ee26bf3) removed the tenant field from these
@@ -407,9 +483,9 @@ REPLAY_P7_REMOVED_SURFACE_IDS: Final[frozenset[str]] = frozenset(
     }
 )
 
-# SHA-256 (replay_class_field_ids_sha256) of all 891 class-field surface ids at the AFS-W7-05-P11 re-pin.
+# SHA-256 (replay_class_field_ids_sha256) of all 908 class-field surface ids at the AHS-W8-05 re-pin.
 # A swap that keeps the count (one carrier removed, another added) changes it.
-TENANT_X_REPLAY_CLASS_FIELD_IDS_SHA256: Final[str] = "ee1fb1d315278c1670446d79e7fa77db95cfbc9fbf1d5796641d2b0befdb2f0e"
+TENANT_X_REPLAY_CLASS_FIELD_IDS_SHA256: Final[str] = "55bcd68ca096afe7085145e08c59089e32da3af64e46a5463d630edcd204bb6f"
 
 
 def replay_class_field_ids_sha256(ids: Iterable[str]) -> str:

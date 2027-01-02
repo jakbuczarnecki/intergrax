@@ -12,9 +12,9 @@
 
 | Code at baseline | Role | Owner document |
 | ---------------- | ---- | -------------- |
-| `intergrax/contracts/` — 8 files matching `orchestration_*` / `host_orchestration_*` | Orchestration contracts | this document |
-| `intergrax/runtime/nexus/orchestration/` — 21 py files | Nexus-side interpretation of accepted topology | [`NEXUS_EXECUTION_FLOW.md`](NEXUS_EXECUTION_FLOW.md) |
-| `intergrax/runtime/execution/` — 17 py files matching `*orchestration*` | Execution-side composition | [`UNIFIED_EXECUTION_RUNTIME.md`](UNIFIED_EXECUTION_RUNTIME.md) |
+| `intergrax/contracts/` - 8 files matching `orchestration_*` / `host_orchestration_*` | Orchestration contracts | this document |
+| `intergrax/runtime/nexus/orchestration/` - 21 py files | Nexus-side interpretation of accepted topology | [`NEXUS_EXECUTION_FLOW.md`](NEXUS_EXECUTION_FLOW.md) |
+| `intergrax/runtime/execution/` - 17 py files matching `*orchestration*` | Execution-side composition | [`UNIFIED_EXECUTION_RUNTIME.md`](UNIFIED_EXECUTION_RUNTIME.md) |
 | `OrchestrationProfile` in `intergrax/contracts/host_profile_slices.py` and a second class of the same name in `intergrax/applications/contracts/environment_profile/sub_profiles.py` | Two distinct classes with one name; see "OrchestrationProfile (CURRENT contract)" | this document; Tier-3 profile half: [`TIER3_APPLICATION_ENVIRONMENT.md`](TIER3_APPLICATION_ENVIRONMENT.md) |
 
 A package `intergrax/runtime/orchestration/` does not exist at baseline.
@@ -122,7 +122,7 @@ Fan-out: `NodeId = researcher` → `Execution E2`, `E3`, `E4`.
 
 ## Dynamic topology submission (CURRENT)
 
-Consumer-defined orchestration topologies may enter the canonical Nexus host through `OrchestrationTopologySubmissionPort` (`intergrax/contracts/orchestration_topology.py` + `build_orchestration_topology_submission_port` with mandatory `OrchestrationTopologySlotMsePolicy` — fail-closed when policy is omitted). Non-production / lab composition must use `build_lab_orchestration_topology_submission_port` explicitly.
+Consumer-defined orchestration topologies may enter the canonical Nexus host through `OrchestrationTopologySubmissionPort` (`intergrax/contracts/orchestration_topology.py` + `build_orchestration_topology_submission_port` with mandatory `OrchestrationTopologySlotMsePolicy` - fail-closed when policy is omitted). Non-production / lab composition must use `build_lab_orchestration_topology_submission_port` explicitly.
 
 ```text
 Consumer topology + typed slot payloads
@@ -136,7 +136,7 @@ ChildExecutionRunner per slot
 OrchestrationResult (submission-order fan-in)
 ```
 
-This path is generic (not NPSC-specific). Bounded concurrency is enforced by `GraphExecutor` scheduling policy — not consumer-side semaphores.
+This path is generic (not NPSC-specific). Bounded concurrency is enforced by `GraphExecutor` scheduling policy - not consumer-side semaphores.
 
 ## How configuration reaches Nexus (CURRENT harness path)
 
@@ -245,7 +245,7 @@ Independent logical work may run concurrently when Nexus schedules ready child E
 | Control | Effect |
 | ------- | ------ |
 | `max_parallel_nodes` | Concurrent nodes in one topological batch (**process-local** per GraphExecutor instance) |
-| `max_inflight_nodes` | Process-local inflight cap on that executor; `GRAPH_BACKPRESSURE` — **not** cluster-wide |
+| `max_inflight_nodes` | Process-local inflight cap on that executor; `GRAPH_BACKPRESSURE` - **not** cluster-wide |
 | Strict production guardrail | `ExecutionMode.STRICT` requires both caps explicit on `orchestration_profile` (W0) |
 | Tenant / host concurrency | Cross-task fairness - host runtime (no global semaphore in W0) |
 | `max_delegation_depth` | Nested delegation limit |
@@ -939,6 +939,6 @@ Long-running tasks require:
 
 ---
 
-**Integrax Intelligence (cross-domain capability; architecture and Master Roadmap ratified under OD-INTELLIGENCE-01; complete runtime implementation and qualification not established; W1 NOT_AUTHORIZED):** [`INTEGRAX_INTELLIGENCE.md`](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) — horizontal composition of this domain's authorized mechanisms into goal-driven execution; not a competing runtime, physical tier, or sole execution authority. Semantic ownership remains in this document.
+**Integrax Intelligence (cross-domain capability; architecture and Master Roadmap ratified under OD-INTELLIGENCE-01; complete runtime implementation and qualification not established; W1 NOT_AUTHORIZED):** [`INTEGRAX_INTELLIGENCE.md`](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) - horizontal composition of this domain's authorized mechanisms into goal-driven execution; not a competing runtime, physical tier, or sole execution authority. Semantic ownership remains in this document.
 
 > **Tenant and security:** the cross-cutting tenant and security rules are not stated in this hub. Tenant/scope enters governance with every Execution (see [`GOVERNED_EXECUTION.md`](GOVERNED_EXECUTION.md)); cross-platform tenant isolation is certified (TENANT-X scope) in [`TENANT_X_CROSS_PLATFORM_TENANT_ISOLATION_CERTIFICATION.md`](../maintainers/qualification/TENANT_X_CROSS_PLATFORM_TENANT_ISOLATION_CERTIFICATION.md).

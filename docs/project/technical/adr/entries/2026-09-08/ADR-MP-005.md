@@ -4,14 +4,14 @@
 
 | Field | Value |
 |-------|-------|
-| **Status** | Partially Superseded by ADR-MP-009 — historical MP-4A architecture gate; MP-4A runtime **NOT STARTED** (superseded by MP-4R program) |
+| **Status** | Partially Superseded by ADR-MP-009 - historical MP-4A architecture gate; MP-4A runtime **NOT STARTED** (superseded by MP-4R program) |
 | **Date** | 2026-09-08 |
 | **Deciders** | Intergrax platform architecture (MP-4A ownership freeze) |
 | **Related** | [ADR-MP-009](../2026-09-15/ADR-MP-009.md) · [`architecture/DECISION_APPROVAL_GOVERNANCE.md`](../../../../architecture/DECISION_APPROVAL_GOVERNANCE.md) · [`plan/DECISION_APPROVAL_GOVERNANCE.md`](../../../../maintainers/plans/DECISION_APPROVAL_GOVERNANCE.md) · [`capabilities/architecture/MULTIPLAYER_AI.md`](../../../../capabilities/architecture/MULTIPLAYER_AI.md) · [`architecture/COLLABORATIVE_WORK.md`](../../../../architecture/COLLABORATIVE_WORK.md) · [ADR-MP-001](../2026-08-11/ADR-MP-001.md) · [ADR-MP-002](../2026-08-11/ADR-MP-002.md) · [ADR-MP-003](../2026-09-06/ADR-MP-003.md) · [ADR-MP-004](../2026-09-07/ADR-MP-004.md) |
 
 ## Context
 
-Multiplayer AI MP-4 requires platform-owned collaborative **Decision**, **Approval**, and **Governance** semantics — distinct from Collaborative Work artifacts (MP-3), Unified Execution runtime state (UER/Nexus), Governed Execution enforcement machinery, evidence records, or channel adapter presentation.
+Multiplayer AI MP-4 requires platform-owned collaborative **Decision**, **Approval**, and **Governance** semantics - distinct from Collaborative Work artifacts (MP-3), Unified Execution runtime state (UER/Nexus), Governed Execution enforcement machinery, evidence records, or channel adapter presentation.
 
 Prior Multiplayer canon established provisional MP-4 intent and invariants (MP-INV-09 Decision ≠ HITL; MP-INV-23 approval/evidence ≠ execution authorization) but left ownership as **`OWNERSHIP_TO_CONFIRM_BEFORE_IMPLEMENTATION`**. MP-3 (ADR-MP-004) explicitly deferred Decision, approval status, and HITL encoding outside WorkArtifact lifecycle.
 
@@ -37,7 +37,7 @@ Rejected. UER owns Task/Run/Attempt/Execution lifecycle, scheduling, and orchest
 
 ### 3. GOVERNED_EXECUTION as owner of all MP-4 semantics
 
-Rejected. Governed Execution owns execution-centric policy evaluation, enforcement outcomes, canonical HITL, and governed continuation. MP-4 Governance Domain owns **collaborative** governance posture for decision/approval workflows (controls, evidence linkage for multiplayer decisions) — consumption of Governed Execution, not duplication of execution-boundary enforcement.
+Rejected. Governed Execution owns execution-centric policy evaluation, enforcement outcomes, canonical HITL, and governed continuation. MP-4 Governance Domain owns **collaborative** governance posture for decision/approval workflows (controls, evidence linkage for multiplayer decisions) - consumption of Governed Execution, not duplication of execution-boundary enforcement.
 
 ### 4. Three-domain model under MP-4 plane (Accepted)
 
@@ -61,12 +61,12 @@ Accepted. **Decision Domain**, **Approval Domain**, and **Governance Domain (col
 
 2. **Hard anti-substitution invariants:**
 
-   - `Decision != WorkArtifact` — Decision records what choice was made; artifact records collaborative output existence.
-   - `Approval != WorkArtifactVersion.status` — Approval references `WorkArtifactVersionId`; forbidden: `APPROVED` on artifact version lifecycle.
-   - `Approval != ExecutionState.WAITING_FOR_HUMAN` — human interaction is Approval Domain process; HITL pause is execution machinery; bridge only.
+   - `Decision != WorkArtifact` - Decision records what choice was made; artifact records collaborative output existence.
+   - `Approval != WorkArtifactVersion.status` - Approval references `WorkArtifactVersionId`; forbidden: `APPROVED` on artifact version lifecycle.
+   - `Approval != ExecutionState.WAITING_FOR_HUMAN` - human interaction is Approval Domain process; HITL pause is execution machinery; bridge only.
    - `Decision != HITL` (MP-INV-09).
    - `Approval/evidence != execution authorization` (MP-INV-23).
-   - `Governance evidence != ProofReceipt` — linkage only.
+   - `Governance evidence != ProofReceipt` - linkage only.
 
 3. **Dependency direction (contracts-first):**
 
@@ -131,5 +131,5 @@ Accepted. **Decision Domain**, **Approval Domain**, and **Governance Domain (col
 ## Implementation notes
 
 - Implementation **must not** begin until MP-4A gate closes and MP-4B slice opens.
-- MP-4A delivers documentation and ADR only — **no Python production code**.
+- MP-4A delivers documentation and ADR only - **no Python production code**.
 - Verification: `git diff --check`; `python scripts/docs/check_docs_domain_pairs.py`; `python scripts/maintenance/check_harness_adr.py`; leakage greps documented in architecture hub.

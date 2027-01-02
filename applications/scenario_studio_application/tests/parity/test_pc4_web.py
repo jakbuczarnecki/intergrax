@@ -40,30 +40,9 @@ _REQUESTS: list[dict[str, Any]] = json.loads(
 _NO_SCREEN = "no screen of the web offers it"
 #: Operations of the service the web never sends, each with its reason.
 NOT_SENT: dict[str, str] = {
-    **{f"sfx.{name}": _NO_SCREEN for name in ("schedule_diagnosis", "stop_diagnosis", "declare_indicator_plan")},
-    **{
-        f"sfx.{name}": "customer register and integration reuse: no Studio screen yet; API, MCP and CLI carry it"
-        for name in (
-            "register_read",
-            "register_read_use",
-            "register_approve_use",
-            "register_declare_use",
-            "register_declare_owner",
-        )
-    },
-    **{
-        f"sfx.{name}": "customer model: no Studio screen yet; API, MCP and CLI carry it"
-        for name in ("customer_model_read", "customer_model_decide")
-    },
-    **{
-        f"sfx.{name}": "the kill switch: no Studio screen yet; API, MCP and CLI carry it"
-        for name in ("deployment_suspend",)
-    },
+    "sfx.schedule_diagnosis": "no read returns the approval view it needs; API, MCP and CLI carry it",
+    "sfx.customer_model_decide": "the read gives no digest per meaning; API, MCP and CLI carry it",
     **{f"sfx.{name}": _NO_SCREEN for name in ("incident_assess", "deployment_resume")},
-    **{
-        f"sfx.{name}": "results between scenarios: no Studio screen yet; API, MCP and CLI carry it"
-        for name in ("handover_publish", "handover_withdraw", "handover_read_result", "handover_receipts")
-    },
     **{
         f"sfx.{name}": "a check of one artifact, used by the command line and IDEs on files"
         for name in ("validate", "show")

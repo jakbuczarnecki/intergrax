@@ -285,7 +285,7 @@ def test_adaptive_routing_key_is_a_stateless_run_level_cohort_choice() -> None:
         should_route_canary_traffic(
             tenant_id="t1",
             routing_key=run_id,
-            canary_tenant_allowlist=[],
+            canary_tenant_allowlist=["t1"],
             canary_traffic_percent=50.0,
         )
         for _ in ("child_a", "child_b")

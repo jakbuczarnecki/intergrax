@@ -12,9 +12,9 @@ Use, modification, or distribution without written permission is prohibited.
 |---|---|
 | Capability name | **Integrax Intelligence** |
 | Proposed program ID | `INTELLIGENCE-X` |
-| Revision | 1.1 — architecture candidate |
+| Revision | 1.1 - architecture candidate |
 | Date | 2026-11-27 |
-| Status | **FINAL DRAFT — PENDING INDEPENDENT REVIEW AND FORMAL RATIFICATION** |
+| Status | **FINAL DRAFT - PENDING INDEPENDENT REVIEW AND FORMAL RATIFICATION** |
 | Classification | Cross-domain platform capability; logical intelligence layer, not a physical tier |
 | Proposed accountable owner | Intergrax Platform Architecture; canonical domain owners retain their responsibilities |
 | Intended repository path | `docs/project/capabilities/architecture/INTEGRAX_INTELLIGENCE.md` |
@@ -134,19 +134,19 @@ Other earlier observations: process-local graph parallelism, deferred FLOW-8, hi
 
 **Historical as-built evidence, not current qualification.** II-AUD-01..07 record the v1.0 selected-source inspection. They are not a present-tense qualification, not a closure, and not a claim that a mechanism is absent or complete. W1 re-pins them. This candidate does not replay them.
 
-**HISTORICAL — II-AUD-01 — Autonomous Work documentation/code mismatch.** AUTONOMOUS_WORK.md states that the runtime is not implemented. The source tree already includes WorkerExecutionDispatchService, WorkerGoalEvaluationService, WorkerRecoveryOrchestrationService, budget admission, PostgreSQL repositories, capability acquisition/fulfillment, wake-up services, recovery episodes and qualified resume. Selected dispatch, goal evaluation and recovery orchestration modules were inspected. Recovery orchestration accepts a replan port with an unavailable default when not injected. Therefore neither the categorical claim of no runtime nor a claim of complete product runtime is justified. W1 must trace composition, injected ports, reachable paths, durable behavior and reference scenario evidence. Reuse rather than rebuild.
+**HISTORICAL - II-AUD-01 - Autonomous Work documentation/code mismatch.** AUTONOMOUS_WORK.md states that the runtime is not implemented. The source tree already includes WorkerExecutionDispatchService, WorkerGoalEvaluationService, WorkerRecoveryOrchestrationService, budget admission, PostgreSQL repositories, capability acquisition/fulfillment, wake-up services, recovery episodes and qualified resume. Selected dispatch, goal evaluation and recovery orchestration modules were inspected. Recovery orchestration accepts a replan port with an unavailable default when not injected. Therefore neither the categorical claim of no runtime nor a claim of complete product runtime is justified. W1 must trace composition, injected ports, reachable paths, durable behavior and reference scenario evidence. Reuse rather than rebuild.
 
-**HISTORICAL — II-AUD-02 — Execution authority.** UEA establishes Execution Engine as the sole legal execution authority; Nexus is private implementation under Execution. ORCHESTRATION documents an existing OrchestrationTopologySubmissionPort with mandatory production policy. Selected submission code requires active execution identity. Preserve these boundaries; verify target child-Execution semantics against actual wiring.
+**HISTORICAL - II-AUD-02 - Execution authority.** UEA establishes Execution Engine as the sole legal execution authority; Nexus is private implementation under Execution. ORCHESTRATION documents an existing OrchestrationTopologySubmissionPort with mandatory production policy. Selected submission code requires active execution identity. Preserve these boundaries; verify target child-Execution semantics against actual wiring.
 
-**HISTORICAL — II-AUD-03 — Planning and collaboration carriers.** planning_runner.py requires active execution identity and records fallback. nexus_llm_plan_builder.py receives a TaskPlanner fallback. shared_task_context.py defines shared artifact entries and context conflict handling. Inspect failure causes, revision semantics and budget ownership before extending them.
+**HISTORICAL - II-AUD-03 - Planning and collaboration carriers.** planning_runner.py requires active execution identity and records fallback. nexus_llm_plan_builder.py receives a TaskPlanner fallback. shared_task_context.py defines shared artifact entries and context conflict handling. Inspect failure causes, revision semantics and budget ownership before extending them.
 
-**HISTORICAL — II-AUD-04 — AHI has narrower authority.** AHI is governed adaptation of versioned harness configuration, not a self-learning agent or model-weight training. It states A4/I3/P2/E2 for core adaptation, default auto-apply disabled and no claimed 30-day deployment evidence. policy_learning_approval.py defines InMemoryPolicyLearningApprovalStore. The tree includes profile stores, routing tuning, evaluation feedback, proposal and verification mechanisms. Qualify durability and approval lifecycle; do not claim autonomous production promotion.
+**HISTORICAL - II-AUD-04 - AHI has narrower authority.** AHI is governed adaptation of versioned harness configuration, not a self-learning agent or model-weight training. It states A4/I3/P2/E2 for core adaptation, default auto-apply disabled and no claimed 30-day deployment evidence. policy_learning_approval.py defines InMemoryPolicyLearningApprovalStore. The tree includes profile stores, routing tuning, evaluation feedback, proposal and verification mechanisms. Qualify durability and approval lifecycle; do not claim autonomous production promotion.
 
-**HISTORICAL — II-AUD-05 — ERI interprets evidence.** Enterprise Runtime Intelligence explains, correlates and scores canonical facts; its architecture excludes retries, lifecycle mutation and governance bypass. It may feed proposals but cannot become control authority.
+**HISTORICAL - II-AUD-05 - ERI interprets evidence.** Enterprise Runtime Intelligence explains, correlates and scores canonical facts; its architecture excludes retries, lifecycle mutation and governance bypass. It may feed proposals but cannot become control authority.
 
-**HISTORICAL — II-AUD-06 — Self-Healing and Decision System reuse.** Existing R1–R6 self-healing architecture/contracts address strategy, learning, execution lifecycle, adaptation, knowledge and governed autonomy. Decision Verification addresses semantic decision and trajectory verification. W1 must classify reuse vs extension and prevent duplication of recovery, evaluation or strategy engines.
+**HISTORICAL - II-AUD-06 - Self-Healing and Decision System reuse.** Existing R1–R6 self-healing architecture/contracts address strategy, learning, execution lifecycle, adaptation, knowledge and governed autonomy. Decision Verification addresses semantic decision and trajectory verification. W1 must classify reuse vs extension and prevent duplication of recovery, evaluation or strategy engines.
 
-**HISTORICAL — II-AUD-07 — Product dependency amendment.** Existing SFX plan has W3+ entry after ARCH-FREEZE and GATE-SFX-ENTRY, with GATE-SEF-CONSUME for agentic engineering. SEF master plan records OD-SEF-02 Option 3: post-freeze parallelism with SCENARIO-READINESS-X, no automatic closure dependency. The inspected SFX R2 cross-program amendment was labeled PROPOSED. New dependencies require ratification; do not silently override existing decisions.
+**HISTORICAL - II-AUD-07 - Product dependency amendment.** Existing SFX plan has W3+ entry after ARCH-FREEZE and GATE-SFX-ENTRY, with GATE-SEF-CONSUME for agentic engineering. SEF master plan records OD-SEF-02 Option 3: post-freeze parallelism with SCENARIO-READINESS-X, no automatic closure dependency. The inspected SFX R2 cross-program amendment was labeled PROPOSED. New dependencies require ratification; do not silently override existing decisions.
 
 ### 2.5 Illustrative current path
 
@@ -276,7 +276,7 @@ A denied action remains denied. An alternative must be independently permitted; 
 
 The pillars are behavioral capability vectors, not twelve new code packages. Each implementation concern must retain one canonical owner.
 
-### II-01 — Goal Intelligence
+### II-01 - Goal Intelligence
 
 **Purpose:** interpret natural-language objectives into an accepted, inspectable specification of outcomes, constraints and evidence.
 
@@ -286,7 +286,7 @@ The pillars are behavioral capability vectors, not twelve new code packages. Eac
 
 **Proof:** a carrier-invoice reconciliation task specifies authorized data, reconciliation rules, expected output and completeness, and yields independently verifiable results. A contradictory objective is rejected without relaxing constraints.
 
-### II-02 — Planning Intelligence
+### II-02 - Planning Intelligence
 
 **Purpose:** choose strategy, decompose objectives, model dependencies and revise plans in response to evidence.
 
@@ -296,7 +296,7 @@ The pillars are behavioral capability vectors, not twelve new code packages. Eac
 
 **Proof:** an unseen objective contains a hidden erroneous assumption; corrected plan yields verified success without executing invalid proposals. Measure decomposition, revision efficacy and fallback use.
 
-### II-03 — Reasoning Intelligence
+### II-03 - Reasoning Intelligence
 
 **Purpose:** coordinate the existing three cognition planes through typed decisions and evidence.
 
@@ -316,7 +316,7 @@ flowchart TD
 
 **Proof:** a child agent challenges a strategic assumption; accepted revision corrects it. A tool refusal cannot become an unauthorized task-level alternative.
 
-### II-04 — Team Intelligence
+### II-04 - Team Intelligence
 
 **Purpose:** construct and adapt authorized teams by capability, role, permissions, quality, cost, availability and dependencies.
 
@@ -326,7 +326,7 @@ flowchart TD
 
 **Proof:** distinct roles solve a multi-domain task; replace a failed agent with a qualified alternative without changing authority.
 
-### II-05 — Collaboration Intelligence
+### II-05 - Collaboration Intelligence
 
 **Purpose:** agents exchange questions, answers, evidence, critiques and handoffs through platform-owned coordination.
 
@@ -336,7 +336,7 @@ flowchart TD
 
 **Proof:** agents discover conflicting evidence, request clarification and converge on a verified result. An unrelated branch continues while another is blocked. Duplicate/stale messages cannot create duplicate effects or silently change conclusions.
 
-### II-06 — Tool Intelligence
+### II-06 - Tool Intelligence
 
 **Purpose:** identify, select, compose and validate the right tools for the current goal and step.
 
@@ -346,7 +346,7 @@ flowchart TD
 
 **Proof:** choose acceptable tools from a distractor set; validate results against source evidence; recover using a permitted alternative after failure; refuse unauthorized tools and preserve external effect semantics.
 
-### II-07 — Context Intelligence
+### II-07 - Context Intelligence
 
 **Purpose:** supply relevant context to the correct agent at the correct time while preserving evidence and avoiding leakage or excessive token use.
 
@@ -356,7 +356,7 @@ flowchart TD
 
 **Proof:** downstream agents recover required evidence after context compaction; unauthorized or stale context is denied; cost and completeness measured on a long task.
 
-### II-08 — Recovery Intelligence
+### II-08 - Recovery Intelligence
 
 **Purpose:** diagnose failure, choose authorized alternatives, revise strategy and resume without losing valid work.
 
@@ -366,7 +366,7 @@ flowchart TD
 
 **Proof:** injected unavailable tool, failed agent, invalid plan, bad evidence and crash after an uncertain external effect. Safe alternatives succeed where feasible; ambiguous effects are reconciled before retry; independent branches continue.
 
-### II-09 — Verification Intelligence
+### II-09 - Verification Intelligence
 
 **Purpose:** establish independently that the accepted outcome is correct, complete and safe.
 
@@ -376,7 +376,7 @@ flowchart TD
 
 **Proof:** plausible but false answer, incomplete artifact or fabricated receipt rejected; correction invoked within authority; success bound to accepted criteria and verifiable artifacts.
 
-### II-10 — Adaptive Intelligence
+### II-10 - Adaptive Intelligence
 
 **Purpose:** adjust strategy within a run and improve future configuration through governed AHI.
 
@@ -386,7 +386,7 @@ flowchart TD
 
 **Proof:** inefficient strategy produces a versioned proposal; unauthorized promotion fails; an approved experimental promotion is evaluated and rolled back on regression.
 
-### II-11 — Experience Intelligence
+### II-11 - Experience Intelligence
 
 **Purpose:** improve future work through validated strategies and outcomes rather than memorizing arbitrary model output.
 
@@ -396,7 +396,7 @@ flowchart TD
 
 **Proof:** repeated comparable tasks with randomized experience-enabled/disabled arms demonstrate improvement without leakage, safety regression or evaluation-set contamination.
 
-### II-12 — Resource Intelligence
+### II-12 - Resource Intelligence
 
 **Purpose:** optimize verified outcomes against cost, time, model capability, context, concurrency and available compute.
 
@@ -722,7 +722,7 @@ Operational readiness must include monitoring and diagnosable stop dispositions,
 
 These seven requirements cut across the twelve pillars. They are architecture requirements. They are not new pillars, not new runtimes, not new public APIs, and not a second execution engine. They bind how every consumer uses the same goal-realization behavior. Package acceptance and wave qualification for them live in the [INTELLIGENCE-X master roadmap](../../../../governance/tickets/plans/INTELLIGENCE-X-MASTER-PLAN.md). This chapter states the required behavior.
 
-### II-OPR-01 — Universal Intelligence Consumption Contract
+### II-OPR-01 - Universal Intelligence Consumption Contract
 
 Every product that needs goal realization uses one consumption contract. The contract carries:
 
@@ -743,13 +743,13 @@ Consumers are Scenario Factory, SEF-X, Autonomous Work, CodeCraft, domain agents
 
 Owners: Execution, Cognition, Governance, Budget (accounting/enforcement), and the existing host contracts. Implementation and qualification mapping: [master roadmap §8](../../../../governance/tickets/plans/INTELLIGENCE-X-MASTER-PLAN.md#8-traceability). Program acceptance: II-AC-01, II-AC-02, II-AC-12.
 
-### II-OPR-02 — Composition and Reuse
+### II-OPR-02 - Composition and Reuse
 
 Use the simplest realization that meets the accepted goal, the risk, and the required result. Deterministic, assisted, bounded autonomous, collaborative, persistent, and adaptive are properties of a realization. They are not six engines and not a mandatory enumeration a caller must set. Collaboration, persistence, and adaptation may coexist on the same admitted execution. Simple canonical mechanisms stay available. Missing model capacity does not block an authorized deterministic path. Complexity stays proportional to the goal, the risk, and the result.
 
 Owners: Cognition, Execution, Orchestration, ToolRuntime, routing, and Autonomous Work. Implementation and qualification mapping: [master roadmap §8](../../../../governance/tickets/plans/INTELLIGENCE-X-MASTER-PLAN.md#8-traceability). Program acceptance: II-AC-02, II-AC-03, II-AC-04, II-AC-05, II-AC-06, II-AC-11, II-AC-12.
 
-### II-OPR-03 — Performance Engineering
+### II-OPR-03 - Performance Engineering
 
 Performance is qualified against verified outcomes. The required metrics are: verified goal throughput; concurrent goal executions; planning latency; orchestration overhead; admission and queue latency; time to first useful result; time to verified goal; end-to-end p50, p95, and p99; token consumption and token amplification; model-call and tool-call amplification; cost per verified goal; duplicate work; resource saturation; recovery latency; and benchmark quality variance.
 
@@ -757,7 +757,7 @@ Cost includes failures, retries, verification, and recovery. Overhead is compare
 
 Implementation and qualification mapping: [master roadmap §8](../../../../governance/tickets/plans/INTELLIGENCE-X-MASTER-PLAN.md#8-traceability). Program acceptance: II-AC-10, II-AC-11.
 
-### II-OPR-04 — Scalability and Isolation
+### II-OPR-04 - Scalability and Isolation
 
 The capability must scale and isolate inside existing capacity, scheduling, persistence, and execution mechanisms. Budget owns RunBudget accounting/enforcement; distributed implementations must preserve this single semantic authority. Required properties: horizontal scaling; real multi-worker execution; distributed admission; workload-aware allocation; aggregate budgets; tenant isolation; workload isolation; bounded fan-out and fan-in; fairness and starvation prevention; backpressure; overload protection; provider-quota respect; controlled degradation; cancellation propagation; and retry-amplification protection.
 
@@ -765,7 +765,7 @@ There is no global mutable Intelligence state and no central Intelligence queue 
 
 Implementation and qualification mapping: [master roadmap §8](../../../../governance/tickets/plans/INTELLIGENCE-X-MASTER-PLAN.md#8-traceability). Program acceptance: II-AC-09, II-AC-10, II-AC-11, II-AC-12.
 
-### II-OPR-05 — Observability
+### II-OPR-05 - Observability
 
 An authorized reader can reconstruct Goal, Accepted Plan, Plan Revision, Execution, Agent, Tool, Evidence, and Verified Outcome. Required observations: correlation and execution identity; causal lineage; structured decision summaries; strategy and plan-revision evidence; capability-selection evidence; typed obstacles; recovery decisions; latency attribution; queue and resource pressure; model and tool cost; progress against acceptance; verified-outcome traceability; and diagnostic replay where the existing diagnostics owner supports it.
 
@@ -773,7 +773,7 @@ Bottleneck classes are planning, coordination, model, context, tool, storage, qu
 
 Implementation and qualification mapping: [master roadmap §8](../../../../governance/tickets/plans/INTELLIGENCE-X-MASTER-PLAN.md#8-traceability). Program acceptance: II-AC-07, II-AC-09, II-AC-10, II-AC-11, II-AC-14.
 
-### II-OPR-06 — Resilience
+### II-OPR-06 - Resilience
 
 Each failure class below has a detection signal, a canonical owner, a permitted recovery, required evidence, a safe stop, and a forbidden behavior. Recovery does not bypass Governance. A correct stop is not an autonomy failure. Correct results are kept, effects are contained, duplicate effects are not introduced, and independent work continues.
 
@@ -799,7 +799,7 @@ Each failure class below has a detection signal, a canonical owner, a permitted 
 
 Implementation and qualification mapping: [master roadmap §8](../../../../governance/tickets/plans/INTELLIGENCE-X-MASTER-PLAN.md#8-traceability). Program acceptance: II-AC-03, II-AC-07, II-AC-09, II-AC-10.
 
-### II-OPR-07 — Evolution and Compatibility
+### II-OPR-07 - Evolution and Compatibility
 
 Consumer contracts are versioned. Breaking changes are explicit. Required controls: backward compatibility within a declared contract version; a behavioral regression suite; consumer-compatibility qualification; controlled experiments; scoped experience reuse; canary or shadow where the existing experimentation owner already provides it; rollback; a measured quality and performance impact; and recertification of affected domains.
 
@@ -961,7 +961,7 @@ The architecture documentation work is mandatory, not a final cosmetic exercise.
 
 Revision 1.0 contained architecture, audit, the work breakdown, and qualification design together. Revision 1.1 keeps this file as the architecture hub and places the only canonical work breakdown in the master roadmap, including every original package identifier and acceptance requirement. There is no second editable work breakdown in this file. Keep audit history pinned and distinguish it from mutable current status. The new paths are proposals; verify the current repository convention and governance before creating files.
 
-### 14.2 Main architecture documents — required disposition
+### 14.2 Main architecture documents - required disposition
 
 Under `docs/project/architecture/` unless explicitly indicated otherwise:
 
@@ -977,7 +977,7 @@ Under `docs/project/architecture/` unless explicitly indicated otherwise:
 | `docs/project/technical/DOCUMENTATION_MAP.md` | Register capability navigation, architecture/plan and evidence links. |
 | `docs/project/maintainers/plans/PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md` | Approved post-freeze stage registration, predecessor/successor definitions and gate consistency (section 13). Do not alter active roadmap without authority. |
 
-### 14.3 Domain documents — mandatory ownership/link audit
+### 14.3 Domain documents - mandatory ownership/link audit
 
 The following documents reside in `docs/project/architecture/`. For each, determine whether a concise cross-link is sufficient or an owner-approved semantic amendment is required. Do not duplicate the whole Intelligence design. Use reciprocal links where meaningful and ensure they resolve.
 
@@ -1065,7 +1065,7 @@ For W0, use its independent documentation acceptance contract. W1 itself uses th
 
 **Decision ID:** `OD-INTELLIGENCE-01` (proposed, not signed)
 
-**Status:** PROPOSED — awaiting Operator ratification and canonical registration. Revision 1.1 does not sign this decision, does not add an `Approved:` line, and does not treat II-W0-RATIFICATION-01 as authority.
+**Status:** PROPOSED - awaiting Operator ratification and canonical registration. Revision 1.1 does not sign this decision, does not add an `Approved:` line, and does not treat II-W0-RATIFICATION-01 as authority.
 
 Integrax Intelligence is established, subject to ratification, as a strategic horizontal platform capability integrating the existing Enterprise Foundation mechanisms into intelligent, autonomous, collaborative, adaptive and evidence-verified goal execution. The strategic architecture consists of Enterprise Foundation, Integrax Intelligence, and Product & Application Ecosystem.
 
@@ -1134,8 +1134,8 @@ Candidate tests identified by tree inspection for W1 replay include `tests/accep
 
 ---
 
-**End of architecture candidate — Integrax Intelligence revision 1.1.**
+**End of architecture candidate - Integrax Intelligence revision 1.1.**
 
-**Status of this file:** FINAL DRAFT — PENDING INDEPENDENT REVIEW AND FORMAL RATIFICATION.
+**Status of this file:** FINAL DRAFT - PENDING INDEPENDENT REVIEW AND FORMAL RATIFICATION.
 
 This R3 documentation proposal incorporates the independent R2 findings for review; acceptance of the corrective delta and formal ratification remain pending. It does not ratify the program, does not qualify behavior, and does not authorize implementation. The next eligible action is independent review of this candidate together with the master roadmap and the execution register. Executable W1 still requires GATE-II-ENTRY. Do not restart or expand active Enterprise Campaign implementation on the basis of this document.

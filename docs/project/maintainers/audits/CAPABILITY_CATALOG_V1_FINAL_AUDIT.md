@@ -1,4 +1,4 @@
-# Capability Catalog & Discovery V1 — Final Program Audit (Stages 1–14)
+# Capability Catalog & Discovery V1 - Final Program Audit (Stages 1–14)
 
 **Audit ID:** CAPABILITY-CATALOG-V1-FINAL-PROGRAM-AUDIT  
 **Date:** 2026-09-07  
@@ -100,7 +100,7 @@ Stage 2 entry (CapabilityCatalogEntry.identity)
   → Stage 4 ranked (RankedCapabilityCandidate)
   → Stage 5 governed (GovernedCapabilityCandidate)
   → Stage 8 effective (EffectiveCapabilitySet)
-  → Stage 9 AW projection (separate WorkerCapabilityCandidate — distinct semantics, not collapse)
+  → Stage 9 AW projection (separate WorkerCapabilityCandidate - distinct semantics, not collapse)
   → Stage 13 attribution (CapabilityUsageAttribution from discovery handoff)
   → Stage 14 selection evidence (CapabilityIdentityKey in loop iteration evidence)
 ```
@@ -180,7 +180,7 @@ Verified terminal semantics:
 
 ---
 
-## Repository-health findings (category B — not V1 blockers)
+## Repository-health findings (category B - not V1 blockers)
 
 | Finding | Owner | Why not V1 blocker |
 | --- | --- | --- |
@@ -194,8 +194,8 @@ Verified terminal semantics:
 
 Updated in audit commit:
 
-- `docs/project/architecture/CAPABILITY_CATALOG_AND_DISCOVERY.md` — maturity boundary reflects V1 CLOSED; Stages 1–14 independently verified
-- `docs/project/maintainers/plans/CAPABILITY_CATALOG_AND_DISCOVERY.md` — Stages 1–14 marked independently verified; program CLOSED
+- `docs/project/architecture/CAPABILITY_CATALOG_AND_DISCOVERY.md` - maturity boundary reflects V1 CLOSED; Stages 1–14 independently verified
+- `docs/project/maintainers/plans/CAPABILITY_CATALOG_AND_DISCOVERY.md` - Stages 1–14 marked independently verified; program CLOSED
 
 ---
 
@@ -205,7 +205,7 @@ All hits for `UniversalRegistry`, `CapabilityDiscoveryPort`, `UniversalCapabilit
 
 - **Forbidden-in-production:** absent from program packages (catalog, metering, marketplace, AW Stage-14 core)
 - **Test gate strings / negative fixtures:** `test_capability_catalog_architecture_gates.py`, `test_capability_discovery_closed_loop.py`
-- **Unrelated domains:** `LiveCapabilityExecutorV1` (local workspace application), `ProductionAgentCapabilityRuntime` (AC production composition) — outside Capability Catalog V1 program scope
+- **Unrelated domains:** `LiveCapabilityExecutorV1` (local workspace application), `ProductionAgentCapabilityRuntime` (AC production composition) - outside Capability Catalog V1 program scope
 
 `Worker*CapabilityDiscoveryPort` in AW-7A are bounded AW ports, not catalog `CapabilityDiscoveryPort` universal kernel.
 

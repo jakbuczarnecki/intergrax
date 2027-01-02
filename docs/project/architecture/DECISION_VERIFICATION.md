@@ -8,8 +8,8 @@ Verification answers **„czy ta wersja decyzji spełnia wymagania poprawności?
 > **Maturity boundary (multi-axis):**
 >
 > - **Architecture semantics:** **FROZEN / CANONICAL** (paired with [`DECISION_SYSTEM.md`](DECISION_SYSTEM.md)).
-> - **Implementation:** **CURRENT / ACTIVE** — compositional Verification Pipeline; legacy Critic verification runtime **retired** (DS-MIG-04).
-> - **Qualification:** Verification stages are in the **DS-E2E-15J QUALIFIED WITH OBSERVATIONS** bundle ([`maintainers/plans/DECISION_VERIFICATION.md`](../maintainers/plans/DECISION_VERIFICATION.md)); real external-model adversarial resistance and some producer-independence paths remain bounded qualification items — not universal SaaS claims.
+> - **Implementation:** **CURRENT / ACTIVE** - compositional Verification Pipeline; legacy Critic verification runtime **retired** (DS-MIG-04).
+> - **Qualification:** Verification stages are in the **DS-E2E-15J QUALIFIED WITH OBSERVATIONS** bundle ([`maintainers/plans/DECISION_VERIFICATION.md`](../maintainers/plans/DECISION_VERIFICATION.md)); real external-model adversarial resistance and some producer-independence paths remain bounded qualification items - not universal SaaS claims.
 > - **Semantic trust hardening:** **ENTERPRISE CLOSED** (DS-VER-ADVERSARIAL-SEMANTIC).
 
 **Primary audience:** Principal / Staff engineers configuring verification stages, rubric provenance, producer/verifier independence, and challenge → revision handoff.
@@ -46,7 +46,7 @@ Decision Verification provides **ordered stage composition, typed stage contract
 | **Producer / verifier** | Meaningful independence required; self-judge modes explicit |
 | **Fail-closed** | Missing rubric provenance, unavailable required stage → no synthetic pass |
 | **Evaluation boundary** | Online / shadow / offline eval **outside** pipeline ownership |
-| **Maturity** | **A4 / I3 / P2 / E1** (verification in DS-E2E-15J bundle) — see [Current maturity](#current-maturity) |
+| **Maturity** | **A4 / I3 / P2 / E1** (verification in DS-E2E-15J bundle) - see [Current maturity](#current-maturity) |
 
 ---
 
@@ -234,7 +234,7 @@ Verification stages extend through **typed stage registration** aligned with [`P
 - Named rubric refs must resolve to actual versioned criteria with provenance evidence before semantic stages run.
 - Judge construction isolates trusted instructions from untrusted candidate payload via `build_eval_judge_messages()` (`intergrax/tools/providers/eval/judge_messages.py`).
 - Deterministic adversarial trust-boundary tests lock message composition (`tests/unit/tools/providers/eval/test_judge_trust_boundary.py`).
-- Real external-model prompt-injection resistance remains **DS-E2E** qualification — not claimed by unit tests alone.
+- Real external-model prompt-injection resistance remains **DS-E2E** qualification - not claimed by unit tests alone.
 - Reuse existing prompt/rubric registry authority - **no** second domain rule engine.
 
 ---
@@ -305,7 +305,7 @@ Producer / verifier independence is proven or explicitly waived.
 | **Production (P)** | **P2** | Qualified inside DS-E2E-15J integrated + Docker E2E proofs; external SaaS / multi-host not claimed |
 | **Evidence (E)** | **E1** | DS-E2E-15J production qualification + stage unit/integration gates |
 
-**Proven pluggable seams (CURRENT):** typed verification stage registration (`intergrax.decision_verification_stages` entry-point group) + pipeline factory composition — see [Plugin boundary](#plugin-boundary).
+**Proven pluggable seams (CURRENT):** typed verification stage registration (`intergrax.decision_verification_stages` entry-point group) + pipeline factory composition - see [Plugin boundary](#plugin-boundary).
 
 **EXTENSIBILITY_GAP (report only):** not every legacy CVL helper name is a public port; offline/shadow eval remains outside pipeline ownership.
 
@@ -313,7 +313,7 @@ Producer / verifier independence is proven or explicitly waived.
 
 ## Migration disposition (historical reference)
 
-Legacy Critic concepts mapped to Decision Verification during DS-MIG. **Critic runtime deleted** — table retained for provenance.
+Legacy Critic concepts mapped to Decision Verification during DS-MIG. **Critic runtime deleted** - table retained for provenance.
 
 | TARGET stage | Legacy CVL source (retired) |
 | ------------ | --------------------------- |
@@ -347,4 +347,4 @@ See disposition matrix in [`maintainers/plans/DECISION_SYSTEM.md`](../maintainer
 - **Architecture satellite:** [`satellites/DECISION_VERIFICATION_extended_depth.md`](satellites/DECISION_VERIFICATION_extended_depth.md) on demand.
 - **Audit historical migration:** add [`CRITIC_VERIFICATION.md`](CRITIC_VERIFICATION.md) snapshot sections only.
 
-**Integrax Intelligence (cross-domain capability; architecture and Master Roadmap ratified under OD-INTELLIGENCE-01; complete runtime implementation and qualification not established; W1 NOT_AUTHORIZED):** [`INTEGRAX_INTELLIGENCE.md`](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) — horizontal composition of this domain's authorized mechanisms into goal-driven execution; not a competing runtime, physical tier, or sole execution authority. Semantic ownership remains in this document.
+**Integrax Intelligence (cross-domain capability; architecture and Master Roadmap ratified under OD-INTELLIGENCE-01; complete runtime implementation and qualification not established; W1 NOT_AUTHORIZED):** [`INTEGRAX_INTELLIGENCE.md`](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) - horizontal composition of this domain's authorized mechanisms into goal-driven execution; not a competing runtime, physical tier, or sole execution authority. Semantic ownership remains in this document.

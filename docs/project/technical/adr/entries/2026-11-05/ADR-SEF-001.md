@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| **Status** | **Proposed** (OD-SEF-03 — preparation approved; **not Accepted**) |
+| **Status** | **Proposed** (OD-SEF-03 - preparation approved; **not Accepted**) |
 | **Date** | 2026-11-05 |
 | **Deciders** | Operator (OD-SEF-01/03); implementation gated on ARCH-FREEZE + contracts |
 | **Related** | [`ASF_SEF_MASTER_ARCHITECTURE_AND_IMPLEMENTATION_PLAN.md`](../../../../maintainers/plans/satellites/ASF_SEF_MASTER_ARCHITECTURE_AND_IMPLEMENTATION_PLAN.md) · [`governance/tickets/plans/ASF-SEF-MASTER-PLAN.md`](../../../../../../governance/tickets/plans/ASF-SEF-MASTER-PLAN.md) · [`ADR-CODECRAFT-001`](../2026-06-10/ADR-CODECRAFT-001.md) · [`ADR-HARNESS-001`](../2026-09-20/ADR-HARNESS-001.md) · [`T-IGX-SEF-A`](../../../../../../governance/tickets/T-IGX-SEF-A.md) |
@@ -15,8 +15,8 @@ Alternatives considered:
 
 | Variant | Summary | Rejection rationale |
 |---------|---------|---------------------|
-| **A — Embedded factory core** | Engineering loop inside Nexus as peer to scenario agents | Second execution SSOT; violates SYS-INV-10 / single Nexus encapsulation |
-| **B — External factory SSOT** | Separate governance/policy engine for engineering | Duplicate PolicyEngine / FRZ authority |
+| **A - Embedded factory core** | Engineering loop inside Nexus as peer to scenario agents | Second execution SSOT; violates SYS-INV-10 / single Nexus encapsulation |
+| **B - External factory SSOT** | Separate governance/policy engine for engineering | Duplicate PolicyEngine / FRZ authority |
 | **C + D-lite (selected)** | DevOS + engineering orchestrator + `CodingExecutionBackend`; scenario plane unchanged | OD-SEF-01 APPROVED |
 | **Option 4 pilot** | Proof-only factory under `platform_proofs/` | **NOT AUTHORIZED** (OD-SEF-02) |
 
@@ -24,9 +24,9 @@ Alternatives considered:
 
 Adopt **Variant C + D-lite**:
 
-1. **Engineering Execution Authority (EEA)** — DevOS ticket/plan gates + PROPOSED engineering orchestrator (`agents/sef_orchestration/`, Class A/B) orchestrates **engineering jobs** only: workspace lease, spec/build plan, discovery, edit/test cycles, evidence assembly, PR preparation.
-2. **Scenario Runtime Plane** — unchanged canonical chain: **`HostTaskExecutionPort` → `NexusLoop` → `PolicyEngine` → `RuntimeToolInvoker` / ToolRuntime** for admitted scenario execution.
-3. **`CodingExecutionBackend`** — **provider-neutral** port for repo edits and local verification; adapters (e.g. IDE-hosted, CI, future vendors) are replaceable; **no** hard-coded production vendor selection in Tier-0/1.
+1. **Engineering Execution Authority (EEA)** - DevOS ticket/plan gates + PROPOSED engineering orchestrator (`agents/sef_orchestration/`, Class A/B) orchestrates **engineering jobs** only: workspace lease, spec/build plan, discovery, edit/test cycles, evidence assembly, PR preparation.
+2. **Scenario Runtime Plane** - unchanged canonical chain: **`HostTaskExecutionPort` → `NexusLoop` → `PolicyEngine` → `RuntimeToolInvoker` / ToolRuntime** for admitted scenario execution.
+3. **`CodingExecutionBackend`** - **provider-neutral** port for repo edits and local verification; adapters (e.g. IDE-hosted, CI, future vendors) are replaceable; **no** hard-coded production vendor selection in Tier-0/1.
 4. **No second SSOT** for Nexus, ToolRuntime, PolicyEngine, FRZ/ECAP, or Cursor-as-runtime-authority.
 
 ### Platform boundary map
@@ -47,7 +47,7 @@ Adopt **Variant C + D-lite**:
 - Mechanical **`verify_plan_approval.py`** before **`in_progress`** engineering work.
 - **Workspace / tenant:** engineering lease scoped to ticket paths; tenant context must not widen to cross-tenant state (align TENANT-X contracts at implementation).
 - **Budgets:** job budget, bounded **repair** attempts (`RepairAttemptRecord`), cancel tokens, checkpoint paths for L2 resume (Master Plan Deliverable 6–7).
-- **Evidence:** EngineeringEvidenceBundle + SHA ladder inputs; qualification and **scoped independent B6** only after ARCH-FREEZE chain (REQ-ASF-037); **production admission** remains PROD-Q / SCENARIO-GATE — factory evidence does not substitute.
+- **Evidence:** EngineeringEvidenceBundle + SHA ladder inputs; qualification and **scoped independent B6** only after ARCH-FREEZE chain (REQ-ASF-037); **production admission** remains PROD-Q / SCENARIO-GATE - factory evidence does not substitute.
 
 ## Consequences
 
@@ -60,7 +60,7 @@ Adopt **Variant C + D-lite**:
 ### Negative
 
 - New contracts (Deliverable 6 NEW/EXTEND rows) and orchestrator implementation remain **post–P1-B1** work.
-- Parallel **SEF-X** and **SCENARIO-READINESS-X** require explicit roadmap coupling (Option 3) — schedule discipline on operators.
+- Parallel **SEF-X** and **SCENARIO-READINESS-X** require explicit roadmap coupling (Option 3) - schedule discipline on operators.
 
 ## Compliance
 

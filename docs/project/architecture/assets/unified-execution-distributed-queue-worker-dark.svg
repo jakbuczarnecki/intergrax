@@ -44,5 +44,5 @@
 <rect x="250" y="785" width="700" height="60" rx="12" fill="#351316" stroke="#f85149" stroke-width="2"/>
 <text x="600.0" y="812.0" text-anchor="middle" font-family="system-ui,Segoe UI,sans-serif" font-size="17" font-weight="700" fill="#f0f6fc">Crash / redelivery</text>
 <text x="600.0" y="835.0" text-anchor="middle" font-family="system-ui,Segoe UI,sans-serif" font-size="14" fill="#9da7b3">same ExecutionId when resuming or redelivering the same logical work</text>
-<text x="600" y="858" text-anchor="middle" font-family="system-ui,Segoe UI,sans-serif" font-size="13" fill="#9da7b3">Canonical conceptual architecture — see UNIFIED_EXECUTION_ARCHITECTURE.md for normative semantics.</text>
+<text x="600" y="858" text-anchor="middle" font-family="system-ui,Segoe UI,sans-serif" font-size="13" fill="#9da7b3">Canonical conceptual architecture - see UNIFIED_EXECUTION_ARCHITECTURE.md for normative semantics.</text>
 </svg>

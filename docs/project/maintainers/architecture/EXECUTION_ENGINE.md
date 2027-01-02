@@ -1,18 +1,18 @@
-# Execution Engine — Maintainer Hub
+# Execution Engine - Maintainer Hub
 
 **Classification:** `MAINTAINER_HUB`
 **Status:** Enterprise-certified · frozen for current platform stage · post-freeze gap audit **PASS** ([`EXECUTION_ENGINE_POST_FREEZE_EXHAUSTIVE_GAP_AUDIT.md`](../qualification/EXECUTION_ENGINE_POST_FREEZE_EXHAUSTIVE_GAP_AUDIT.md))
 **Audience:** Maintainers, qualification operators, Cursor implementation sessions
-**Canonical parent:** — (hub)
+**Canonical parent:** - (hub)
 **Related qualification:** [`EE_FINAL_CROSS_SESSION_ENTERPRISE_EXECUTION_ENGINE_CERTIFICATION.md`](../qualification/EE_FINAL_CROSS_SESSION_ENTERPRISE_EXECUTION_ENGINE_CERTIFICATION.md) · post-freeze reconciliation [`EXECUTION_ENGINE_AND_DECISION_DOCUMENTATION_RECONCILIATION.md`](../qualification/EXECUTION_ENGINE_AND_DECISION_DOCUMENTATION_RECONCILIATION.md)
 **Last architecture reconciliation:** 2026-09-14 (EE-POST-FREEZE-FINAL-R1)
 
 
-### HARNESS-01-ADR2 — Nexus encapsulation
+### HARNESS-01-ADR2 - Nexus encapsulation
 
 Public Execution Engine boundary and Nexus privacy are frozen by [`ADR-HARNESS-001`](../../technical/adr/entries/2026-09-20/ADR-HARNESS-001.md). Nexus is private to EE (`runtime/execution/**` + `runtime/nexus/**` only). Hosts use `HostTaskExecutionPort`; agents/tools/providers use domain contracts. HARNESS-01-R5 resumes under this ADR; HARNESS-01 is not closed until owner-zone metrics pass.
 
-### HARNESS-01-R5-ADR3 — Execution-bound invocation ownership
+### HARNESS-01-R5-ADR3 - Execution-bound invocation ownership
 
 L1/L2/L3 invocation ownership, EBCI invariants, per-call immutable execution scope (target), and Nexus `RuntimeState` projection rules are frozen by [`ADR-HARNESS-003`](../../technical/adr/entries/2026-09-22/ADR-HARNESS-003.md). Public Tools invocation ABI remains [`ToolInvocationInvokerPort`](../../technical/adr/entries/2026-09-20/ADR-HARNESS-001.md) (ADR-HARNESS-001 D5); domain execution-bound contracts live under `intergrax.contracts.*` and must not import Nexus.
 
@@ -42,12 +42,12 @@ It does **not** replace implementation detail in UER, Nexus, NPSC planes, or qua
 
 ### Start here (recommended reading order)
 
-1. **This hub** — [`EXECUTION_ENGINE.md`](EXECUTION_ENGINE.md)
-2. **Frozen enterprise map** — [`EXECUTION_ENGINE_FINAL_ENTERPRISE_ARCHITECTURE.md`](EXECUTION_ENGINE_FINAL_ENTERPRISE_ARCHITECTURE.md)
-3. **Decision System (semantic layer inside Execution)** — [`DECISION_SYSTEM.md`](../../architecture/DECISION_SYSTEM.md)
-4. **Ownership / identity / governance** — UEA, UER, [`GOVERNED_EXECUTION.md`](../../architecture/GOVERNED_EXECUTION.md), ownership model
-5. **Recovery / evidence / observability** — NPSC-5E, NPSC-5F, [`OBSERVABILITY.md`](../../architecture/OBSERVABILITY.md)
-6. **Qualification evidence** — EE-FINAL + [`EXECUTION_ENGINE_POST_FREEZE_EXHAUSTIVE_GAP_AUDIT.md`](../qualification/EXECUTION_ENGINE_POST_FREEZE_EXHAUSTIVE_GAP_AUDIT.md)
+1. **This hub** - [`EXECUTION_ENGINE.md`](EXECUTION_ENGINE.md)
+2. **Frozen enterprise map** - [`EXECUTION_ENGINE_FINAL_ENTERPRISE_ARCHITECTURE.md`](EXECUTION_ENGINE_FINAL_ENTERPRISE_ARCHITECTURE.md)
+3. **Decision System (semantic layer inside Execution)** - [`DECISION_SYSTEM.md`](../../architecture/DECISION_SYSTEM.md)
+4. **Ownership / identity / governance** - UEA, UER, [`GOVERNED_EXECUTION.md`](../../architecture/GOVERNED_EXECUTION.md), ownership model
+5. **Recovery / evidence / observability** - NPSC-5E, NPSC-5F, [`OBSERVABILITY.md`](../../architecture/OBSERVABILITY.md)
+6. **Qualification evidence** - EE-FINAL + [`EXECUTION_ENGINE_POST_FREEZE_EXHAUSTIVE_GAP_AUDIT.md`](../qualification/EXECUTION_ENGINE_POST_FREEZE_EXHAUSTIVE_GAP_AUDIT.md)
 
 | Audience | Start with |
 | --- | --- |
@@ -100,7 +100,7 @@ Execution
 Event
 ```
 
-**Strategies** (how a root or child Execution is realized — do not collapse into “Nexus”):
+**Strategies** (how a root or child Execution is realized - do not collapse into “Nexus”):
 
 | Strategy | Role at hub level |
 | --- | --- |
@@ -128,7 +128,7 @@ NPSC-5E           = recovery plane (retry, checkpoint, resume, partial recovery)
 NPSC-5F           = evidence / durable facts, replay taxonomy, observability integration
 ```
 
-Detailed MUST/MUST NOT rules live in domain owners — not duplicated here.
+Detailed MUST/MUST NOT rules live in domain owners - not duplicated here.
 
 ### Navigation / mental-model overview (not normative)
 
@@ -136,10 +136,10 @@ The diagram below is a **maintainer navigation aid**. For normative diagrams use
 
 ```mermaid
 flowchart TB
-  T[Task / request] --> RT[Execution Runtime — Run + Attempt]
+  T[Task / request] --> RT[Execution Runtime - Run + Attempt]
   RT --> RE[Root Execution]
   RE --> D[Direct / tool / agent strategies]
-  RE --> NX[Nexus — orchestration strategy only]
+  RE --> NX[Nexus - orchestration strategy only]
   NX --> CE[Child Executions]
   D --> OUT[Terminal outcome]
   CE --> OUT
@@ -262,7 +262,7 @@ Evidence must not decide whether execution may run or mutate recovery authority 
 
 Primary maintainer architecture: [`ENTERPRISE_EXECUTION_SCALE_RESILIENCE_ARCHITECTURE.md`](ENTERPRISE_EXECUTION_SCALE_RESILIENCE_ARCHITECTURE.md).
 
-**Principle:** Execution Engine **semantics stay stable** regardless of deployment scale. Scale mechanisms (capacity admission, executor caps, fan-out bounds, scheduler leases) coordinate **host and durability behavior** — they do not redefine Execution identity, governance outcomes, or NPSC-5E recovery semantics.
+**Principle:** Execution Engine **semantics stay stable** regardless of deployment scale. Scale mechanisms (capacity admission, executor caps, fan-out bounds, scheduler leases) coordinate **host and durability behavior** - they do not redefine Execution identity, governance outcomes, or NPSC-5E recovery semantics.
 
 Supporting qualification evidence: `ENTERPRISE_EXECUTION_SCALE_RESILIENCE_P0_INVENTORY.md`, W0 guardrails, W1 admission/deadline records under `docs/project/maintainers/qualification/`.
 
@@ -280,7 +280,7 @@ Supporting qualification evidence: `ENTERPRISE_EXECUTION_SCALE_RESILIENCE_P0_INV
 | **R3** | Performance qualification; qualified default `max_parallel = 2` | **QUALIFIED** | [`EXECUTION_CERTIFICATION_ACCELERATION_R3.md`](../qualification/EXECUTION_CERTIFICATION_ACCELERATION_R3.md) |
 | **R3A** | ENV-configurable parallelism (operator contract) | **QUALIFIED** (implementation + unit tests) | [`EXECUTION_QUALIFICATION_ACCELERATION_ARCHITECTURE.md`](EXECUTION_QUALIFICATION_ACCELERATION_ARCHITECTURE.md) · `testing_support/execution_qualification/configuration.py` |
 
-Architecture supporting the runner (not a domain semantics owner): [`EXECUTION_QUALIFICATION_ACCELERATION_ARCHITECTURE.md`](EXECUTION_QUALIFICATION_ACCELERATION_ARCHITECTURE.md) — status **R3 QUALIFIED**.
+Architecture supporting the runner (not a domain semantics owner): [`EXECUTION_QUALIFICATION_ACCELERATION_ARCHITECTURE.md`](EXECUTION_QUALIFICATION_ACCELERATION_ARCHITECTURE.md) - status **R3 QUALIFIED**.
 
 ### Performance facts (verified; not universal SLA)
 
@@ -288,7 +288,7 @@ Architecture supporting the runner (not a domain semantics owner): [`EXECUTION_Q
 | --- | --- |
 | Qualified default | `max_parallel = 2` |
 | Full R3 matrix at mp=2 | ~**892.31 s** wall on measured candidate run (host/load dependent) |
-| mp=3 candidate | ~**868.02 s** (~**2.7%** reduction) — below change threshold |
+| mp=3 candidate | ~**868.02 s** (~**2.7%** reduction) - below change threshold |
 | Decision | Production-qualified default **remained 2** |
 
 Do not treat historical wall times as machine-independent SLAs.
@@ -318,7 +318,7 @@ explicit max_parallel argument  >  ENV  >  qualified default (2)
 | `INTERGRAX_EXECUTION_QUALIFICATION_MAX_PARALLEL` | Positive integer; empty/invalid → error |
 | Default | `2` (performance-qualified in R3) |
 
-An operator override does **not** automatically become “qualified” for certification claims — only documented qualified defaults and recorded qualification runs count.
+An operator override does **not** automatically become “qualified” for certification claims - only documented qualified defaults and recorded qualification runs count.
 
 Implementation: `testing_support/execution_qualification/configuration.py` (`resolve_execution_qualification_max_parallel`).
 
@@ -375,7 +375,7 @@ Implementation: `testing_support/execution_qualification/configuration.py` (`res
 
 These remain useful as **historical evidence** but do **not** override current canonical architecture:
 
-- `docs/audit_results/**` — point-in-time audits and legacy snapshots
+- `docs/audit_results/**` - point-in-time audits and legacy snapshots
 - Legacy qualification records superseded by newer Final freeze documents
 - Duplicate `UNIFIED_EXECUTION_RUNTIME.md` copies under audit legacy trees
 
@@ -404,17 +404,17 @@ Do not delete or rename historical artifacts as part of hub maintenance.
 
 | Topic | Label |
 | --- | --- |
-| This hub | **MAINTAINER_HUB** — navigation only |
+| This hub | **MAINTAINER_HUB** - navigation only |
 | UEA | **CANONICAL** `META_ARCHITECTURE` |
 | UER / Nexus / Tools / Observability domain docs | **CANONICAL** |
 | NPSC-5E recovery plane | **FROZEN / PASS** |
 | NPSC-5F evidence plane | **FROZEN / PASS** (R1–R4 Final + Final); **REQUALIFIED / RE-FROZEN** (R3 + Final) · EE-FINAL-02 **PASS** |
 | Qualification acceleration | **R3 QUALIFIED**; R3A ENV contract implemented |
 | Scale / resilience | **CANONICAL** maintainer architecture + W0/W1 quals |
-| EE-FINAL enterprise certification | **CLOSED / FROZEN** — [`EE_FINAL_CROSS_SESSION_ENTERPRISE_EXECUTION_ENGINE_CERTIFICATION.md`](../qualification/EE_FINAL_CROSS_SESSION_ENTERPRISE_EXECUTION_ENGINE_CERTIFICATION.md) |
-| Post-freeze exhaustive gap audit | **PASS** — [`EXECUTION_ENGINE_POST_FREEZE_EXHAUSTIVE_GAP_AUDIT.md`](../qualification/EXECUTION_ENGINE_POST_FREEZE_EXHAUSTIVE_GAP_AUDIT.md) |
-| Execution session closure (final enterprise certification) | **CLOSED** — [`INTEGRAX_EXECUTION_SESSION_CLOSURE_AND_FINAL_ENTERPRISE_CERTIFICATION.md`](../qualification/INTEGRAX_EXECUTION_SESSION_CLOSURE_AND_FINAL_ENTERPRISE_CERTIFICATION.md) |
-| Execution Engine workstream | **FINAL** — build new capabilities on canonical engine only |
+| EE-FINAL enterprise certification | **CLOSED / FROZEN** - [`EE_FINAL_CROSS_SESSION_ENTERPRISE_EXECUTION_ENGINE_CERTIFICATION.md`](../qualification/EE_FINAL_CROSS_SESSION_ENTERPRISE_EXECUTION_ENGINE_CERTIFICATION.md) |
+| Post-freeze exhaustive gap audit | **PASS** - [`EXECUTION_ENGINE_POST_FREEZE_EXHAUSTIVE_GAP_AUDIT.md`](../qualification/EXECUTION_ENGINE_POST_FREEZE_EXHAUSTIVE_GAP_AUDIT.md) |
+| Execution session closure (final enterprise certification) | **CLOSED** - [`INTEGRAX_EXECUTION_SESSION_CLOSURE_AND_FINAL_ENTERPRISE_CERTIFICATION.md`](../qualification/INTEGRAX_EXECUTION_SESSION_CLOSURE_AND_FINAL_ENTERPRISE_CERTIFICATION.md) |
+| Execution Engine workstream | **FINAL** - build new capabilities on canonical engine only |
 
 ---
 

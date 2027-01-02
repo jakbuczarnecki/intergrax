@@ -14,7 +14,7 @@
 
 ## Architecture verdict
 
-**AGENT PLATFORM AC-1–AC-6 ARCHITECTURE: FROZEN — Reference Production V1**
+**AGENT PLATFORM AC-1–AC-6 ARCHITECTURE: FROZEN - Reference Production V1**
 
 **READY FOR APPLICATION-INTEGRATION-AND-PROOF-VALIDATION:** YES
 
@@ -108,20 +108,20 @@ Dynamic acquisition enters at **DISCOVER/RESOLVE** and converges through the sam
 
 | Vector | Finding | Classification |
 |--------|---------|----------------|
-| **AgentRegistry production construction** | Only in `build_application_registry` (revision-bound projection), `build_manifest_development_registry` (explicit lab), `build_scenario_lab_agent_registry` (scenario lab), tests | A derived / B lab — no D suspicious production |
+| **AgentRegistry production construction** | Only in `build_application_registry` (revision-bound projection), `build_manifest_development_registry` (explicit lab), `build_scenario_lab_agent_registry` (scenario lab), tests | A derived / B lab - no D suspicious production |
 | **Trust bypass** | `AgentPackageTrustCoordinator` referenced from admin, dynamic acquisition, emergency revocation; AST gates forbid parallel trust engines | PASS |
 | **Factory bypass** | Revision-bound path requires `RuntimeAgentFactoryResolver`; `invoke_canonical_agent_factory` strict `(ctx, binding)`; legacy probing isolated to `invoke_legacy_compatible_agent_factory` | PASS |
 | **Activation bypass** | Serving mutations only in `ActivationService` + `InMemoryApplicationEnvironmentActivationStore.atomic_commit_*` | PASS |
 | **Dynamic acquisition** | `DynamicAcquisitionService` delegates install/bind/build/activate to admin lifecycle | PASS |
 | **Application/scenario** | Production apps use `bootstrap_production_registry_projection` + `ProductionProcessComposition`; lab demos use `build_manifest_development_registry`; scenario baseline explicitly lab | PASS |
-| **Marketplace** | Tool/skill registry registrations in `platform_proofs` — not agent lifecycle | PASS |
+| **Marketplace** | Tool/skill registry registrations in `platform_proofs` - not agent lifecycle | PASS |
 | **Core → concrete imports** | One CLI lazy import (`intergrax/cli/external_work.py` → governed contractor boundary); no `intergrax/` production import of concrete `agents.*` or `applications.*` host paths | PASS (CLI boundary only) |
 
 ---
 
 ## Historical authority / N+1 / rollback
 
-- Historical reconstruction path: `runtime_revision_id` → `RuntimeRevision` → roster snapshot → lock → materialization → projection — verified by `test_phase5_historical_n_resolvable_after_n_plus_one_commit` and canonical lifecycle E2E.
+- Historical reconstruction path: `runtime_revision_id` → `RuntimeRevision` → roster snapshot → lock → materialization → projection - verified by `test_phase5_historical_n_resolvable_after_n_plus_one_commit` and canonical lifecycle E2E.
 - N serves while N+1 prepares; failed N+1 does not mutate N (`test_phase5_failed_prepare_preserves_active_n`).
 - Rollback uses exact prior revision with current trust revalidation (`AgentEmergencyRevocationService`, `test_emergency_revocation_response.py`).
 
@@ -171,10 +171,10 @@ Log: `.tmp/session/final-agents-audit-ac1-ac6/pytest-agent-platform.log`, `pytes
 
 | Item | Evidence | Blocks freeze? |
 |------|----------|----------------|
-| AC-3 diagnostic `RuntimeEvent persistence unavailable` (historical) | **Not reproduced** on current `development`; all 8 `test_ac3_phase5_*` tests PASS | **NO** — verified unrelated baseline debt / resolved |
-| AP-12 LKW consumer proof wiring | Plan open | NO — product integration stage |
-| OCI/sidecar factory topologies | Deferred per AC-5 docs | NO — explicit non-claim |
-| AGSYS-IDENTITY-PROJECTION (audit remediation) | Planned; bootstrap vs activated distinction documented | NO — does not reopen lifecycle authority |
+| AC-3 diagnostic `RuntimeEvent persistence unavailable` (historical) | **Not reproduced** on current `development`; all 8 `test_ac3_phase5_*` tests PASS | **NO** - verified unrelated baseline debt / resolved |
+| AP-12 LKW consumer proof wiring | Plan open | NO - product integration stage |
+| OCI/sidecar factory topologies | Deferred per AC-5 docs | NO - explicit non-claim |
+| AGSYS-IDENTITY-PROJECTION (audit remediation) | Planned; bootstrap vs activated distinction documented | NO - does not reopen lifecycle authority |
 | `intergrax/cli/external_work.py` lazy app import | CLI-only; not production host path | NO |
 | Pydantic `BudgetReactionProfile` serialization warnings | AC-3 E2E warnings only | NO |
 
@@ -217,4 +217,4 @@ Log: `.tmp/session/final-agents-audit-ac1-ac6/pytest-agent-platform.log`, `pytes
 
 ## Next stage
 
-**APPLICATION-INTEGRATION-AND-PROOF-VALIDATION** — use frozen canonical platform from real applications/scenarios without architecture changes. New platform gaps get bounded follow-on tasks; no AC-7 lifecycle phase.
+**APPLICATION-INTEGRATION-AND-PROOF-VALIDATION** - use frozen canonical platform from real applications/scenarios without architecture changes. New platform gaps get bounded follow-on tasks; no AC-7 lifecycle phase.

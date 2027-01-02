@@ -114,7 +114,7 @@ Parallel oracle path (post-run only):
 |---|---|---|
 | `HypothesisDisposition` | **Legitimate provisional investigation** | Documented non-authoritative; values mirror claim vocabulary but live only on `HypothesisProposal` |
 | `HypothesisProposal` | **Legitimate scenario-domain** | Model-owned provisional semantics; no evidence-ID fields |
-| `ClaimProposal` | **Model-owned semantics only** | `hypothesis_id`, `statement`, `claim_kind`, `rationale`, `replaces_prior_claim` — **no** evidence-ID fields |
+| `ClaimProposal` | **Model-owned semantics only** | `hypothesis_id`, `statement`, `claim_kind`, `rationale`, `replaces_prior_claim` - **no** evidence-ID fields |
 | `ClaimEvidenceAttribution` | **Domain-owned evidence binding** | Pure deterministic policy in `claim_evidence_attribution.py` |
 | `IncidentReasoningProposal` | **Legitimate scenario-domain** | Structured model output; drives gathering intent, not final authority |
 | `CompletionIntent` | **Legitimate provisional** | Maps to `completion_mode`; gated by critic + claim resolutions |

@@ -145,5 +145,5 @@ def test_decision_architecture_declares_decision_system_current_authority() -> N
 
 def test_decision_verification_architecture_declares_migrated_pipeline() -> None:
     arch = _read(_ARCH_VERIFICATION)
-    assert "**Implementation:** **CURRENT / ACTIVE** — compositional Verification Pipeline" in arch
+    assert "**Implementation:** **CURRENT / ACTIVE** - compositional Verification Pipeline" in arch
     assert "legacy Critic verification runtime **retired** (DS-MIG-04)" in arch

@@ -14,7 +14,7 @@ OBS/DIAG enterprise core is **frozen** after FINAL-3 exact-SHA qualification. Ce
 
 ## Change control
 
-- **SAFE_EXTENSION** — new provider/adapter/strategy behind an existing contract; freeze guard stays green.
-- **REQUALIFICATION_REQUIRED** — contract, ownership, bypass, or identity/reconstruction semantics change; guard fails closed (`ObsDiagRequalificationSignal`).
+- **SAFE_EXTENSION** - new provider/adapter/strategy behind an existing contract; freeze guard stays green.
+- **REQUALIFICATION_REQUIRED** - contract, ownership, bypass, or identity/reconstruction semantics change; guard fails closed (`ObsDiagRequalificationSignal`).
 
 Regression entrypoint: `tests/unit/runtime/architecture/test_obs_diag_frozen_boundary_change_control_guard.py` (`pytest -m obs_diag_freeze`).

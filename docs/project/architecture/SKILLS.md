@@ -153,7 +153,7 @@ SkillRegistry
 
 `SkillCatalog` is a name for the module-level bundle catalog in `intergrax/skills/registry/catalog.py` (`register_skill_bundle`, `iter_bundles`); it is not a class.
 
-Enterprise-private Skill catalog discovery (Capability Catalog Stage 7) lists skills from non-public sources with versioned provenance. **Private Skill discovery ≠ `SkillRegistry` availability** — registry materialization still requires `SkillPlugin` bootstrap, `SkillProfile` enablement, and `wire_application_environment()`.
+Enterprise-private Skill catalog discovery (Capability Catalog Stage 7) lists skills from non-public sources with versioned provenance. **Private Skill discovery ≠ `SkillRegistry` availability** - registry materialization still requires `SkillPlugin` bootstrap, `SkillProfile` enablement, and `wire_application_environment()`.
 
 ## AgentContract.skills and allowed_tools
 
@@ -211,8 +211,8 @@ ResolvedSkillRef
 | Tool validation | When `tool_registry` provided, every `tool_id` must exist |
 | Unknown skill | `SkillResolutionError` at resolve / validate |
 | Authority | Resolver **composes contracts**; it does not make autonomous policy decisions |
-| Root version identity | **Agent-declared `SkillManifest` roots are PINNED** — `skill_id` + `version` must equal the materialized `SkillRegistry` manifest |
-| Transitive `requires_skills` | **MATERIALIZED** — logical `skill_id` resolves to the registry materialized version; exact version captured in `resolved_skills` |
+| Root version identity | **Agent-declared `SkillManifest` roots are PINNED** - `skill_id` + `version` must equal the materialized `SkillRegistry` manifest |
+| Transitive `requires_skills` | **MATERIALIZED** - logical `skill_id` resolves to the registry materialized version; exact version captured in `resolved_skills` |
 | Root/transitive conflict | Fail closed when a pinned root version disagrees with registry materialization reachable via the graph |
 | Provenance retention | `AgentRegistry.register()` stores immutable `ResolvedSkillPack` via `get_resolved_skill_pack(agent_id)`; snapshots do not auto-refresh after `register_or_replace()` |
 
@@ -806,6 +806,6 @@ intergrax/skills/providers/<bundle>/
 
 Every shipped `skill_id` **must** have a filled `intergrax/skills/providers/<bundle>/<skill_id>/USAGE.md` (English). Gate: `test_skill_usage_docs.py`.
 
-**Integrax Intelligence (cross-domain capability; architecture and Master Roadmap ratified under OD-INTELLIGENCE-01; complete runtime implementation and qualification not established; W1 NOT_AUTHORIZED):** [`INTEGRAX_INTELLIGENCE.md`](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) — horizontal composition of this domain's authorized mechanisms into goal-driven execution; not a competing runtime, physical tier, or sole execution authority. Semantic ownership remains in this document.
+**Integrax Intelligence (cross-domain capability; architecture and Master Roadmap ratified under OD-INTELLIGENCE-01; complete runtime implementation and qualification not established; W1 NOT_AUTHORIZED):** [`INTEGRAX_INTELLIGENCE.md`](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) - horizontal composition of this domain's authorized mechanisms into goal-driven execution; not a competing runtime, physical tier, or sole execution authority. Semantic ownership remains in this document.
 
 > **Tenant and security:** the cross-cutting tenant and security rules are not stated in this hub. Tenant/scope enters governance with every Execution (see [`GOVERNED_EXECUTION.md`](GOVERNED_EXECUTION.md)); cross-platform tenant isolation is certified (TENANT-X scope) in [`TENANT_X_CROSS_PLATFORM_TENANT_ISOLATION_CERTIFICATION.md`](../maintainers/qualification/TENANT_X_CROSS_PLATFORM_TENANT_ISOLATION_CERTIFICATION.md).

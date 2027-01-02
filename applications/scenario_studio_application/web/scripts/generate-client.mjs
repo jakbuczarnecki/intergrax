@@ -15,7 +15,8 @@ const header = [
   `// openapi.json sha256: ${digest}`,
   "",
 ].join("\n");
-const output = header + lf(astToString(await openapiTS(JSON.parse(document))));
+// Platform descriptions may hold an em dash; repository text uses a plain hyphen.
+const output = header + lf(astToString(await openapiTS(JSON.parse(document)))).replaceAll("\u2014", "-");
 
 if (process.argv.includes("--check")) {
   let committed = "";

@@ -192,6 +192,10 @@ def test_invalid_measurement_is_an_error_not_zero(wall: float, parallel: int) ->
 
 
 _PRODUCT = Path(__file__).resolve().parents[5] / "configs" / "pricing" / "model_price_table.json"
+_W7_ROUTES = {
+    "claude:claude-haiku-4-5-20251001": (0.001, 0.005),
+    "openai:gpt-5.4-mini-2026-03-17": (0.00075, 0.0045),
+}
 
 
 def test_product_table_is_pinned_and_every_route_is_verified_or_unpriced() -> None:
@@ -207,7 +211,8 @@ def test_product_table_is_pinned_and_every_route_is_verified_or_unpriced() -> No
             assert entry["note"].strip()  # the reason it is unpriced
         else:
             priced.add(key)
-            assert entry["source_url"].startswith("https://") and entry["retrieved_on"] == "2026-12-13"
+            assert entry["source_url"].startswith("https://")
+            assert entry["retrieved_on"] == ("2026-12-26" if key in _W7_ROUTES else "2026-12-13")
     assert priced == {
         "openai:gpt-4.1",
         "openai:gpt-4.1-mini",
@@ -215,7 +220,15 @@ def test_product_table_is_pinned_and_every_route_is_verified_or_unpriced() -> No
         "openai:gpt-4o-mini",
         "openrouter:openai/gpt-4o-mini",
         "cohere:command-r-plus-08-2024",
+        *_W7_ROUTES,
     }
+    assert source.price_ref == "INTERGRAX-MODEL-PRICES-v4-2026-12-26"
+    for route, rates in _W7_ROUTES.items():
+        provider, _, model_id = route.partition(":")
+        price = source.price_for(model_id, provider)
+        assert price is not None and (price.input_per_1k, price.output_per_1k) == rates
+    # The registry slug is "claude": the vendor name is not a route.
+    assert source.price_for("claude-haiku-4-5-20251001", "anthropic") is None
     mini = source.price_for("gpt-4o-mini", "openai")
     assert mini is not None and (mini.input_per_1k, mini.output_per_1k) == (0.00015, 0.0006)
     # Self-hosted and unverified routes are never zero.

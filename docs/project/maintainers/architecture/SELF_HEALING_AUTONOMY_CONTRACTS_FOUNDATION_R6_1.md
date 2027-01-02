@@ -1,6 +1,6 @@
 # Self-Healing Autonomy Contracts Foundation (R6.1)
 
-**Status:** Implemented — contracts and plugin orchestration only. No execution, lifecycle, or spine integration.
+**Status:** Implemented - contracts and plugin orchestration only. No execution, lifecycle, or spine integration.
 
 ## Cel
 
@@ -27,7 +27,7 @@ AutonomyControlDecision
 Decision Authority (poza R6.1)
         |
         v
-AutonomyExecutionGuard (kontrakt — niewpięty)
+AutonomyExecutionGuard (kontrakt - niewpięty)
         |
         v
 Execution Spine (bez zmian)
@@ -37,28 +37,28 @@ Execution Spine (bez zmian)
 
 | Artefakt | Lokalizacja | Rola |
 |----------|-------------|------|
-| `AutonomyLevel` | `contracts/.../autonomy/level.py` | Poziomy postawy; `FULL_AUTONOMY` tylko kontrakt — aktywacja runtime odrzucana |
-| `AutonomyDecisionContext` | `context.py` | Id rekomendacji, wymagany poziom, refs kontekstu, audyt — bez executor/command |
+| `AutonomyLevel` | `contracts/.../autonomy/level.py` | Poziomy postawy; `FULL_AUTONOMY` tylko kontrakt - aktywacja runtime odrzucana |
+| `AutonomyDecisionContext` | `context.py` | Id rekomendacji, wymagany poziom, refs kontekstu, audyt - bez executor/command |
 | `AutonomyControlRequest` | `request.py` | Wiązanie `StrategyRecommendation` z kontekstem |
-| `AutonomyControlDecision` | `decision.py` | Wynik klasyfikacji — nie jest poleceniem wykonania |
+| `AutonomyControlDecision` | `decision.py` | Wynik klasyfikacji - nie jest poleceniem wykonania |
 | `AutonomyAuditBundle` | `audit.py` | Korelacja tenant/investigation/problem |
 
 ## Kontrakty (plugin points)
 
 | Port | Odpowiedzialność |
 |------|------------------|
-| `AutonomyControlEngine` | Orkiestracja oceny — bez wykonania i wyboru strategii |
+| `AutonomyControlEngine` | Orkiestracja oceny - bez wykonania i wyboru strategii |
 | `AutonomyPolicy` | Zasady postawy (np. przyszłe `RiskBasedAutonomyPolicy`) |
-| `AutonomyRiskEvaluator` | Ocena ryzyka — bez algorytmu scoringu w R6.1 |
-| `HumanApprovalRequirementResolver` | Czy wymagany człowiek — bez UI/workflow |
-| `AutonomyExecutionGuard` | Przyszła brama przed executorami — tylko `check()` |
-| `AutonomyRepository` | Persystencja decyzji — port domenowy |
+| `AutonomyRiskEvaluator` | Ocena ryzyka - bez algorytmu scoringu w R6.1 |
+| `HumanApprovalRequirementResolver` | Czy wymagany człowiek - bez UI/workflow |
+| `AutonomyExecutionGuard` | Przyszła brama przed executorami - tylko `check()` |
+| `AutonomyRepository` | Persystencja decyzji - port domenowy |
 
 ## Implementacje domyślne (runtime)
 
 | Klasa | Zachowanie |
 |-------|------------|
-| `DefaultAutonomyPolicy` | `RECOMMEND_ONLY` — bezpieczny domyślny tryb |
+| `DefaultAutonomyPolicy` | `RECOMMEND_ONLY` - bezpieczny domyślny tryb |
 | `DefaultAutonomyRiskEvaluator` | Neutralny `UNKNOWN` band |
 | `DefaultHumanApprovalRequirementResolver` | Approval przy `APPROVAL_REQUIRED` lub ryzyku HIGH/CRITICAL |
 | `PluginAutonomyControlEngine` | DI pluginów, konserwatywne scalanie poziomów |
@@ -67,11 +67,11 @@ Execution Spine (bez zmian)
 
 ## Granice authority
 
-- **R5.3** — rekomenduje (doradca).
-- **R5.6** — audyt zmian wiedzy (równoległy concern, refs opcjonalne w kontekście).
-- **R6.1 engine** — klasyfikuje postawę autonomii.
-- **Decision authority** — decyduje o działaniu (poza ten pakiet).
-- **Guard + spine** — wykonanie (bez zmian w R6.1).
+- **R5.3** - rekomenduje (doradca).
+- **R5.6** - audyt zmian wiedzy (równoległy concern, refs opcjonalne w kontekście).
+- **R6.1 engine** - klasyfikuje postawę autonomii.
+- **Decision authority** - decyduje o działaniu (poza ten pakiet).
+- **Guard + spine** - wykonanie (bez zmian w R6.1).
 
 ## Czego jeszcze nie implementujemy
 
@@ -90,4 +90,4 @@ Execution Spine (bez zmian)
 
 ## Testy
 
-`tests/unit/runtime/self_healing/test_autonomy_contracts_r6_1.py` — poziomy, domyślna polityka, wymienność pluginów, brak coupling z execution.
+`tests/unit/runtime/self_healing/test_autonomy_contracts_r6_1.py` - poziomy, domyślna polityka, wymienność pluginów, brak coupling z execution.

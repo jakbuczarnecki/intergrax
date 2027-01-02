@@ -4,7 +4,7 @@
 **Status:** CLOSED
 **Implementation roadmap:** COMPLETE
 **Architecture:** FROZEN
-**Final production verdict:** PRODUCTION-GRADE — ROADMAP COMPLETE
+**Final production verdict:** PRODUCTION-GRADE - ROADMAP COMPLETE
 **Documentation:** COMPLETE
 **Closed:** 2026-09-02
 
@@ -159,11 +159,11 @@ Historical criteria evaluated at PLUGIN-9 closeout (2026-08-12) and reaffirmed a
 
 ### Production readiness
 
-`PRODUCTION-GRADE — ROADMAP COMPLETE`
+`PRODUCTION-GRADE - ROADMAP COMPLETE`
 
 ### Documentation
 
-`COMPLETE` — see [`PLATFORM_PLUGIN_DOCUMENTATION_CLOSEOUT.md`](PLATFORM_PLUGIN_DOCUMENTATION_CLOSEOUT.md)
+`COMPLETE` - see [`PLATFORM_PLUGIN_DOCUMENTATION_CLOSEOUT.md`](PLATFORM_PLUGIN_DOCUMENTATION_CLOSEOUT.md)
 
 ### Cross-flow
 
@@ -183,7 +183,7 @@ Historical criteria evaluated at PLUGIN-9 closeout (2026-08-12) and reaffirmed a
 
 ### Remaining maturity boundaries
 
-Separate future maturity programs — not unfinished Platform Plugins work:
+Separate future maturity programs - not unfinished Platform Plugins work:
 
 - universal production qualification rollout
 - Tier-0 / Tool / RAG typed evidence expansion
@@ -302,7 +302,7 @@ Extends PLUGIN-7 qualification for **provider-scoped** evidence without a new qu
 
 Accepted audit unit [`PLATFORM_EXTENSIBILITY`](../../audit_results/2026-08-18/PLATFORM_EXTENSIBILITY.md) (**FAIL**, 6 ACCEPTED findings, `audited_sha` `70c947c889f40222e5efb191241bdd8fa9035b17`, operator accepted 2026-08-21). Canonical architecture target: [`architecture/PLATFORM_PLUGINS.md`](../../architecture/PLATFORM_PLUGINS.md) - [Protocol v2 platform extensibility target invariants (2026-08-18)](../../architecture/PLATFORM_PLUGINS.md#protocol-v2-platform-extensibility-target-invariants-2026-08-18).
 
-**Status rule:** all blocks below are **ACCEPTED / PLANNED** only — separate future maturity program, not unfinished Platform Plugins work. Do **not** mark IMPLEMENTED, VERIFIED, CLOSED, or DONE in this section. Do **not** reopen historical PLATFORM-PLUGIN-1..9 rows. Cross-link **PROVIDER-QUAL** (§ PROVIDER-QUAL track) for provider-scoped evidence - do not duplicate or overwrite ongoing PROVIDER-QUAL work.
+**Status rule:** all blocks below are **ACCEPTED / PLANNED** only - separate future maturity program, not unfinished Platform Plugins work. Do **not** mark IMPLEMENTED, VERIFIED, CLOSED, or DONE in this section. Do **not** reopen historical PLATFORM-PLUGIN-1..9 rows. Cross-link **PROVIDER-QUAL** (§ PROVIDER-QUAL track) for provider-scoped evidence - do not duplicate or overwrite ongoing PROVIDER-QUAL work.
 
 ### PLATFORM-EXTENSIBILITY-QUALIFICATION-AUTHORITY-INTEGRITY
 

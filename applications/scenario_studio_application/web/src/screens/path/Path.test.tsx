@@ -83,6 +83,16 @@ describe("Path", () => {
     expect(discover.getByText("1 d 0 h after the step before")).toBeTruthy();
   });
 
+  it("links the deployment and monitoring steps to their screens", async () => {
+    show(handlers(11));
+    for (const [name, slug] of [
+      ["Deployment and schedule", "operation"],
+      ["Monitoring", "monitoring"],
+    ] as const) {
+      expect((await row(name)).getByRole("link").getAttribute("href")).toBe(`/scenarios/REF-1/${slug}`);
+    }
+  });
+
   it("never shows realized value as reached", async () => {
     show(handlers(11));
     const value = await row("Realized value");

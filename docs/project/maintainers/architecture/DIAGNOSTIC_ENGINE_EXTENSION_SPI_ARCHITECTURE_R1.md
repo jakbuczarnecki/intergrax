@@ -1,4 +1,4 @@
-# Central Diagnostic Engine — Extension SPI (R5 / R1 delivery)
+# Central Diagnostic Engine - Extension SPI (R5 / R1 delivery)
 
 **Task:** `DIAGNOSTIC-ENGINE-EXTENSION-SPI-ARCHITECTURE-R1`
 
@@ -46,7 +46,7 @@ Plugin failure: **`PLUGIN_UNAVAILABLE`**, read status **`DEGRADED`**, central di
 
 ## Registry
 
-`DiagnosticExtensionRegistry` — discovery at bootstrap, duplicate stable id → `DiagnosticExtensionConfigurationError`.
+`DiagnosticExtensionRegistry` - discovery at bootstrap, duplicate stable id → `DiagnosticExtensionConfigurationError`.
 
 ## Read model
 

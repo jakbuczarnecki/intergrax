@@ -151,9 +151,10 @@ function measurement(facts: Facts, scenarioId: string, text: RowTexts): Row {
   return { ...row, state: "done", moment: approval.created_at, by, note: t.measurement.approved(plan.version) };
 }
 
-function schedule(facts: Facts, text: RowTexts): Row {
+function schedule(facts: Facts, scenarioId: string, text: RowTexts): Row {
   const t = text.path;
-  const row: Row = { id: "schedule", name: t.step.schedule, state: "notReached", note: t.schedule.notDeployed };
+  const to = `/scenarios/${encodeURIComponent(scenarioId)}/operation`;
+  const row: Row = { id: "schedule", name: t.step.schedule, state: "notReached", note: t.schedule.notDeployed, to };
   const { deployment, incident } = facts;
   if (incident && !incident.resumption) {
     const stopped = { moment: incident.suspended_at, by: incident.suspended_by, note: t.schedule.stopped };
@@ -169,9 +170,10 @@ function schedule(facts: Facts, text: RowTexts): Row {
   return { ...row, ...waiting, note: t.schedule.unscheduled };
 }
 
-function monitoring(facts: Facts, text: RowTexts): Row {
+function monitoring(facts: Facts, scenarioId: string, text: RowTexts): Row {
   const t = text.path;
-  const row: Row = { id: "monitoring", name: t.step.monitoring, state: "notReached", note: t.monitoring.noPlan };
+  const to = `/scenarios/${encodeURIComponent(scenarioId)}/monitoring`;
+  const row: Row = { id: "monitoring", name: t.step.monitoring, state: "notReached", note: t.monitoring.noPlan, to };
   if (!facts.limits) {
     return row;
   }
@@ -190,8 +192,8 @@ export function pathRows(facts: Facts, scenarioId: string, text: RowTexts): Row[
     ...AFTER_LINKS.map((id) => lifecycle(id, facts, scenarioId, text)),
     proposal(facts, scenarioId, text),
     measurement(facts, scenarioId, text),
-    schedule(facts, text),
-    monitoring(facts, text),
+    schedule(facts, scenarioId, text),
+    monitoring(facts, scenarioId, text),
   ];
 
   // The first step that is not done waits for a person, since the latest record of the steps before it.

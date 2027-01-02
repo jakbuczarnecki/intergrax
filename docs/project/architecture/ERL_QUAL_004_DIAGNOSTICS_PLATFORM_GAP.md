@@ -1,4 +1,4 @@
-# ERL-QUAL-004 — platform diagnostics gap (ERL-QUAL-004 Diagnostics Integration)
+# ERL-QUAL-004 - platform diagnostics gap (ERL-QUAL-004 Diagnostics Integration)
 
 ## Business requirement
 
@@ -28,12 +28,12 @@ Attempting to “integrate” by adding scenario-local engines, duplicate DTOs, 
 
 | Layer | Artifact | Role |
 | --- | --- | --- |
-| Public persistence | `intergrax.contracts.diagnostics` (`ProblemPersistence`, `PersistedProblem`, `ProblemId`, `ProblemStatus`) | Durable Problem rows — **read/write ports only**, no emission API |
-| Public investigation enums | `intergrax.contracts.diagnostic_investigation` (`DiagnosticRecommendationKind`, `DiagnosticInvestigationSeverity`, …) | Operator read projection vocabulary — **not** write/emission |
-| Public extension | `intergrax.contracts.diagnostic_extension_evidence` | Enrichment SPI — assumes central Problem spine already exists |
-| Observability spine | `intergrax.contracts.tracing.DiagnosticPayload`, `TraceEvent` | Typed payloads on trace events — **not** central diagnostics |
-| Narrow public observer | `intergrax.contracts.execution_evidence.persistence_reliability_diagnostics_contract` | Persistence reliability decisions only — **not** ERL external-effect uncertainty |
-| Runtime (internal) | `DiagnosticOrchestrator`, `ProblemLifecycleEngine`, `PlatformProblemSignal`, `DiagnosticInvestigationView`, `TerminalExecutionDiagnosticTrigger` | Canonical diagnostics processing — **not** a documented public boundary for applications/proofs |
+| Public persistence | `intergrax.contracts.diagnostics` (`ProblemPersistence`, `PersistedProblem`, `ProblemId`, `ProblemStatus`) | Durable Problem rows - **read/write ports only**, no emission API |
+| Public investigation enums | `intergrax.contracts.diagnostic_investigation` (`DiagnosticRecommendationKind`, `DiagnosticInvestigationSeverity`, …) | Operator read projection vocabulary - **not** write/emission |
+| Public extension | `intergrax.contracts.diagnostic_extension_evidence` | Enrichment SPI - assumes central Problem spine already exists |
+| Observability spine | `intergrax.contracts.tracing.DiagnosticPayload`, `TraceEvent` | Typed payloads on trace events - **not** central diagnostics |
+| Narrow public observer | `intergrax.contracts.execution_evidence.persistence_reliability_diagnostics_contract` | Persistence reliability decisions only - **not** ERL external-effect uncertainty |
+| Runtime (internal) | `DiagnosticOrchestrator`, `ProblemLifecycleEngine`, `PlatformProblemSignal`, `DiagnosticInvestigationView`, `TerminalExecutionDiagnosticTrigger` | Canonical diagnostics processing - **not** a documented public boundary for applications/proofs |
 
 **Enterprise Reliability Layer:** `intergrax/contracts/enterprise_reliability/**` defines governance, evidence, recovery decisions but **no diagnostic emission or Problem correlation contract**.
 
@@ -41,14 +41,14 @@ Attempting to “integrate” by adding scenario-local engines, duplicate DTOs, 
 
 - **Duplicate model:** A `PaymentDiagnosticEngine` or parallel `diagnostic_records` tuple of ad-hoc DTOs would recreate `DiagnosticInvestigationView` / `ProblemOccurrence` semantics outside the platform spine.
 - **Trace masquerading as diagnostics:** More `TraceEvent` payloads (including per-step spam) do not satisfy “why it matters” without a distinct operator finding + recommendation lifecycle.
-- **Runtime bypass:** Wiring `DiagnosticOrchestrator` only inside the proof scenario would require `intergrax.runtime.diagnostics` imports in orchestration code — forbidden by qualification architecture and inconsistent with hosted-application integration (`HostedApplicationDiagnosticEventPublisher`).
+- **Runtime bypass:** Wiring `DiagnosticOrchestrator` only inside the proof scenario would require `intergrax.runtime.diagnostics` imports in orchestration code - forbidden by qualification architecture and inconsistent with hosted-application integration (`HostedApplicationDiagnosticEventPublisher`).
 - **Semantic distortion:** Mapping UNKNOWN / reconciliation exhaustion / governance block into existing `DiagnosticFindingKind` (execution failure, lifecycle anomaly) would misrepresent proven facts and break operator trust.
 
 ## Required future architecture (no implementation decision here)
 
 Design a **generic** (domain-neutral) reliability diagnostics bridge, owned by platform/runtime + ERL contracts, for example:
 
-1. **Public emission contract** (contracts layer): observer or signal port for external-effect uncertainty episodes, reconciliation disposition, evidence sufficiency, resolution/governance/recovery posture — with stable correlation fields and evidence refs.
+1. **Public emission contract** (contracts layer): observer or signal port for external-effect uncertainty episodes, reconciliation disposition, evidence sufficiency, resolution/governance/recovery posture - with stable correlation fields and evidence refs.
 2. **Problem grouping strategy** (runtime): reconcile occurrences by `correlation_id` / reliability case identity / external-effect contract id (not payment-specific hard-coding in `intergrax/`).
 3. **Operator read projection** (runtime read models): extend investigation composition to surface reliability timeline entries (see existing `DiagnosticTimelineEntryKind.GOVERNANCE`) from **canonical ERL journal / decision artifacts**, not from proof-local logs.
 4. **Execution-engine integration point:** document how lab/proof runs and hosted runs both feed the same port (today proof runs bypass `TerminalExecutionDiagnosticTrigger`).

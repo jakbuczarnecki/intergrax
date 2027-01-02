@@ -16,13 +16,17 @@ from enum import Enum, StrEnum
 from typing import Protocol
 
 from intergrax.contracts.canonical_payload_hash import canonical_json_bytes
+from intergrax.contracts.evaluation_contracts import EvalRun, EvaluatorOutcomeStatus
 from intergrax.memory.contracts.enterprise_memory_record import MemoryRecordTrust
 from intergrax.runtime.adaptive.agent_design_search.archive import AgentDesignArchive
 from intergrax.runtime.adaptive.agent_design_search.contracts import (
     W2_SURFACE_CHANGE_SCOPE,
     AdasChangeScope,
+    AgentCandidateEvidenceBundle,
     SearchSelectionOutcome,
     W1TerminalEvidenceOutcome,
+    W2CompositeConfigurationDelta,
+    W2MultiSurfaceConfigurationDelta,
     evidence_bundle_id_for_candidate,
     verify_evidence_bundle_digest,
 )
@@ -38,6 +42,10 @@ class ExperienceQualificationError(ExperienceError):
 
 class ExperiencePublicationDenied(ExperienceError):
     """No authority consented to publish this experience as trusted knowledge."""
+
+
+class ExperiencePublicationFailed(ExperiencePublicationDenied):
+    """Memory did not complete the write; the experience must not be assumed to be stored."""
 
 
 class ExperienceOutcome(StrEnum):
@@ -79,6 +87,9 @@ class AdasExperienceReference:
     baseline_evaluation_digest: str
     candidate_evaluation_digest: str
     observed_at: datetime
+    # Read for counterexamples only; unknown is harmful. Derived from the sealed evidence, so it is not
+    # part of the identity and a record published before it keeps its id.
+    harmful: bool = True
 
     @property
     def experience_id(self) -> str:
@@ -135,6 +146,33 @@ class DenyingExperienceAuthority:
         return False
 
 
+def shows_no_regression(bundle: AgentCandidateEvidenceBundle) -> bool:
+    """True only when the sealed runs prove the candidate failed nothing the baseline passed.
+
+    Every evaluator verdict counts (safety, golden, negative and adversarial). A missing or pending
+    verdict, or a robustness policy whose held-out and repeat runs are not sealed, proves nothing.
+    """
+    if "robustness" in (bundle.selection_policy or {}):
+        return False
+    baseline, candidate = _verdicts(bundle.baseline_eval_run), _verdicts(bundle.candidate_eval_run)
+    if baseline is None or candidate is None or baseline.keys() != candidate.keys():
+        return False
+    return not any(
+        status is EvaluatorOutcomeStatus.PASSED and candidate[key] is not EvaluatorOutcomeStatus.PASSED
+        for key, status in baseline.items()
+    )
+
+
+def _verdicts(run: EvalRun | None) -> dict[tuple[str, str], EvaluatorOutcomeStatus] | None:
+    """Verdict per evaluator and scenario; None when the run does not settle every one exactly once."""
+    if run is None:
+        return None
+    verdicts = {(item.evaluator_id, item.scenario_id): item.status for item in run.outcomes}
+    if not verdicts or len(verdicts) != len(run.outcomes) or EvaluatorOutcomeStatus.PENDING in verdicts.values():
+        return None
+    return verdicts
+
+
 def derive_experience_reference(
     archive: AgentDesignArchive,
     *,
@@ -168,6 +206,8 @@ def derive_experience_reference(
         raise ExperienceQualificationError("abstention is not experience")
     record = bundle.candidate_record
     delta = record.configuration_delta
+    if isinstance(delta, (W2CompositeConfigurationDelta, W2MultiSurfaceConfigurationDelta)):
+        raise ExperienceQualificationError("experience records a single surface change")
     change_scope = W2_SURFACE_CHANGE_SCOPE.get(delta.admitted_field)
     if change_scope is None:
         raise ExperienceQualificationError("delta is outside the admitted surfaces")
@@ -195,6 +235,7 @@ def derive_experience_reference(
         ),
         change_scope=change_scope,
         outcome=outcome,
+        harmful=outcome is ExperienceOutcome.COUNTEREXAMPLE and not shows_no_regression(bundle),
         evidence_bundle_id=bundle.bundle_id,
         evidence_bundle_digest=bundle.bundle_digest,
         baseline_evaluation_digest=bundle.baseline_eval_run.result_digest,

@@ -1,10 +1,10 @@
-# HARNESS-02-ADR1 — Canonical Execution Time Authority & Durable Deadline Semantics
+# HARNESS-02-ADR1 - Canonical Execution Time Authority & Durable Deadline Semantics
 
 | Field | Value |
 | ----- | ----- |
 | **Status** | **ACCEPTED** (architecture + contract design; implementation in HARNESS-02-R1+) |
 | **Date** | 2026-09-19 |
-| **Parent audit** | HARNESS-02 (`a1e22784b390285826c97906b6edd10e36b835a7` — ancestor of ADR baseline) |
+| **Parent audit** | HARNESS-02 (`a1e22784b390285826c97906b6edd10e36b835a7` - ancestor of ADR baseline) |
 | **Qualification catalog** | `tests/qualification/harness_02/catalog.py` |
 | **R1 manifest** | [`HARNESS_02_R1_QUALIFICATION_MANIFEST.md`](../qualification/HARNESS_02_R1_QUALIFICATION_MANIFEST.md) |
 
@@ -20,7 +20,7 @@ Independent HARNESS-02 qualification remains **BLOCKED** on three confirmed bloc
 | **B2** | First physical tool attempt may start after `cancellation_requested` | Cooperative cancel is not checked in `_prepare_invocation` before side effect |
 | **B3** | Durable resume/redelivery preserves ledger counters but remints full process-local monotonic deadline from `RunBudget` | Worker restart can grant a fresh wall allowance inconsistent with run SLA |
 
-Additional debt **D1**: parallel authorities — `ActiveExecutionBudgetState.global_deadline_monotonic` vs `RuntimeState.started_at_utc` / `BudgetEnforcer.check_wall_time`.
+Additional debt **D1**: parallel authorities - `ActiveExecutionBudgetState.global_deadline_monotonic` vs `RuntimeState.started_at_utc` / `BudgetEnforcer.check_wall_time`.
 
 Remediation must not be local `if monotonic > deadline` patches; one contract-driven model is required.
 
@@ -71,15 +71,15 @@ Remediation must not be local `if monotonic > deadline` patches; one contract-dr
 
 ## D. Options (durable representation)
 
-### Model A — durable absolute UTC deadline (`deadline_at_utc`)
+### Model A - durable absolute UTC deadline (`deadline_at_utc`)
 
 Persist timezone-aware UTC instant. On worker: `remaining = max(0, deadline_at_utc - now_utc)`; project `local_monotonic_deadline = monotonic() + remaining`.
 
-### Model B — durable remaining wall budget (`remaining_wall_time_seconds`)
+### Model B - durable remaining wall budget (`remaining_wall_time_seconds`)
 
 Persist a float budget; subtract active compute before checkpoint. Downtime/pause semantics are ambiguous and race-prone.
 
-### Model C — hybrid (durable UTC authority + monotonic projection)
+### Model C - hybrid (durable UTC authority + monotonic projection)
 
 Same durable field as A; monotonic is **derived per process** and never persisted.
 
@@ -87,7 +87,7 @@ Same durable field as A; monotonic is **derived per process** and never persiste
 
 ## E. Decision
 
-**SELECTED MODEL: C (hybrid)** — durable **`deadline_at_utc`** (optional `None` = no global deadline) as SSOT; **`global_deadline_monotonic` on `ActiveExecutionBudgetState` becomes a runtime projection only**, recomputed on root bind, resume, and redelivery from SSOT + injected clocks.
+**SELECTED MODEL: C (hybrid)** - durable **`deadline_at_utc`** (optional `None` = no global deadline) as SSOT; **`global_deadline_monotonic` on `ActiveExecutionBudgetState` becomes a runtime projection only**, recomputed on root bind, resume, and redelivery from SSOT + injected clocks.
 
 **Rejected:**
 
@@ -139,14 +139,14 @@ Pre-effect enforcement owner = ExecutionProtectedWorkAdmissionPort (contracts) i
 | **queue redelivery** | Same as resume; identical `deadline_at_utc` for `run_id` |
 | **checkpoint resume** | Load SSOT before bind; fail-closed if missing/corrupt on existing run |
 | **human pause / HITL** | **Global wall SLA keeps running** (enterprise default). Pausing *active compute* only is a future **separate** `ActiveExecutionTimeBudget` (type G), not mixed into global deadline |
-| **host shutdown deadline** | Type D — caps worker drain only; does not extend run SLA |
+| **host shutdown deadline** | Type D - caps worker drain only; does not extend run SLA |
 | **detached work** | New run → new authority; same-run background → same run deadline |
 
 ### Clock semantics (explicit)
 
 > **Does global execution wall-time run during worker crash, queue wait, pause, checkpoint, and human wait?**
 
-**Yes** for crash, queue wait, checkpoint I/O, and human wait — the durable `deadline_at_utc` is wall-clock from root authority creation. **Pause does not freeze** the global SLA in this ADR. If product later requires freeze, introduce type **G** (`active_execution_time`) without overloading global deadline.
+**Yes** for crash, queue wait, checkpoint I/O, and human wait - the durable `deadline_at_utc` is wall-clock from root authority creation. **Pause does not freeze** the global SLA in this ADR. If product later requires freeze, introduce type **G** (`active_execution_time`) without overloading global deadline.
 
 Precision: **microseconds** in UTC (`datetime` timezone-aware UTC); APIs may round to milliseconds for provider timeouts.
 
@@ -156,7 +156,7 @@ Precision: **microseconds** in UTC (`datetime` timezone-aware UTC); APIs may rou
 
 ## H. Pre-effect enforcement
 
-### Ordering (tool path — **selected**)
+### Ordering (tool path - **selected**)
 
 ```text
 registry / invoker bind
@@ -170,7 +170,7 @@ registry / invoker bind
 
 ### Child admission
 
-Guard **before** `grant_child_budget`, `mint_child_execution_id`, and delegate — owner: `ChildExecutionRunner` calls admission port first (R1 M3).
+Guard **before** `grant_child_budget`, `mint_child_execution_id`, and delegate - owner: `ChildExecutionRunner` calls admission port first (R1 M3).
 
 ### Matrix
 
@@ -183,7 +183,7 @@ Guard **before** `grant_child_budget`, `mint_child_execution_id`, and delegate �
 | external op | Yes (attempt admission) | Yes | Yes | Reuse `ExternalOperationCancellationPort` + time view |
 | retry | Yes (before scheduling attempt) | Yes | Yes | Backoff cap |
 
-Hard invariant: **expired global deadline → no new protected work** — not configurable via `DeadlinePolicy.allow_after_expiry()`.
+Hard invariant: **expired global deadline → no new protected work** - not configurable via `DeadlinePolicy.allow_after_expiry()`.
 
 ---
 
@@ -211,7 +211,7 @@ Deadline and cancel storage remain distinct lifecycles; guard returns distinguis
 | **Schema** | `schema_version: 1`, `deadline_at_utc: datetime \| null`, `authority_created_at_utc`, `policy_max_wall_time_seconds` (audit only) |
 | **Initialization** | CAS on first root admission for new run; idempotent read on resume |
 | **Concurrency** | Two workers → same loaded `deadline_at_utc`; projection may differ per process but remaining wall time is identical in UTC plane |
-| **Legacy snapshots** | Ledger v1 without deadline record: on resume, **fail-closed** if `max_wall_time_seconds` was set and no authority record (no silent full SLA reset). New runs after R1 deploy create authority. Optional one-time migration job may derive `deadline_at_utc` from trusted `started_at_utc` + limit only when provably consistent — otherwise fail-closed (§110–111) |
+| **Legacy snapshots** | Ledger v1 without deadline record: on resume, **fail-closed** if `max_wall_time_seconds` was set and no authority record (no silent full SLA reset). New runs after R1 deploy create authority. Optional one-time migration job may derive `deadline_at_utc` from trusted `started_at_utc` + limit only when provably consistent - otherwise fail-closed (§110–111) |
 | **TaskCheckpoint** | Identity only; not SSOT for deadline |
 
 ---
@@ -227,7 +227,7 @@ Deadline and cancel storage remain distinct lifecycles; guard returns distinguis
 | **M5** | LLM/integration `min(timeout, remaining)` | Medium | Provider boundary gates |
 | **M6** | Resume/redelivery reload SSOT → projection | High | UE-9 / H02-redelivery |
 | **M7** | `enforce_wall_time_budget` delegates to projection; classify `started_at_utc` | Medium | Budget tick parity |
-| **M8** | HARNESS-02-R1 qualification manifest | — | Full gate suite |
+| **M8** | HARNESS-02-R1 qualification manifest | - | Full gate suite |
 
 ### `started_at_utc`
 
@@ -260,7 +260,7 @@ Unchanged public semantics: requested limit at run creation. **Not** re-applied 
 | provider timeout | Provider error / retry classification; distinct from global deadline |
 | unknown side effect after expiry in-flight | Existing external_operations reconciliation authoritative |
 
-Evidence on exhaustion: `run_id`, `execution_id`, `deadline_at_utc`, `observed_at_utc`, `remaining_seconds=0`, reason code — via existing execution evidence paths.
+Evidence on exhaustion: `run_id`, `execution_id`, `deadline_at_utc`, `observed_at_utc`, `remaining_seconds=0`, reason code - via existing execution evidence paths.
 
 ---
 
@@ -314,11 +314,11 @@ intergrax/runtime/nexus/    (consumes admission / projection adapters only)
 
 Minimal surface (names frozen by this ADR):
 
-- `ExecutionDeadlineAuthoritySnapshot` — durable, versioned
-- `ExecutionDeadlineProjection` — `remaining_seconds`, `is_expired`, `deadline_at_utc`
+- `ExecutionDeadlineAuthoritySnapshot` - durable, versioned
+- `ExecutionDeadlineProjection` - `remaining_seconds`, `is_expired`, `deadline_at_utc`
 - `ExecutionProtectedWorkAdmissionPort.assert_can_start_work(...) -> ExecutionProtectedWorkAdmissionResult`
-- `ExecutionCancellationView` — `is_cancelled()`
-- `ExecutionProtectedWorkAdmissionResult` — `AVAILABLE | EXPIRED | CANCELLED`
+- `ExecutionCancellationView` - `is_cancelled()`
+- `ExecutionProtectedWorkAdmissionResult` - `AVAILABLE | EXPIRED | CANCELLED`
 
 Clock injection: reuse platform UTC/monotonic providers where present; centralize in projection helper (no scattered `datetime.now()` / `time.monotonic()`).
 
@@ -326,7 +326,7 @@ Clock injection: reuse platform UTC/monotonic providers where present; centraliz
 
 ## Remediation follow-up
 
-Next implementation task: **HARNESS-02-R1 — Canonical Pre-Effect Time & Cancellation Enforcement** (per migration table).
+Next implementation task: **HARNESS-02-R1 - Canonical Pre-Effect Time & Cancellation Enforcement** (per migration table).
 
 ---
 

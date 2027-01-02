@@ -2,7 +2,7 @@
 
 **Status:** ARCHITECTURE FROZEN (ME-RB1)  
 **Audience:** Principal/staff engineers, platform architects  
-**Authority:** Current production code, contracts, and architecture gates — not historical audit prose alone.
+**Authority:** Current production code, contracts, and architecture gates - not historical audit prose alone.
 
 The **Capability Marketplace Engine** is the single enterprise **discovery / product / acquisition plane** for Agent, Tool, and Skill capabilities. It composes **Capability Catalog** (federated read, query, rank, govern) with **Marketplace** (product listing, publisher/commercial presentation, availability projection). It is **not** lifecycle authority, **not** execution, and **not** a Decision System.
 
@@ -27,7 +27,7 @@ Provide one reusable plane for:
 
 - Federated capability catalog read and discovery (Agent + Tool + Skill).
 - Marketplace product surface (listings, publisher/commercial metadata, visibility).
-- Governed candidate narrowing (via Capability Catalog governance — not marketplace billing).
+- Governed candidate narrowing (via Capability Catalog governance - not marketplace billing).
 - Typed handoff **intent** to domain lifecycle authorities (`intergrax.contracts.marketplace` lifecycle handoff contracts, ME-RB4).
 
 Support **human** consumers (browse, search, inspect) and **machine** consumers (capability need → discover → rank → govern → recommend → handoff) without duplicating engines per vertical.
@@ -114,7 +114,7 @@ flowchart TB
   HO --> TD
   HO --> SD
 
-  EE["Execution Engine — execution authority"]
+  EE["Execution Engine - execution authority"]
   AD --> EE
   TD --> EE
   SD --> EE
@@ -153,7 +153,7 @@ typed lifecycle handoff
         ↓
 domain-owned lifecycle authority (Agent / Tool / Skill)
         ↓
-Execution Engine (execution only — outside Marketplace)
+Execution Engine (execution only - outside Marketplace)
 ```
 
 **Not Marketplace:** trust authority, governance engine of record, billing/settlement, Nexus orchestration, or runtime registry mutation.
@@ -179,7 +179,7 @@ CapabilityCatalogSource → FederatedCapabilityCatalog → MarketplaceCatalogSer
 | Categories / marketplace browse UX | **COMMON** product (future UI) |
 | Trust labels for **execution** | **AGENT DISTRIBUTION** (qualification, attestation) |
 | Package/version resolution, install, bind, activate | **AGENT DISTRIBUTION** (AC-3 / AC-4) |
-| Dynamic acquisition orchestration | **AGENT DISTRIBUTION** (`dynamic_acquisition.py`) — separate from catalog core |
+| Dynamic acquisition orchestration | **AGENT DISTRIBUTION** (`dynamic_acquisition.py`) - separate from catalog core |
 
 Adapter: `intergrax.capability_catalog.adapters.agent` maps `CatalogSourceProvider` → `CapabilityCatalogSource` (read-only).
 
@@ -204,7 +204,7 @@ CapabilityCatalogSource → common engine
 | Tool identity in federated catalog | **COMMON** + tool adapter (`tools.registry.catalog` read) |
 | Listing / publisher / commercial | **COMMON** |
 | Tool profile, registry, runtime, invocation | **TOOL DOMAIN** / **EXECUTION** |
-| Permissions, enablement, installation | **TOOL DOMAIN** — not marketplace |
+| Permissions, enablement, installation | **TOOL DOMAIN** - not marketplace |
 
 Adapter: `intergrax.capability_catalog.adapters.tool` (+ private enterprise source Stage 7).
 
@@ -230,14 +230,14 @@ CapabilityCatalogSource → common engine
 | --------- | -------------- |
 | Skill identity, manifest digest in catalog | **COMMON** + skill adapter |
 | Composition metadata (required tools/agents) | **SKILL DOMAIN** contracts on entries; listing is **COMMON** |
-| SkillResolver, composition, runtime | **SKILL DOMAIN** — no `execute_skill` in marketplace |
-| Listing must not imply direct execution | **Normative** — discovery only |
+| SkillResolver, composition, runtime | **SKILL DOMAIN** - no `execute_skill` in marketplace |
+| Listing must not imply direct execution | **Normative** - discovery only |
 
 Adapter: `intergrax.capability_catalog.adapters.skill` (+ private skill source).
 
 ---
 
-## 6.1 ME-RB3 — Domain vertical alignment (closed)
+## 6.1 ME-RB3 - Domain vertical alignment (closed)
 
 | Vertical | Domain read surface | Adapter | Common contract | Status |
 | -------- | ------------------- | ------- | --------------- | ------ |
@@ -261,7 +261,7 @@ Capability Marketplace Engine (discovery + MarketplaceCatalogService)
 
 Proof tests: `tests/unit/marketplace/test_me_rb3_domain_vertical_alignment.py`, adapter tests under `tests/unit/capability_catalog/adapters/`, ME-RB2 plugin proof for custom `CapabilityCatalogSource` without core changes.
 
-**External/custom vertical provider proof:** third-party `CapabilityCatalogSource` + matching `MarketplaceMetadataSource` (no default adapter subclasses) federate with Agent/Tool/Skill builtins and surface as `MarketplaceCapabilityListing` via `MarketplaceCatalogService` — **PASSED** (`test_custom_vertical_provider_appears_in_common_marketplace`).
+**External/custom vertical provider proof:** third-party `CapabilityCatalogSource` + matching `MarketplaceMetadataSource` (no default adapter subclasses) federate with Agent/Tool/Skill builtins and surface as `MarketplaceCapabilityListing` via `MarketplaceCatalogService` - **PASSED** (`test_custom_vertical_provider_appears_in_common_marketplace`).
 
 ---
 
@@ -272,13 +272,13 @@ Supported today via:
 - `MarketplaceCatalogService.list_listings` / `get_listing` with optional `query_text` (substring filter on listing fields).
 - Federated catalog snapshots for inspect/browse composition in Tier-3 wiring.
 
-**Gap:** No dedicated human-facing API contract bundle (ME-RB1-007) — behavior exists as library surface only.
+**Gap:** No dedicated human-facing API contract bundle (ME-RB1-007) - behavior exists as library surface only.
 
 ---
 
 ## 8. Machine consumers
 
-**ME-12 (closed):** `MachineCapabilityAcquisitionService` exposes a contract-driven, pluginable acquisition boundary for any machine consumer (Worker, Agent, automation). It orchestrates the **same** marketplace engine as human surfaces — never a parallel machine marketplace.
+**ME-12 (closed):** `MachineCapabilityAcquisitionService` exposes a contract-driven, pluginable acquisition boundary for any machine consumer (Worker, Agent, automation). It orchestrates the **same** marketplace engine as human surfaces - never a parallel machine marketplace.
 
 ```text
 Machine Consumer
@@ -313,7 +313,7 @@ Recommendation != authorization != installation != activation != execution
 Handoff accepted != installed != active != executed
 ```
 
-**ME-12-C1:** Machine acquisition response metadata (including `catalog_federation_completeness`) is built from the same `MarketplaceIntelligencePipelineResult` view as governed recommendations — never a second catalog snapshot read for the same acquire call.
+**ME-12-C1:** Machine acquisition response metadata (including `catalog_federation_completeness`) is built from the same `MarketplaceIntelligencePipelineResult` view as governed recommendations - never a second catalog snapshot read for the same acquire call.
 
 Contracts: `intergrax.contracts.capability_catalog.CapabilityNeed`, `intergrax.contracts.marketplace.acquisition.*`. Implementation: `intergrax.marketplace.acquisition`.
 
@@ -359,7 +359,7 @@ Replaceable variation points (contract-first; defaults are **not** the platform 
 
 Do **not** add empty Protocols without semantics (ME-RB2 scope).
 
-**ME-RB1 gaps:** ME-RB1-002, ME-RB1-003, ME-RB1-004 — **closed in ME-RB2**.
+**ME-RB1 gaps:** ME-RB1-002, ME-RB1-003, ME-RB1-004 - **closed in ME-RB2**.
 
 ---
 
@@ -389,7 +389,7 @@ DOMAIN AUTHORITY (Agent Distribution, Tool domain, Skill domain)
 
 **Invariant:** `HANDOFF_ACCEPTED` ≠ installed ≠ active ≠ routable ≠ executed. Handoff outcome describes delegation to domain authority only.
 
-**Contracts:** generic envelope + typed vertical payloads (`AgentLifecycleHandoffPayload`, `ToolLifecycleHandoffPayload`, `SkillLifecycleHandoffPayload`); plugin `MarketplaceLifecycleHandoffHandler`; explicit `LifecycleHandoffResolver` mapping — no global registry, no `dict[str, Any]` bags.
+**Contracts:** generic envelope + typed vertical payloads (`AgentLifecycleHandoffPayload`, `ToolLifecycleHandoffPayload`, `SkillLifecycleHandoffPayload`); plugin `MarketplaceLifecycleHandoffHandler`; explicit `LifecycleHandoffResolver` mapping - no global registry, no `dict[str, Any]` bags.
 
 **Agent path:** `AgentMarketplaceLifecycleHandoffHandler` → `AgentMarketplaceLifecycleHandoffPort` (`intergrax.contracts.agent_distribution`) with optional `AgentDistributionAcquisitionBridge` → `DynamicAgentAcquisitionPort`. Typed `DynamicAgentAcquisitionError` maps to `DOMAIN_UNAVAILABLE`; unexpected errors propagate.
 
@@ -406,12 +406,12 @@ Proof: `tests/unit/marketplace/test_me_rb4_lifecycle_handoff.py`, `tests/unit/ma
 ## 12. Governance boundary
 
 - **Governance narrowing** during discovery: Capability Catalog `CapabilityGovernanceEvaluator` + vertical adapter evaluators.
-- **Governance engine of record:** platform Governance contracts — marketplace does not adjudicate enterprise policy alone.
+- **Governance engine of record:** platform Governance contracts - marketplace does not adjudicate enterprise policy alone.
 - Marketplace commercial metadata **must not** influence governance or ranking (enforced by separation of imports in architecture gates).
 
-**Ownership (ME-6):** Marketplace **consumes** governed results (`GovernedCapabilityCandidate`). Capability Catalog governance **composes** decision evidence from independent inputs. Trust and availability **authorities remain domain-owned** — catalog governance consumes read-only projections (`CapabilityAgentGovernanceEvidence`, `CapabilityToolGovernanceEvidence`, `CapabilitySkillGovernanceEvidence`, Stage-3 `AvailabilityDisposition`), never Agent Distribution verification, tool runtime state, or skill runtime activation.
+**Ownership (ME-6):** Marketplace **consumes** governed results (`GovernedCapabilityCandidate`). Capability Catalog governance **composes** decision evidence from independent inputs. Trust and availability **authorities remain domain-owned** - catalog governance consumes read-only projections (`CapabilityAgentGovernanceEvidence`, `CapabilityToolGovernanceEvidence`, `CapabilitySkillGovernanceEvidence`, Stage-3 `AvailabilityDisposition`), never Agent Distribution verification, tool runtime state, or skill runtime activation.
 
-**Invariant:** `ranked != admissible`; `trusted != available != policy allowed`. Trust and availability are evidence dimensions — not automatic allow shortcuts.
+**Invariant:** `ranked != admissible`; `trusted != available != policy allowed`. Trust and availability are evidence dimensions - not automatic allow shortcuts.
 
 **Evaluator failure semantics (ME-6-C1):** Fail-closed applies to known contractual evaluator unavailability (`CapabilityGovernanceEvaluatorUnavailableError` → `BLOCKED` + `EVALUATOR_FAILURE` in `STRICT`). Unexpected programming defects remain visible and propagate. Malformed evaluator output remains `CapabilityGovernanceError` (integrity), not `EVALUATOR_FAILURE`.
 
@@ -494,7 +494,7 @@ Marketplace operation
         external telemetry adapters (out of core scope)
 ```
 
-Correlation reuses marketplace-scoped `discovery_correlation_id` (and optional `query_correlation_id`) via `MarketplaceObservationContext` — **not** execution `run_id` / Nexus IDs.
+Correlation reuses marketplace-scoped `discovery_correlation_id` (and optional `query_correlation_id`) via `MarketplaceObservationContext` - **not** execution `run_id` / Nexus IDs.
 
 Stage diagnostics emit counts, strategy/ranker/evaluator IDs, and evidence **references** only. Handoff traceability additionally binds `CapabilityHandoffEnvelope`, `CapabilityMarketplaceExplicitSelection`, optional `CapabilityHandoffTraceEvidenceConsumer` (observational only), and mandatory `CapabilityHandoffDeliveryAdmission` (delivery idempotency authority).
 
@@ -543,7 +543,7 @@ HANDOFF_ACCEPTED != INSTALLED != ACTIVE != EXECUTED
 
 Default composition uses `NoOpMarketplaceDiagnosticObserver`. Observer failure policy is explicit (`BEST_EFFORT` default; `STRICT` optional). **Not** `RuntimeEvent`, **not** execution lineage, **not** `CapabilityUsageEvent`.
 
-V1 usage events remain at execution/domain boundaries via Capability Metering — not inside marketplace listing or handoff delivery code.
+V1 usage events remain at execution/domain boundaries via Capability Metering - not inside marketplace listing or handoff delivery code.
 
 ---
 
@@ -565,7 +565,7 @@ Canonical flow:
 ```text
 Exact capability release (provenance on usage event)
         ↓
-authoritative usage producer (domain / execution boundary — not listing views)
+authoritative usage producer (domain / execution boundary - not listing views)
         ↓
 CapabilityUsageEvent (immutable factual measurement)
         ↓
@@ -580,7 +580,7 @@ Marketplace listing/search/recommendation **must not** emit capability usage eve
 
 ## 18. Commercial boundary
 
-Publisher and commercial metadata are **presentation** contracts only (`MarketplaceCommercialMetadata`: labels, display price text, opaque `pricing_reference` — not charge authority). No checkout, purchase, or grant APIs in marketplace package (forbidden API names gated by tests). No `calculate_price`, invoicing, or settlement in marketplace core.
+Publisher and commercial metadata are **presentation** contracts only (`MarketplaceCommercialMetadata`: labels, display price text, opaque `pricing_reference` - not charge authority). No checkout, purchase, or grant APIs in marketplace package (forbidden API names gated by tests). No `calculate_price`, invoicing, or settlement in marketplace core.
 
 ---
 
@@ -641,7 +641,7 @@ HarnessHostRuntime.execution.execute(Task)
 deterministic tool output
 ```
 
-**ME-14 invariants:** Tool acquisition is domain-owned; Marketplace never mutates `ToolRegistry`; selected release is exact and fail-closed; registry read retains release identity for audit; execution resolves activated tools through the public host execution boundary — reference fixtures are not lifecycle authority.
+**ME-14 invariants:** Tool acquisition is domain-owned; Marketplace never mutates `ToolRegistry`; selected release is exact and fail-closed; registry read retains release identity for audit; execution resolves activated tools through the public host execution boundary - reference fixtures are not lifecycle authority.
 
 **ME-14-C2 hard invariants:** Execution fixtures must not access private Execution Engine internals; tool invoker wiring is owned by canonical runtime composition; activated tool registry enters execution only via public application composition (`application_tool_registry`); proof agents do not own or replace runtime tool invokers.
 
@@ -666,7 +666,7 @@ immutable resolved skill pack (snapshot_digest + contribution provenance)
 Common Marketplace (federated catalog: Agent + Tool + Skill listings)
     ↓ explicit governed selections (three CapabilityHandoffEnvelopes)
 Agent Distribution  │  Tool acquisition  │  Skill acquisition
-    (independent lifecycle authorities — no universal mixed engine)
+    (independent lifecycle authorities - no universal mixed engine)
     ↓ MixedCapabilityCompositionReadiness (read-only gate)
 application composition (registry projection + application_tool_registry + application_skill_registry)
     ↓ canonical runtime-owned HostSkillCatalogWiring + Tool invoker injection
@@ -688,7 +688,7 @@ Remaining V1 gaps: canonical Tool trust authority (ME-14-C1 uses generic qualifi
 
 ---
 
-## ME-7 — Publisher / version / provenance (closed)
+## ME-7 - Publisher / version / provenance (closed)
 
 Canonical identity layers (do not collapse):
 
@@ -701,7 +701,7 @@ Integrity reference             → CapabilityProvenance.content_digest (opaque;
 Trust verdict                   → governance evidence (ME-6; not provenance)
 ```
 
-Stage-3 discovery key (`CapabilityIdentityKey`) is **source-qualified logical identity** — it intentionally excludes version and publisher. Exact released artifact addressing uses `CapabilityReleaseIdentity` (parallel contract) built from `CapabilityCatalogEntry` provenance facts.
+Stage-3 discovery key (`CapabilityIdentityKey`) is **source-qualified logical identity** - it intentionally excludes version and publisher. Exact released artifact addressing uses `CapabilityReleaseIdentity` (parallel contract) built from `CapabilityCatalogEntry` provenance facts.
 
 ```text
 Domain/source authority
@@ -719,7 +719,7 @@ selection / lifecycle handoff (MarketplaceCapabilitySelection.capability)
 facts preserved unchanged end-to-end
 ```
 
-**Release multiplicity (Model A — one canonical release per snapshot row):**
+**Release multiplicity (Model A - one canonical release per snapshot row):**
 
 ```text
 DISCOVERY IDENTITY (Stage-3 / federation merge key)
@@ -727,7 +727,7 @@ DISCOVERY IDENTITY (Stage-3 / federation merge key)
         ↓
   exactly one canonical CapabilityCatalogEntry per federated snapshot row
         ↓
-RELEASE FACTS (audit / handoff — not merge key)
+RELEASE FACTS (audit / handoff - not merge key)
   publisher + version_label + content_digest + package_reference
         ↓
 CapabilityReleaseIdentity (parallel exact-release contract)
@@ -739,7 +739,7 @@ Capability Catalog stores **one canonical discoverable release** per source-qual
 - Publisher identity does not partition discovery identity. Conflicting publisher claims for the same discovery identity fail closed.
 - Version identity does not partition discovery identity. Conflicting release facts for the same discovery identity fail closed.
 - `CapabilityReleaseIdentity` provides exact release audit identity, not discovery multiplicity.
-- Multiple releases may appear as distinct catalog rows **only** when discovery identity differs (e.g. different `source_id`, or intentionally distinct `logical_id` rows — not semver coexistence under one logical id).
+- Multiple releases may appear as distinct catalog rows **only** when discovery identity differs (e.g. different `source_id`, or intentionally distinct `logical_id` rows - not semver coexistence under one logical id).
 - A newer snapshot/read cycle may replace the surfaced release (v1 → v2) without both coexisting in one snapshot.
 
 Proofs: `tests/unit/marketplace/test_me7_publisher_version_provenance.py`.
@@ -748,7 +748,7 @@ Proofs: `tests/unit/marketplace/test_me7_publisher_version_provenance.py`.
 
 ---
 
-## ME-8 — Commercial & metering boundary (closed)
+## ME-8 - Commercial & metering boundary (closed)
 
 | Concern | Contract / port | Marketplace role |
 | ------- | ----------------- | ------------------ |
@@ -757,7 +757,7 @@ Proofs: `tests/unit/marketplace/test_me7_publisher_version_provenance.py`.
 | Commercial display | `MarketplaceCommercialMetadata` | Presentation on listings |
 | Pricing / invoice / settlement | External billing domain | **Forbidden** in marketplace core |
 
-`CapabilityUsageEvent` carries source-qualified identity, frozen provenance (release facts), tenant, optional run/task correlation, and integer `quantity` — never monetary authority fields.
+`CapabilityUsageEvent` carries source-qualified identity, frozen provenance (release facts), tenant, optional run/task correlation, and integer `quantity` - never monetary authority fields.
 
 Proofs: `tests/unit/marketplace/test_me8_commercial_metering_boundary.py`, `tests/unit/contracts/capability_metering/test_capability_metering_contract_import_gates.py`, Stage-13 metering tests.
 
@@ -765,15 +765,15 @@ Proofs: `tests/unit/marketplace/test_me8_commercial_metering_boundary.py`, `test
 
 ---
 
-## ME-9 — Multi-Tenant / Private Marketplace (ME-9-C1 correction)
+## ME-9 - Multi-Tenant / Private Marketplace (ME-9-C1 correction)
 
 Marketplace visibility is **explicit**, **typed**, and **fail-closed**. It is not IAM, not organization directory, not execution entitlement, not governance, and not commercial classification.
 
 **Invariants:**
 
-- **Tenant scope ≠ organization scope** — no inference between them.
+- **Tenant scope ≠ organization scope** - no inference between them.
 - **Visible ≠ authorized** to install, activate, or execute.
-- **Visibility narrowing ≠ governance admissibility** — independent layers.
+- **Visibility narrowing ≠ governance admissibility** - independent layers.
 - **Private Marketplace** = same Marketplace Engine + authorized `MarketplaceQueryContext` + visibility narrowing (not a second engine).
 
 ```text
@@ -786,7 +786,7 @@ Marketplace visibility narrowing
       ↓ optional MarketplaceVisibilityPolicyExtension (restrict only; never widen)
 Search (CapabilitySearchStrategy / listing text search)
       ↓
-Ranking (CapabilityRanker — only visible candidates)
+Ranking (CapabilityRanker - only visible candidates)
       ↓
 Governance narrowing (CapabilityGovernanceEvaluator)
       ↓
@@ -801,7 +801,7 @@ Selection / lifecycle handoff
 | `TENANT_PRIVATE` | Discoverable only when `MarketplaceQueryContext.tenant_id` matches listing `tenant_id` |
 | `ORGANIZATION_PRIVATE` | Discoverable only when `MarketplaceQueryContext.organization_id` matches listing `organization_id` |
 
-Listings without `visibility` metadata default to **PUBLIC** (backward compatible). Missing tenant context excludes `TENANT_PRIVATE`; missing organization context excludes `ORGANIZATION_PRIVATE` — **PUBLIC only** when both scope ids are absent.
+Listings without `visibility` metadata default to **PUBLIC** (backward compatible). Missing tenant context excludes `TENANT_PRIVATE`; missing organization context excludes `ORGANIZATION_PRIVATE` - **PUBLIC only** when both scope ids are absent.
 
 Platform tenant identity for discovery scope reuse: `CapabilityDiscoveryScope.tenant_id` (catalog) remains separate from `MarketplaceQueryContext` (marketplace product visibility).
 
@@ -809,21 +809,21 @@ Proofs: `tests/unit/marketplace/test_me9_multi_tenant_private_marketplace.py`, `
 
 ---
 
-## ME-11-C1 — Cache observability and metadata freshness (correction)
+## ME-11-C1 - Cache observability and metadata freshness (correction)
 
 Snapshot cache materializes **canonical capability snapshots only** (pre-visibility). External cache plugins are untrusted infrastructure: cached values must pass integrity validation (`COMPLETE` federation, `source_ids` match cache key) before a HIT is observed or returned; invalid entries fall back to authority under `FALLBACK_TO_AUTHORITY` or raise `CapabilityCatalogSnapshotCacheIntegrityError` under `PROPAGATE`.
 
 Cache lifecycle observers are **non-authoritative** (`CapabilityCatalogSnapshotCacheObserverFailurePolicy.BEST_EFFORT` default): observer failure must not change hit/miss/write/invalidate outcomes or the returned snapshot.
 
-`MarketplaceCatalogService` reconciles marketplace product metadata to the **same** canonical snapshot used for each request (list/detail/search join) — construction-time metadata indexes are forbidden; stale metadata must never widen access.
+`MarketplaceCatalogService` reconciles marketplace product metadata to the **same** canonical snapshot used for each request (list/detail/search join) - construction-time metadata indexes are forbidden; stale metadata must never widen access.
 
-Default generation tokens `()` mean cache identity changes when federation source composition changes or on explicit `invalidate_cached_snapshot()` / custom generation policy — **not** automatic detection of arbitrary in-source content changes without generation or invalidation.
+Default generation tokens `()` mean cache identity changes when federation source composition changes or on explicit `invalidate_cached_snapshot()` / custom generation policy - **not** automatic detection of arbitrary in-source content changes without generation or invalidation.
 
 Proofs: `tests/unit/marketplace/test_me11_c1_cache_observability_metadata_freshness.py`, `tests/unit/marketplace/test_me11_scale_resilience_caching.py`.
 
 ---
 
-## ME-11 — Scale / resilience / caching (closed)
+## ME-11 - Scale / resilience / caching (closed)
 
 Canonical read path with optional materialized snapshot cache **before** visibility narrowing:
 
@@ -853,7 +853,7 @@ Stale data must not widen access
 Cache failure must not redefine business result
 ```
 
-Snapshot cache keys are federation-scoped (`source_ids` + optional generation tokens) — never tenant/org post-visibility results. Cache write occurs only after a **complete** validated snapshot is produced. Partial snapshots are not cached and are not accepted as valid cache hits. Programming defects from sources or cache plugins propagate; expected source outages use `CapabilityCatalogSourceFailure` and federation policy. Fresh canonical snapshot + stale marketplace metadata is forbidden.
+Snapshot cache keys are federation-scoped (`source_ids` + optional generation tokens) - never tenant/org post-visibility results. Cache write occurs only after a **complete** validated snapshot is produced. Partial snapshots are not cached and are not accepted as valid cache hits. Programming defects from sources or cache plugins propagate; expected source outages use `CapabilityCatalogSourceFailure` and federation policy. Fresh canonical snapshot + stale marketplace metadata is forbidden.
 
 Proofs: `tests/unit/marketplace/test_me11_scale_resilience_caching.py`, federation updates in `tests/unit/capability_catalog/test_federation.py`.
 

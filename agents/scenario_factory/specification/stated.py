@@ -51,7 +51,7 @@ _LIMITS: Final = re.compile(
     r"|except|disabled|forbidden|oprócz|poza|zakaz\w*|zabronion\w*)\b|n't\b|n’t\b",
     re.IGNORECASE,
 )
-_PARTS: Final = re.compile(r"\s*(?:[,;:()]|\s[-–—]\s)\s*")
+_PARTS: Final = re.compile(r"\s*(?:[,;:()]|\s[-–\u2014]\s)\s*")
 #: The plain forms of a wider right, alone between commas or brackets; any other wording about
 #: writing has to be confirmed.
 _READS_AND_WRITES: Final = re.compile(

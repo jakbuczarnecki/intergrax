@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ME-18-DOC-Q1 — Capability Marketplace canonical architecture documentation gates."""
+"""ME-18-DOC-Q1 - Capability Marketplace canonical architecture documentation gates."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ DOC_PATH = REPO_ROOT / "docs" / "project" / "architecture" / "CAPABILITY_MARKETP
 
 _OBSOLETE_DOC_PHRASES = (
     "no dedicated recommendation SPI (ME-RB1-006)",
-    "**Gap** — no dedicated recommendation",
+    "**Gap** - no dedicated recommendation",
 )
 
 _PLUGIN_VARIATION_POINT_MARKERS = (
@@ -122,9 +122,7 @@ def test_canonical_doc_describes_one_common_marketplace_for_verticals() -> None:
     assert "AGENT" in preamble and "TOOL" in preamble and "SKILL" in preamble
     assert "vertical" in preamble.lower()
     vertical_count = preamble.lower().count("vertical")
-    assert vertical_count >= 3, (
-        "canonical preamble must name Agent, Tool, and Skill each as a vertical of one engine"
-    )
+    assert vertical_count >= 3, "canonical preamble must name Agent, Tool, and Skill each as a vertical of one engine"
 
 
 def test_canonical_doc_describes_contract_variation_points() -> None:
@@ -158,7 +156,7 @@ def test_canonical_doc_describes_lifecycle_handoff_boundary() -> None:
 
 def test_canonical_doc_marketplace_is_not_execution_engine() -> None:
     visual = _section(_read_doc(), _SECTION_VISUAL)
-    assert "Execution Engine (execution only — outside Marketplace)" in visual
+    assert "Execution Engine (execution only - outside Marketplace)" in visual
     assert re.search(
         r"\*\*Not Marketplace:\*\*.*runtime registry mutation",
         visual,

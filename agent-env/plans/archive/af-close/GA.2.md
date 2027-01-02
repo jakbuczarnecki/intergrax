@@ -1,4 +1,4 @@
-# GA.2 — independent RW-PLAN-AUDIT: audit plan
+# GA.2 - independent RW-PLAN-AUDIT: audit plan
 
 ## Context
 

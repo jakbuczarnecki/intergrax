@@ -1,6 +1,6 @@
 # Self-Healing Enterprise Autonomy Controls (R6)
 
-**Status:** Architecture blueprint only — **no runtime implementation**, no execution or lifecycle changes.
+**Status:** Architecture blueprint only - **no runtime implementation**, no execution or lifecycle changes.
 
 ## Cel R6
 
@@ -37,7 +37,7 @@ Autonomy Control Layer (R6)
 Decision Authority (consumer / operator / future approval workflow)
         |
         v
-Execution (R2/R3 spine — unchanged by R6 blueprint)
+Execution (R2/R3 spine - unchanged by R6 blueprint)
 ```
 
 **Forbidden:**
@@ -71,7 +71,7 @@ R6 **extends** decision authority boundaries described in [SELF_HEALING_STRATEGY
 | `RECOMMEND_ONLY` | Emit/consume recommendations only; no auto-decision | **Typical enterprise default** |
 | `APPROVAL_REQUIRED` | Automated path blocked until human (or external approval system) grants authority | Allowed as contract |
 | `CONTROLLED_EXECUTION` | Limited auto-path only when policy + risk + guard all allow | Future implementation target |
-| `FULL_AUTONOMY` | Unrestricted autonomous execution | **Contract only — MUST NOT be activatable** in any R6 implementation |
+| `FULL_AUTONOMY` | Unrestricted autonomous execution | **Contract only - MUST NOT be activatable** in any R6 implementation |
 
 Implementation guardrails:
 
@@ -117,14 +117,14 @@ The engine **must not**:
 | `knowledge_revision_ref` | Optional pointer to knowledge version used |
 | `governance_assessment_ref` | Optional R5.6 assessment metadata |
 | `operating_context_ref` | Optional R5.5 context fingerprint |
-| `requested_action_kind` | Descriptive intent (e.g. `CONSIDER_STRATEGY_FOR_EXECUTION`) — not an executor handle |
+| `requested_action_kind` | Descriptive intent (e.g. `CONSIDER_STRATEGY_FOR_EXECUTION`) - not an executor handle |
 
 ### `AutonomyControlDecision` (conceptual)
 
 | Field | Role |
 |-------|------|
 | `autonomy_level` | Effective level after evaluation |
-| `auto_path_allowed` | Boolean — **advisory**; execution still requires decision authority + guard |
+| `auto_path_allowed` | Boolean - **advisory**; execution still requires decision authority + guard |
 | `constraints` | Immutable tuple of limit descriptors (rate, scope, environment, …) |
 | `policy_outcome` | Policy id + rationale |
 | `risk_outcome` | Risk band + evaluator id |
@@ -138,12 +138,12 @@ Clear separation of **who recommends, who approves autonomy posture, who decides
 
 | Component | Authority |
 |-----------|-----------|
-| `StrategyRecommendationEngine` / R5.3 service | **Recommends** — counselor only |
-| `StrategyKnowledgeGovernanceService` / R5.6 | **Records and assesses knowledge changes** — no execution |
-| `AutonomyControlEngine` (R6) | **Classifies autonomy posture** — no execution |
+| `StrategyRecommendationEngine` / R5.3 service | **Recommends** - counselor only |
+| `StrategyKnowledgeGovernanceService` / R5.6 | **Records and assesses knowledge changes** - no execution |
+| `AutonomyControlEngine` (R6) | **Classifies autonomy posture** - no execution |
 | Decision authority consumer | **Decides** whether to request execution (operator, workflow, future approval adapter) |
-| `AutonomyExecutionGuard` (R6 contract) | **Pre-execution gate check** — allow/deny possibility only |
-| R2/R3 orchestration + External Operation Spine | **Executes** — unchanged by R6 blueprint |
+| `AutonomyExecutionGuard` (R6 contract) | **Pre-execution gate check** - allow/deny possibility only |
+| R2/R3 orchestration + External Operation Spine | **Executes** - unchanged by R6 blueprint |
 
 ```text
 Recommendation          →  StrategyRecommendationEngine (R5.3)
@@ -163,7 +163,7 @@ No component may hold **hidden** decision authority: every outcome must be attri
 Determines enterprise rules for autonomy tier and constraints.
 
 ```python
-# Conceptual Protocol — not implemented in R6 blueprint phase
+# Conceptual Protocol - not implemented in R6 blueprint phase
 class AutonomyPolicy(Protocol):
     @property
     def policy_id(self) -> str: ...
@@ -196,9 +196,9 @@ Evaluates risk of acting on a recommendation. Inputs (conceptual):
 - business impact descriptor (supplied by request, not scored in blueprint),
 - historical performance refs (R5.1/R5.2 via ports, read-only).
 
-Output: `AutonomyRiskAssessment` — `risk_band` (e.g. `LOW` | `MEDIUM` | `HIGH` | `CRITICAL`), `evaluator_id`, `factors` (immutable labels), `rationale`.
+Output: `AutonomyRiskAssessment` - `risk_band` (e.g. `LOW` | `MEDIUM` | `HIGH` | `CRITICAL`), `evaluator_id`, `factors` (immutable labels), `rationale`.
 
-No production scoring algorithm in R6 blueprint — only the contract shape and plugin boundary.
+No production scoring algorithm in R6 blueprint - only the contract shape and plugin boundary.
 
 ## Human approval boundary
 
@@ -224,7 +224,7 @@ Example mapping (illustrative, not hardcoded in core):
 | LOW | Approval not required for classification; `auto_path_allowed` may still be false under `RECOMMEND_ONLY` |
 | HIGH / CRITICAL | `required=True` |
 
-R6 does **not** implement UI, tickets, or approval storage — only the requirement contract.
+R6 does **not** implement UI, tickets, or approval storage - only the requirement contract.
 
 ## Execution authority separation
 
@@ -239,12 +239,12 @@ Decision (to attempt execution)
 AutonomyExecutionGuard.check(admission_context)  →  GuardVerdict
         |
         v
-Executor (R2/R3 spine — existing)
+Executor (R2/R3 spine - existing)
 ```
 
 `GuardVerdict`: `ALLOWED` | `DENIED` | `DEFERRED` (e.g. pending approval token), with audit refs.
 
-Wiring rule: guard consumes a prior `AutonomyControlDecision` and/or fresh re-evaluation; it must not substitute for spine `ExternalOperationExecutionGate` — both layers stack.
+Wiring rule: guard consumes a prior `AutonomyControlDecision` and/or fresh re-evaluation; it must not substitute for spine `ExternalOperationExecutionGate` - both layers stack.
 
 ## Diagram przepływu
 
@@ -290,7 +290,7 @@ AutonomyControlEngine
 ```
 
 - **Plugin registry** (future): register policy/risk/resolver by `policy_id` / `evaluator_id`.
-- **Dependency injection**: engine composed in runtime/bootstrap — no hardcoded enterprise rules in core.
+- **Dependency injection**: engine composed in runtime/bootstrap - no hardcoded enterprise rules in core.
 - Core **must not** import vendor adapters or concrete risk models.
 
 ## Audit requirements
@@ -308,7 +308,7 @@ Every `AutonomyControlDecision` must be auditable in principle (storage via repo
 | Human approval | `HumanApprovalRequirement` |
 | Correlation | `tenant_id`, investigation/problem ids, timestamp |
 
-R6 blueprint does **not** implement audit storage — see persistence.
+R6 blueprint does **not** implement audit storage - see persistence.
 
 ## Persistence
 
@@ -326,16 +326,16 @@ Vendor provider
 
 Forbidden in domain: `database.save()`, ORM, vendor SDK imports.
 
-Suggested operations (conceptual): `append_decision`, `get_by_correlation_id` — exact API left to implementation phase.
+Suggested operations (conceptual): `append_decision`, `get_by_correlation_id` - exact API left to implementation phase.
 
 ## Integration with existing components
 
 | Existing | R6 relationship |
 |----------|-----------------|
 | `StrategyRecommendation` / `StrategyRecommendationEngine` | Primary input to `AutonomyControlEngine`; remains advisory |
-| `StrategyKnowledgeGovernancePolicy` / audit repos | Parallel concern — supply refs; do not duplicate knowledge versioning |
+| `StrategyKnowledgeGovernancePolicy` / audit repos | Parallel concern - supply refs; do not duplicate knowledge versioning |
 | `GovernedSelfHealingOrchestrator`, R3 lifecycle | Execution authority unchanged; R6 sits **before** decision to request spine operations |
-| `StrategyKnowledgeGovernanceControlLevel` | Descriptive audit tier — **not** interchangeable with `AutonomyLevel` |
+| `StrategyKnowledgeGovernanceControlLevel` | Descriptive audit tier - **not** interchangeable with `AutonomyLevel` |
 
 Do not wire R6 into orchestrator or selectors in the blueprint phase.
 
@@ -361,11 +361,11 @@ Do not wire R6 into orchestrator or selectors in the blueprint phase.
 
 | Check | Blueprint status |
 |-------|------------------|
-| No autonomous execution implementation | Yes — documentation only |
+| No autonomous execution implementation | Yes - documentation only |
 | No execution / lifecycle / orchestrator changes | Yes |
 | Full abstraction via plugins | Yes |
-| Enterprise governance alignment with R5.6 | Yes — complementary, not duplicate |
-| Ready for future R6 implementation | Yes — contracts specified conceptually |
+| Enterprise governance alignment with R5.6 | Yes - complementary, not duplicate |
+| Ready for future R6 implementation | Yes - contracts specified conceptually |
 
 ## Related docs
 

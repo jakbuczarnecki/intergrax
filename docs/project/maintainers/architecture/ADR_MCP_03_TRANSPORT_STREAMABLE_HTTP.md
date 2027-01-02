@@ -1,4 +1,4 @@
-# ADR-MCP-03 — Transport: streamable HTTP via FastMCP 3.x
+# ADR-MCP-03 - Transport: streamable HTTP via FastMCP 3.x
 
 | Field | Value |
 | --- | --- |
@@ -13,8 +13,8 @@ Host code mounts FastMCP `http_app` only. `pyproject.toml` pins `fastmcp>=3.3.1,
 ## Decision (proposed)
 
 - **Supported transport:** streamable HTTP through existing `fastapi_mcp.py` adapter.
-- **Unsupported v1:** stdio, SSE, custom sockets — **UNSUPPORTED_BY_DESIGN**.
-- **Protocol revision:** whatever the installed FastMCP version announces at qualification SHA — recorded in contract/protocol matrix, not hard-coded as “full MCP”.
+- **Unsupported v1:** stdio, SSE, custom sockets - **UNSUPPORTED_BY_DESIGN**.
+- **Protocol revision:** whatever the installed FastMCP version announces at qualification SHA - recorded in contract/protocol matrix, not hard-coded as “full MCP”.
 
 Negotiation behavior is delegated to the SDK; the platform does not ship a second negotiator.
 
@@ -22,7 +22,7 @@ Negotiation behavior is delegated to the SDK; the platform does not ship a secon
 
 | Option | Outcome |
 | --- | --- |
-| A. Add stdio for local CLIs | **Deferred** — multiplies P3 matrix and CI |
+| A. Add stdio for local CLIs | **Deferred** - multiplies P3 matrix and CI |
 | B. Single HTTP transport | **Recommended** |
 
 ## Consequences

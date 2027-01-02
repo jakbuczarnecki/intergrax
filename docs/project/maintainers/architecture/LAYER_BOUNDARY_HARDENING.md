@@ -30,7 +30,7 @@ contracts
 
 Regression gate: `tests/unit/runtime/architecture/test_hardening_3_layer_boundary_gate.py`.
 
-## Deferred (requires broader migration — do not expand scope ad hoc)
+## Deferred (requires broader migration - do not expand scope ad hoc)
 
 | Module | Coupling | Planned direction |
 |--------|----------|-------------------|

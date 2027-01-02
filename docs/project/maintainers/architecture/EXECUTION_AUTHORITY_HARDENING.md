@@ -15,7 +15,7 @@ Execution authorization (AutonomyExecutionGuard, external-operation admission)
 Execution boundary (ExecutionAdmissionHook, identity binding)
         |
         v
-Execution spine (external-operation gate, unified task runner — outside this audit scope)
+Execution spine (external-operation gate, unified task runner - outside this audit scope)
         |
         v
 Real executor / provider
@@ -47,24 +47,24 @@ Dynamic bypass (`getattr` / `setattr` on execution surfaces) and `dict[str, Any]
 | Domain | Role | Execution path |
 |--------|------|----------------|
 | Diagnostic Engine | Orchestration, grouping, evidence projection | No runtime execution imports except identity correlation (`ExecutionIdentityBinding`) and decision finalization persistence |
-| Predictive Intelligence | Forecasting, governance, outcome resolution | Contract + runtime prediction tree — no execution spine imports |
+| Predictive Intelligence | Forecasting, governance, outcome resolution | Contract + runtime prediction tree - no execution spine imports |
 | Preventive Intelligence | Analyzers, recommendations, admission contracts | `PreventiveActionProposal` never exposes `execute()`; action orchestrator uses external-operation gate |
 | Self-Healing R1 strategy | `SelfHealingStrategy.evaluate` | Pure; `GovernedSelfHealingOrchestrator` is the sole R1 execution composition root |
 | Self-Healing R2 workflow | `SelfHealingWorkflowOrchestrator` | Delegates steps via `GovernedSelfHealingOrchestrator.attempt_execution` only |
 | Self-Healing R3 lifecycle | State / validation pipeline | No direct gate imports in lifecycle engine |
 | R5 Knowledge Evolution | Learning, recommendation, governance audit | Knowledge and recommendation ports only |
-| R6 Autonomy | `AutonomyControlEngine`, `AutonomyExecutionGuard`, `DefaultAutonomyExecutionBoundary` | Guard authorizes; boundary exposes `ExecutionAdmissionHook` to spine — no executor imports in control modules |
+| R6 Autonomy | `AutonomyControlEngine`, `AutonomyExecutionGuard`, `DefaultAutonomyExecutionBoundary` | Guard authorizes; boundary exposes `ExecutionAdmissionHook` to spine - no executor imports in control modules |
 | Identity / context | `RuntimeExecutionContext`, active execution authority | Minting and binding remain on frozen execution plane (EE-A2); diagnostics consume bindings read-only |
 
 ## Legacy and exceptions
 
 | Item | Notes |
 |------|--------|
-| `intergrax/runtime/prevention/actions/orchestrator.py` | Preventive remediation composition root — mirrors self-healing external-operation spine |
+| `intergrax/runtime/prevention/actions/orchestrator.py` | Preventive remediation composition root - mirrors self-healing external-operation spine |
 | `intergrax/runtime/self_healing/action_providers/**` | Provider plugins translate intents; invoked only from `GovernedSelfHealingOrchestrator` |
-| `terminal_execution_diagnostic_bridge.py` | ONE-SPINE-3 identity-aligned diagnostic evidence — not an execution bypass |
+| `terminal_execution_diagnostic_bridge.py` | ONE-SPINE-3 identity-aligned diagnostic evidence - not an execution bypass |
 | `decision_lifecycle_projection.py` | Reads decision finalization persistence for operator projections |
-| Autonomy qualification `direct_executor_access_enabled` | Diagnostic flag for hosts that declare a bypass — fails qualification when true |
+| Autonomy qualification `direct_executor_access_enabled` | Diagnostic flag for hosts that declare a bypass - fails qualification when true |
 | Nexus / task / execution runtime internals | Governed by NPSC-4.1 and EE-A2; not modified in HARDENING-6 |
 
 ## HARDENING-6 audit outcome

@@ -6,7 +6,7 @@ Use, modification, or distribution without written permission is prohibited.
 
 # Deviation - two answers the platform MCP boundary gives instead of Scenario Factory
 
-**DECIDED on 2026-12-31: option A**, recorded in [OD-SFX-27](../operator_decisions/OD-SFX-27.md). This file is the basis of that decision; it is not itself a signature or evidence.
+**DECIDED on 2026-12-31: option A**, recorded in [OD-SFX-27](../operator_decisions/OD-SFX-27.md). This file is the basis of that decision; it is not itself a signature or evidence. Code and test paths named below exist on the SFX integration branch (`sfx-integration`) until the product is published.
 
 **Question:** may the composed MCP door answer these two cases in the platform form, while the API and the CLI answer in the `sfx.error` form?
 

@@ -7,7 +7,7 @@ The dossier carries no tenant, so the tenant comes from the protocol whose diges
 
 from __future__ import annotations
 
-from intergrax.runtime.adaptive.agent_design_search.consumer_contracts import (
+from intergrax.runtime.adaptive.agent_design_search.public_contract import (
     ConsumerContractError,
     ConsumerEvidenceClass,
     W7EvidenceReference,

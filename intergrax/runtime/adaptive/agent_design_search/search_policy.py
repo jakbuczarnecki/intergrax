@@ -4,7 +4,8 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+import math
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from enum import Enum
 
@@ -55,6 +56,7 @@ class AgentDesignSearchPolicy:
     _root_executions: int = 0
     _tokens: float | None = None
     _monetary: float | None = None
+    _money_parts: list[float] = field(default_factory=list)
     _accounting_complete: bool = True
     _reconciliation_pending: bool = False
     _last_admitted_run_budget: RunBudget | None = None
@@ -233,11 +235,16 @@ class AgentDesignSearchPolicy:
             self._ledger_error = type(exc).__name__
             return self._unreconciled_evidence()
         self._tokens = (self._tokens or 0.0) + tokens
-        self._monetary = (self._monetary or 0.0) + monetary
+        self._add_money(monetary)
         self._root_executions += 1
         self._reconciliation_pending = False
         self._accounting_complete = True
         return self.evidence()
+
+    def _add_money(self, monetary: float) -> None:
+        # fsum, as the accounting authority sums: a running total could read above it by one ulp.
+        self._money_parts.append(monetary)
+        self._monetary = math.fsum(self._money_parts)
 
     @property
     def model_calls_charged(self) -> bool:
@@ -253,7 +260,7 @@ class AgentDesignSearchPolicy:
         if monetary is None:
             self._model_call_monetary_unknown = True
         else:
-            self._monetary = (self._monetary or 0.0) + monetary
+            self._add_money(monetary)
         self._model_calls_charged = True
 
     def evidence(self) -> ResourceAccountingEvidence:

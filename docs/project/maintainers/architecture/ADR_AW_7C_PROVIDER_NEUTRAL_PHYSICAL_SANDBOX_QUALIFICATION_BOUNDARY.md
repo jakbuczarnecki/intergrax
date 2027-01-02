@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| **Status** | **Accepted** — AW-7C-P0-3B architecture/qualification correction |
+| **Status** | **Accepted** - AW-7C-P0-3B architecture/qualification correction |
 | **Date** | 2026-09-28 |
 | **Baseline ancestor** | `a59744517b92847f55def1db22826d17d89ee155` |
 | **Related** | AW-7C · FRZ-SEC-05 · FRZ-SEC-06 · FRZ-PRD-02 · PROD-Q |
@@ -21,7 +21,7 @@ AW-7C **platform capability qualification** requires a **physical** enforcement 
 
 - Proves Intergrax sandbox/network egress **contract and enforcement semantics**.
 - May use a **qualification-only reference substrate** (real Linux network namespace, kernel firewall, isolated process execution).
-- Must use **real OS/substrate enforcement** — not metadata-only or mock proof.
+- Must use **real OS/substrate enforcement** - not metadata-only or mock proof.
 - Traverses the existing hosted execution channel: `HostedSandboxSession` → `SandboxHostBackend` → qualification reference backend → kernel policy.
 
 ---
@@ -64,13 +64,13 @@ This decision does **not** weaken: `SandboxSecurityRequirements`, `SandboxSecuri
 
 **Established by reference qualification:** process isolation boundary; kernel egress enforcement; allowed destination reachable; denied destination alive but unreachable under policy; HTTP redirect cannot widen scope; policy evidence matches applied substrate state.
 
-**Not claimed:** external SaaS provider correctness; public DNS rebinding/CDN/IP churn for every provider; cloud isolation guarantees; hostile kernel escape; provider IAM/account security — these remain **provider/infrastructure qualification** (PROD-Q).
+**Not claimed:** external SaaS provider correctness; public DNS rebinding/CDN/IP churn for every provider; cloud isolation guarantees; hostile kernel escape; provider IAM/account security - these remain **provider/infrastructure qualification** (PROD-Q).
 
 ---
 
 ## 7. Tenant isolation
 
-Reference qualification uses synthetic test attribution only — **N/A — WITH EVIDENCE** for tenant certification. This does **not** certify production tenant semantics (no FRZ-TEN PASS).
+Reference qualification uses synthetic test attribution only - **N/A - WITH EVIDENCE** for tenant certification. This does **not** certify production tenant semantics (no FRZ-TEN PASS).
 
 ---
 

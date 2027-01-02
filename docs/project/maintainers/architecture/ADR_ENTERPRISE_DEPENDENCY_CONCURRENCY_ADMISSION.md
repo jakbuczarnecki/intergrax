@@ -38,8 +38,8 @@ Introduce a single shared contract surface:
 
 | State | Behavior |
 |-------|----------|
-| No admission port injected | Legacy / feature off — existing runtime unchanged |
-| Port injected, policy missing for identity | **Fail-closed** — `DependencyConcurrencyPolicyMissingError` (no silent unlimited fallback) |
+| No admission port injected | Legacy / feature off - existing runtime unchanged |
+| Port injected, policy missing for identity | **Fail-closed** - `DependencyConcurrencyPolicyMissingError` (no silent unlimited fallback) |
 
 Policy lookup is logically separate from slot accounting; implementations may compose both internally but must not expose a God registry in W2-ADR.
 
@@ -59,9 +59,9 @@ Policy validation mirrors W1-A: `WAIT_WITH_TIMEOUT` requires `wait_timeout_secon
 
 Typed errors:
 
-- `DependencyConcurrencyExceededError` — saturated under `REJECT`
-- `DependencyConcurrencyAdmissionTimeoutError` — wait deadline exceeded
-- `DependencyConcurrencyPolicyMissingError` — enabled admission without configured policy
+- `DependencyConcurrencyExceededError` - saturated under `REJECT`
+- `DependencyConcurrencyAdmissionTimeoutError` - wait deadline exceeded
+- `DependencyConcurrencyPolicyMissingError` - enabled admission without configured policy
 
 ---
 
@@ -82,7 +82,7 @@ DependencyConcurrencyIdentity(kind: DependencyConcurrencyKind, value: str)
 
 **LLM model:** default failure domain is **provider slug only**. Model identifiers may appear later as observability metadata; they must not partition concurrency slots unless a future ADR documents infra separated per model.
 
-**Tenant:** `tenant_id` on the request is metadata only — it must **not** partition dependency slots. Tenant fairness remains a separate axis.
+**Tenant:** `tenant_id` on the request is metadata only - it must **not** partition dependency slots. Tenant fairness remains a separate axis.
 
 No new `ToolId` / `ProviderId` types for W2.
 
@@ -158,7 +158,7 @@ Canonical path: `LLMAdapter._execute` → `execute_with_resilience` → provider
 
 **Acquire before provider SDK/network work starts.**
 
-Failover: separate permit per provider — release A before acquire B.
+Failover: separate permit per provider - release A before acquire B.
 
 Identity: `LLM_PROVIDER` + provider slug (not model by default).
 
@@ -210,12 +210,12 @@ Async port enables Redis/DB/other coordinators without caller changes. Not requi
 
 | Alt | Reason |
 |-----|--------|
-| A — Reuse `ExecutionCapacityAdmissionPort` | Root executions ≠ dependency attempts |
-| B — Reuse `ConcurrentExecutionWorkPolicy` | Per-operation worker width ≠ shared dependency isolation |
-| C — Reuse `IntegrationCircuitBreaker` | Health state ≠ concurrency capacity |
-| D — One semaphore in `RuntimeToolInvoker` | Global tool pool limit; does not isolate tool A from tool B |
-| E — `dependency_key: str` only | No typed failure-domain semantics |
-| F — `GlobalBulkheadManager` | God object; mixed ownership |
+| A - Reuse `ExecutionCapacityAdmissionPort` | Root executions ≠ dependency attempts |
+| B - Reuse `ConcurrentExecutionWorkPolicy` | Per-operation worker width ≠ shared dependency isolation |
+| C - Reuse `IntegrationCircuitBreaker` | Health state ≠ concurrency capacity |
+| D - One semaphore in `RuntimeToolInvoker` | Global tool pool limit; does not isolate tool A from tool B |
+| E - `dependency_key: str` only | No typed failure-domain semantics |
+| F - `GlobalBulkheadManager` | God object; mixed ownership |
 
 Also rejected: `BulkheadManager`, `DependencyManager`, `ConcurrencyManager`, `ResourceScheduler`, `IsolationEngine`, `WAIT_FOREVER`, magic default capacities (8/16/32/…), implicit unlimited policy when W2 is enabled.
 
@@ -235,9 +235,9 @@ Also rejected: `BulkheadManager`, `DependencyManager`, `ConcurrencyManager`, `Re
 |-------|------------------------|
 | W2-A | CLOSED |
 | W2-ADR | CLOSED (Accepted) |
-| W2-B1 | **DONE** — `LocalDependencyConcurrencyAdmission` in `intergrax/runtime/resilience/local_dependency_concurrency_admission.py` (process-local, event-loop-local asyncio state; explicit policy snapshot; no runtime wiring) |
-| W2-B2 | **DONE** — [`ADR_ENTERPRISE_TOOL_DEPENDENCY_ATTEMPT_BOUNDARY.md`](ADR_ENTERPRISE_TOOL_DEPENDENCY_ATTEMPT_BOUNDARY.md) (`DependencyAttemptExecutionBoundary`; process-local composition opt-in). Qualification: [`ENTERPRISE_EXECUTION_SCALE_RESILIENCE_W2_B2_TOOL_ADMISSION_BOUNDARY_QUALIFICATION.md`](../qualification/ENTERPRISE_EXECUTION_SCALE_RESILIENCE_W2_B2_TOOL_ADMISSION_BOUNDARY_QUALIFICATION.md) |
-| W2-B3 | DONE (qualified, process-local) — LLM provider wiring via `LLM_PROVIDER` identity + shared boundary bootstrap |
+| W2-B1 | **DONE** - `LocalDependencyConcurrencyAdmission` in `intergrax/runtime/resilience/local_dependency_concurrency_admission.py` (process-local, event-loop-local asyncio state; explicit policy snapshot; no runtime wiring) |
+| W2-B2 | **DONE** - [`ADR_ENTERPRISE_TOOL_DEPENDENCY_ATTEMPT_BOUNDARY.md`](ADR_ENTERPRISE_TOOL_DEPENDENCY_ATTEMPT_BOUNDARY.md) (`DependencyAttemptExecutionBoundary`; process-local composition opt-in). Qualification: [`ENTERPRISE_EXECUTION_SCALE_RESILIENCE_W2_B2_TOOL_ADMISSION_BOUNDARY_QUALIFICATION.md`](../qualification/ENTERPRISE_EXECUTION_SCALE_RESILIENCE_W2_B2_TOOL_ADMISSION_BOUNDARY_QUALIFICATION.md) |
+| W2-B3 | DONE (qualified, process-local) - LLM provider wiring via `LLM_PROVIDER` identity + shared boundary bootstrap |
 | W2 complete | Not claimed |
 
 Do not implement production wiring to `RuntimeToolInvoker`, `LLMAdapter`, or integration invoke paths in W2-ADR.

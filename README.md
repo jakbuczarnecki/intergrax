@@ -11,11 +11,11 @@ North Star: **Beyond AI agents. Toward governed autonomous organizations.**
 
 **[Business problems](#the-problem)** · **[Scenario Factory](#planned-product-scenario-factory)** · **[Where it stands today](#where-intergrax-stands-today)** · **[Explore and evaluate](#explore-and-evaluate)** · **[Scenario Proofs](docs/project/proofs/PROOF_LIBRARY.md)** · **[North Star](#north-star-autonomous-organization)** · **[Bring a business problem](#bring-a-real-enterprise-ai-challenge)** · **[License](#license-and-collaboration)**
 
-[![Proprietary — all rights reserved](https://img.shields.io/badge/proprietary-all%20rights%20reserved-6c5ce7.svg)](LICENSE)
+[![Proprietary - all rights reserved](https://img.shields.io/badge/proprietary-all%20rights%20reserved-6c5ce7.svg)](LICENSE)
 [![Active R&D](https://img.shields.io/badge/active-R%26D-0969da.svg)](#license-and-collaboration)
 [![Documented proof paths](https://img.shields.io/badge/documented-proof%20paths-2ea44e.svg)](docs/project/proofs/PROOFS.md)
 
-> **PROPRIETARY SOFTWARE — ALL RIGHTS RESERVED — NO GENERAL LICENSE GRANTED**
+> **PROPRIETARY SOFTWARE - ALL RIGHTS RESERVED - NO GENERAL LICENSE GRANTED**
 >
 > Intergrax is proprietary software. Public access to this repository does not grant a license to run, modify, develop software based on the protected Intergrax code, use it commercially, redistribute it, host it, sublicense it, or resell it. Separate explicit written permission from the Licensor is required, except for rights under the GitHub Terms of Service, rights effectively granted under an earlier license for a copy obtained under that earlier text, or rights that applicable law does not allow to be restricted. See [LICENSE](LICENSE).
 
@@ -71,7 +71,7 @@ The commercial focus is on problems between systems: repetitive manual work, dat
 - Not every problem becomes a Scenario Proof, and not every gap becomes a platform mechanism. Where a scenario exposes a missing mechanism and the architecture decision and qualification show it is genuinely shared, it is built **once, in the platform**, as a reusable capability - not as a local workaround inside the scenario.
 - Reusing those capabilities across the next scenarios and products is the hypothesis Intergrax is testing in the open; it is a design direction, not a measured result.
 
-Intergrax is evolving toward governed autonomous AI systems and persistent **Virtual Workers** that own responsibilities and goals across many executions, with **bounded active context** and **selective retrieval** over long-running responsibility — not full-history replay into every model call. This is **canonical architecture / implementation roadmap** direction — the Virtual Worker runtime, control plane, and Virtual Workforce product are **not implemented yet**.
+Intergrax is evolving toward governed autonomous AI systems and persistent **Virtual Workers** that own responsibilities and goals across many executions, with **bounded active context** and **selective retrieval** over long-running responsibility - not full-history replay into every model call. This is **canonical architecture / implementation roadmap** direction - the Virtual Worker runtime, control plane, and Virtual Workforce product are **not implemented yet**.
 
 ## Where Intergrax stands today
 
@@ -216,15 +216,15 @@ They are **not** a marketing demo, feature showcase, or product claim. Product, 
 
 | Platform area | What it provides | Explore |
 | --- | --- | --- |
-| **Runtime & Orchestration** | **Execution Engine** as sole legal execution authority; orchestration strategy with **Nexus** as private implementation behind Execution contracts | [Unified Execution Architecture](docs/project/architecture/UNIFIED_EXECUTION_ARCHITECTURE.md) · [Unified Execution Runtime](docs/project/architecture/UNIFIED_EXECUTION_RUNTIME.md) · [Orchestration](docs/project/architecture/ORCHESTRATION.md) · [Nexus Execution Flow](docs/project/architecture/NEXUS_EXECUTION_FLOW.md) (orchestration internals — not public execution API) |
+| **Runtime & Orchestration** | **Execution Engine** as sole legal execution authority; orchestration strategy with **Nexus** as private implementation behind Execution contracts | [Unified Execution Architecture](docs/project/architecture/UNIFIED_EXECUTION_ARCHITECTURE.md) · [Unified Execution Runtime](docs/project/architecture/UNIFIED_EXECUTION_RUNTIME.md) · [Orchestration](docs/project/architecture/ORCHESTRATION.md) · [Nexus Execution Flow](docs/project/architecture/NEXUS_EXECUTION_FLOW.md) (orchestration internals - not public execution API) |
 | **Agents & Reasoning** | Agent contracts, reasoning and cognition, adaptive harness intelligence | [Agent Contracts & Assembly](docs/project/architecture/AGENT_CONTRACTS_AND_ASSEMBLY.md) · [Reasoning & Cognition](docs/project/architecture/REASONING_AND_COGNITION.md) · [Adaptive Harness Intelligence](docs/project/architecture/ADAPTIVE_HARNESS_INTELLIGENCE.md) |
-| **Decision & Verification** | Decision lifecycle hosted by **Execution** — verification, deliberation, and pluggable **Decision Strategies** (not separate runtimes) | [Decision System](docs/project/architecture/DECISION_SYSTEM.md) · [Decision Verification](docs/project/architecture/DECISION_VERIFICATION.md) · [Decision Deliberation](docs/project/architecture/DECISION_DELIBERATION.md) · **Historical:** [Critic Verification](docs/project/architecture/CRITIC_VERIFICATION.md) (legacy snapshot — not current decision authority) |
+| **Decision & Verification** | Decision lifecycle hosted by **Execution** - verification, deliberation, and pluggable **Decision Strategies** (not separate runtimes) | [Decision System](docs/project/architecture/DECISION_SYSTEM.md) · [Decision Verification](docs/project/architecture/DECISION_VERIFICATION.md) · [Decision Deliberation](docs/project/architecture/DECISION_DELIBERATION.md) · **Historical:** [Critic Verification](docs/project/architecture/CRITIC_VERIFICATION.md) (legacy snapshot - not current decision authority) |
 | **Knowledge & Retrieval** | Retrieval, grounding, and knowledge-source integration boundaries | [RAG](docs/project/architecture/RAG.md) · [Knowledge Source Integrations](docs/project/architecture/KNOWLEDGE_SOURCE_INTEGRATIONS.md) |
 | **Memory & Context** | Durable memory, context engineering, and unified context lifecycle | [Memory](docs/project/architecture/MEMORY.md) · [Context Engineering](docs/project/architecture/CONTEXT_ENGINEERING.md) · [Unified Context Lifecycle](docs/project/architecture/UNIFIED_CONTEXT_LIFECYCLE.md) |
 | **Tools, Skills & Integrations** | Tools, skills, integrations, LLM adapters, and code-craft surfaces | [Tools](docs/project/architecture/TOOLS.md) · [Skills](docs/project/architecture/SKILLS.md) · [Integrations](docs/project/architecture/INTEGRATIONS.md) · [LLM Adapters](docs/project/architecture/LLM_ADAPTERS.md) · [Code Craft](docs/project/architecture/CODE_CRAFT.md) |
 | **Governance, HITL & Reliability** | Policy and approval enforcement, failure handling, and human-in-the-loop | [Governed Execution](docs/project/architecture/GOVERNED_EXECUTION.md) · [Reliability / Failure / HITL](docs/project/architecture/RELIABILITY_FAILURE_AND_HITL.md) |
 | **Observability & Evidence** | Runtime observability, proof receipts, and reviewable execution records | [Observability](docs/project/architecture/OBSERVABILITY.md) · [Proof Receipts](docs/project/architecture/PROOF_RECEIPTS.md) |
-| **Autonomous Work / Virtual Workers** | Persistent governed workers that own responsibilities and goals across many executions — **canonical architecture; runtime not implemented** | [Autonomous Work](docs/project/architecture/AUTONOMOUS_WORK.md) · [Virtual Workforce](docs/project/overview/VIRTUAL_WORKFORCE.md) |
+| **Autonomous Work / Virtual Workers** | Persistent governed workers that own responsibilities and goals across many executions - **canonical architecture; runtime not implemented** | [Autonomous Work](docs/project/architecture/AUTONOMOUS_WORK.md) · [Virtual Workforce](docs/project/overview/VIRTUAL_WORKFORCE.md) |
 | **Extensibility & Ecosystem** | Governed plugins, agent distribution, marketplace direction, multiplayer collaboration | [Platform Plugins](docs/project/architecture/PLATFORM_PLUGINS.md) · [Agent Distribution](docs/project/architecture/AGENT_DISTRIBUTION.md) · [Multiplayer AI](docs/project/capabilities/architecture/MULTIPLAYER_AI.md) · [Agent Marketplace](docs/project/overview/AGENT_MARKETPLACE.md) |
 | **Application Platform** | Tier-3 application environment and application hosting | [Tier-3 Application Environment](docs/project/architecture/TIER3_APPLICATION_ENVIRONMENT.md) · [Application Hosting](docs/project/architecture/APPLICATION_HOSTING.md) |
 | **Platform Foundations & Scale** | Core platform foundation, elastic capacity, modality, and developer experience | [Platform Foundation](docs/project/architecture/PLATFORM_FOUNDATION.md) · [Elastic Capacity & Scaling](docs/project/architecture/ELASTIC_CAPACITY_AND_SCALING.md) · [Modality](docs/project/architecture/MODALITY.md) · [Experimentation & DX](docs/project/architecture/EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md) |
@@ -250,7 +250,7 @@ They are **not** a marketing demo, feature showcase, or product claim. Product, 
 ## Decision quality before execution
 
 > **Maturity:** **Decision System** semantics are **canonical** and **hosted by
-> Execution** (certified core). **Critic** docs are **historical** only — not
+> Execution** (certified core). **Critic** docs are **historical** only - not
 > current decision authority. **Council** is a **Decision Strategy** direction;
 > not all strategy surfaces are universally shipped.
 
@@ -391,14 +391,14 @@ lack established runtime proof:
 
 | Direction | What it adds | Current maturity | Explore |
 | --- | --- | --- | --- |
-| **Multiplayer AI** | Governed multi-principal collaboration among humans, agents, services, and external agents | **Enterprise core MP-1…MP-7 implemented/closed in certified scopes** — full product-facing Multiplayer capability E2E including MP-8 / MP-9 **not established** | [Multiplayer AI architecture](docs/project/capabilities/architecture/MULTIPLAYER_AI.md) |
-| **Autonomous Work / Virtual Workforce** | Persistent Virtual Workers that own business responsibilities and goals across many governed executions | **Canonical architecture defined; foundation slices AW-1…AW-6 recorded as done, later slices in progress or not started** — worker runtime, control plane, reference application, and end-to-end proof **not implemented** | [Virtual Workforce](docs/project/overview/VIRTUAL_WORKFORCE.md) · [Autonomous Work](docs/project/architecture/AUTONOMOUS_WORK.md) |
+| **Multiplayer AI** | Governed multi-principal collaboration among humans, agents, services, and external agents | **Enterprise core MP-1…MP-7 implemented/closed in certified scopes** - full product-facing Multiplayer capability E2E including MP-8 / MP-9 **not established** | [Multiplayer AI architecture](docs/project/capabilities/architecture/MULTIPLAYER_AI.md) |
+| **Autonomous Work / Virtual Workforce** | Persistent Virtual Workers that own business responsibilities and goals across many governed executions | **Canonical architecture defined; foundation slices AW-1…AW-6 recorded as done, later slices in progress or not started** - worker runtime, control plane, reference application, and end-to-end proof **not implemented** | [Virtual Workforce](docs/project/overview/VIRTUAL_WORKFORCE.md) · [Autonomous Work](docs/project/architecture/AUTONOMOUS_WORK.md) |
 | **Platform Extensibility** | Governed extension/package model across domain-owned contracts | **Canonical architecture frozen** - multiple extension-platform slices implemented; core program closed. Residual Protocol v2 work remains planned; complete third-party install-to-runtime E2E proof **not yet established** | [Platform Plugins](docs/project/architecture/PLATFORM_PLUGINS.md) |
 | **Agent Marketplace** | Future ecosystem layer - discovery and distribution over governed Agent Distribution / Platform Extensibility | **FUTURE PRODUCT - NOT SHIPPED TODAY** | [Agent Marketplace concept](docs/project/overview/AGENT_MARKETPLACE.md) |
-| **Capability Catalog & Discovery** | Governed federated discovery of Agent, Skill, and Tool candidates for dynamic capability selection and autonomous work | **Architecture frozen — implementation planned** | [Capability Catalog & Discovery architecture](docs/project/architecture/CAPABILITY_CATALOG_AND_DISCOVERY.md) |
-| **Integrax Intelligence** | Cross-domain horizontal capability composing existing platform domains into goal-driven execution (`INTELLIGENCE-X`); not a second runtime or tier | **Architecture and Master Roadmap ratified (OD-INTELLIGENCE-01)** — complete runtime implementation and qualification **not established**; W1 **NOT_AUTHORIZED** | [Architecture hub](docs/project/capabilities/architecture/INTEGRAX_INTELLIGENCE.md) · [Master Roadmap](governance/tickets/plans/INTELLIGENCE-X-MASTER-PLAN.md) · [Execution Register](docs/project/capabilities/plan/INTEGRAX_INTELLIGENCE.md) |
+| **Capability Catalog & Discovery** | Governed federated discovery of Agent, Skill, and Tool candidates for dynamic capability selection and autonomous work | **Architecture frozen - implementation planned** | [Capability Catalog & Discovery architecture](docs/project/architecture/CAPABILITY_CATALOG_AND_DISCOVERY.md) |
+| **Integrax Intelligence** | Cross-domain horizontal capability composing existing platform domains into goal-driven execution (`INTELLIGENCE-X`); not a second runtime or tier | **Architecture and Master Roadmap ratified (OD-INTELLIGENCE-01)** - complete runtime implementation and qualification **not established**; W1 **NOT_AUTHORIZED** | [Architecture hub](docs/project/capabilities/architecture/INTEGRAX_INTELLIGENCE.md) · [Master Roadmap](governance/tickets/plans/INTELLIGENCE-X-MASTER-PLAN.md) · [Execution Register](docs/project/capabilities/plan/INTEGRAX_INTELLIGENCE.md) |
 | **Scenario Factory** | Leading product direction. Planned product layer: from a business need to a designed and checked scenario on the governed platform. Proposal-only IDE toolkit; not a Scenario Proof | **PLANNED - NOT YET IMPLEMENTED** - no product code, no Scenario Studio | [Scenario Factory overview](docs/project/overview/SCENARIO_FACTORY.md) |
-| **Autonomous Organization** | North Star program — mission-driven emergence of capabilities, responsibilities, and structure under governance | **Strategic Initiative — not an implemented organizational runtime** | [Autonomous Organization](docs/project/overview/AUTONOMOUS_ORGANIZATION.md) |
+| **Autonomous Organization** | North Star program - mission-driven emergence of capabilities, responsibilities, and structure under governance | **Strategic Initiative - not an implemented organizational runtime** | [Autonomous Organization](docs/project/overview/AUTONOMOUS_ORGANIZATION.md) |
 
 ### North Star: Autonomous Organization
 
@@ -414,7 +414,7 @@ lack established runtime proof:
 Mission → Capabilities → Responsibilities → Organization → Execution → Learning → Reorganization
 ```
 
-> **Strategic Initiative / North Star — not an implemented autonomous organization runtime.**
+> **Strategic Initiative / North Star - not an implemented autonomous organization runtime.**
 
 **[Explore the Autonomous Organization Initiative →](docs/project/overview/AUTONOMOUS_ORGANIZATION.md)**
 
@@ -431,7 +431,7 @@ A submission starts a conversation. It is not a commitment to deliver and does n
 
 ## License and collaboration
 
-> **PROPRIETARY SOFTWARE — ALL RIGHTS RESERVED — NO GENERAL LICENSE GRANTED**
+> **PROPRIETARY SOFTWARE - ALL RIGHTS RESERVED - NO GENERAL LICENSE GRANTED**
 >
 > Intergrax is proprietary software. Public access to this repository does not grant a license to run, modify, develop software based on the protected Intergrax code, use it commercially, redistribute it, host it, sublicense it, or resell it. Separate explicit written permission from the Licensor is required, except for rights under the GitHub Terms of Service, rights effectively granted under an earlier license for a copy obtained under that earlier text, or rights that applicable law does not allow to be restricted.
 >

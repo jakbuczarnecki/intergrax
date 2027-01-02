@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-3H — documentation regression gates for MP-3 enterprise closure status."""
+"""MP-3H - documentation regression gates for MP-3 enterprise closure status."""
 
 from __future__ import annotations
 
@@ -26,14 +26,14 @@ _STATUS_DOCS: dict[str, Path] = {
 }
 
 _REQUIRED_STATUS_MARKERS = (
-    "MP-3 — ENTERPRISE CERTIFIED / CLOSED",
-    "MP-3A…MP-3H — APPROVED / CLOSED",
-    "MP-5B — APPROVED / CLOSED",
-    "MP-5 ownership — FROZEN",
+    "MP-3 - ENTERPRISE CERTIFIED / CLOSED",
+    "MP-3A…MP-3H - APPROVED / CLOSED",
+    "MP-5B - APPROVED / CLOSED",
+    "MP-5 ownership - FROZEN",
 )
 
 _FORBIDDEN_ACTIVE_DRIFT = (
-    re.compile(r"MP-3H\s+—\s+NOT\s+STARTED", re.I),
+    re.compile(r"MP-3H\s+-\s+NOT\s+STARTED", re.I),
     re.compile(r"MP-3\s+runtime\s+implementation\s+\*\*IN\s+PROGRESS\*\*", re.I),
     re.compile(r"MP-3\s+runtime\s+\*\*IN\s+PROGRESS\*\*", re.I),
 )
@@ -43,8 +43,8 @@ def _read(path: Path) -> str:
     return path.read_text(encoding="utf-8-sig")
 
 
-_MP3_CLOSED_MARKER = "MP-3 — ENTERPRISE CERTIFIED / CLOSED"
-_SLICE_RANGE_MARKER = "MP-3A…MP-3H — APPROVED / CLOSED"
+_MP3_CLOSED_MARKER = "MP-3 - ENTERPRISE CERTIFIED / CLOSED"
+_SLICE_RANGE_MARKER = "MP-3A…MP-3H - APPROVED / CLOSED"
 
 
 def _closed_slice_row(text: str, letter: str) -> re.Match[str] | None:

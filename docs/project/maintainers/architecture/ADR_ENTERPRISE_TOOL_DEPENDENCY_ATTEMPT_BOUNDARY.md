@@ -138,22 +138,22 @@ attempt N worker terminal → release still pending → backoff / attempt N+1 ac
 
 ## Options
 
-### Option A — Async-owned physical attempt boundary upstream
+### Option A - Async-owned physical attempt boundary upstream
 
 Move acquire/submit/release orchestration into an async coordinator; only async Nexus paths call it.
 
 | Criterion | Assessment |
 |-----------|------------|
 | Correctness | Good **if** all callers use async coordinator |
-| Sync caller support | **Poor** — parallel `tool_loop`, `catalog_dispatch`, `deterministic_chain`, `catalog_context` bypass |
+| Sync caller support | **Poor** - parallel `tool_loop`, `catalog_dispatch`, `deterministic_chain`, `catalog_context` bypass |
 | Worker-thread callers | **Poor** |
 | Timeout correctness | Achievable with async release on worker completion |
-| API churn | **High** — broad async refactor of catalog surface |
+| API churn | **High** - broad async refactor of catalog surface |
 | Complexity | Medium per path, **high** aggregate |
 
 **Rejected** for W2-B2: does not satisfy all production callers without prohibitive seam churn.
 
-### Option B — Runtime-owned execution-boundary adapter (selected)
+### Option B - Runtime-owned execution-boundary adapter (selected)
 
 One narrow runtime component:
 
@@ -164,17 +164,17 @@ One narrow runtime component:
 
 | Criterion | Assessment |
 |-----------|------------|
-| Correctness | **Good** — matches permit == worker lifetime |
-| Sync caller support | **Good** — thread-safe entry |
+| Correctness | **Good** - matches permit == worker lifetime |
+| Sync caller support | **Good** - thread-safe entry |
 | Worker-thread callers | **Good** |
-| Timeout correctness | **Good** — caller timeout ≠ release |
+| Timeout correctness | **Good** - caller timeout ≠ release |
 | Shutdown | Explicit `close()` on boundary owner |
-| API churn | **Low** — localized to invoker + composition |
+| API churn | **Low** - localized to invoker + composition |
 | Pluginability | Port unchanged; adapter swappable |
 | Performance | Two cross-thread admissions per attempt (acquire + release scheduling); acceptable vs tool I/O |
 | Testability | Public behavioral tests without asyncio leaks |
 
-### Option C — Sync-compatible admission facade / duplicate contract
+### Option C - Sync-compatible admission facade / duplicate contract
 
 Second port or sync methods on local implementation only.
 
@@ -198,7 +198,7 @@ Introduce a runtime-owned, narrowly scoped component:
 |----------|-------|
 | **Name** | `DependencyAttemptExecutionBoundary` |
 | **Module (planned)** | `intergrax/runtime/resilience/dependency_attempt_execution_boundary.py` |
-| **Owner package** | `intergrax/runtime/resilience` — generic **sync physical attempt + async admission** seam (reusable for W2-B3 provider paths; not tool-specific orchestration) |
+| **Owner package** | `intergrax/runtime/resilience` - generic **sync physical attempt + async admission** seam (reusable for W2-B3 provider paths; not tool-specific orchestration) |
 
 `RuntimeToolInvoker` retains:
 
@@ -211,7 +211,7 @@ Introduce a runtime-owned, narrowly scoped component:
 - knowing when the worker `Future` actually finishes,
 - admission event loop/thread lifecycle.
 
-**Public W2 port:** `DependencyConcurrencyAdmissionPort` — **UNCHANGED**.
+**Public W2 port:** `DependencyConcurrencyAdmissionPort` - **UNCHANGED**.
 
 **No** `SyncDependencyConcurrencyAdmissionPort`.
 
@@ -240,7 +240,7 @@ No suitable existing runtime loop owns **per-attempt** tool admission across syn
 |----------|--------|
 | Who creates the loop? | `DependencyAttemptExecutionBoundary` at construction |
 | Who owns the thread? | Same boundary instance (one dedicated background thread) |
-| When does it start? | Boundary construction (or explicit `start()` called from composition before first attempt — **one** startup per boundary) |
+| When does it start? | Boundary construction (or explicit `start()` called from composition before first attempt - **one** startup per boundary) |
 | When does it stop? | `DependencyAttemptExecutionBoundary.close()` |
 | `run_coroutine_threadsafe` | **Only inside** `DependencyAttemptExecutionBoundary` (not in callers, not in `RuntimeToolInvoker`) |
 | One loop per | **One boundary instance** (typically one per configured tool invoker), **not** per request/tool/dependency |
@@ -266,9 +266,9 @@ Not implemented in this ADR. Intended shape:
   5. when `future.result` returns with worker terminal (**attached** path): run tracked `permit.release()` on admission loop and **block until that release operation completes**, then return physical result or propagate/map worker exception,
   6. when worker becomes terminal after step 4 returned timeout (**detached** path): exactly one boundary-owned tracked `permit.release()`; no caller waiting.
 
-- **Handle** (internal): ties **one acquired permit** to **one worker Future** and owns **one release ownership transition** per physical attempt — not a generic task handle; not exposed as `asyncio.Task`/`Future` to Nexus callers.
+- **Handle** (internal): ties **one acquired permit** to **one worker Future** and owns **one release ownership transition** per physical attempt - not a generic task handle; not exposed as `asyncio.Task`/`Future` to Nexus callers.
 
-`add_done_callback` on the worker `Future` (if used) must not unconditionally release: it cooperates with the attempt handle so **attached** completion performs release in the sync return path and **detached** completion performs release once via the boundary owner — never two independent release attempts for the same handle.
+`add_done_callback` on the worker `Future` (if used) must not unconditionally release: it cooperates with the attempt handle so **attached** completion performs release in the sync return path and **detached** completion performs release once via the boundary owner - never two independent release attempts for the same handle.
 
 ---
 
@@ -319,7 +319,7 @@ Caller still blocked on `future.result(timeout)`; worker reaches terminal state 
 worker terminal → permit.release() on admission loop → await release completion → return to RuntimeToolInvoker / caller
 ```
 
-If `permit.release()` fails on this path: boundary **fail-closed** — surface invariant failure in the current lifecycle (do **not** return worker success while masking release failure; do **not** defer solely to application shutdown).
+If `permit.release()` fails on this path: boundary **fail-closed** - surface invariant failure in the current lifecycle (do **not** return worker success while masking release failure; do **not** defer solely to application shutdown).
 
 ### Detached post-timeout completion
 
@@ -331,7 +331,7 @@ worker eventually terminal → boundary performs tracked permit.release() → re
 
 Caller does **not** wait for worker or release. Permit remains held from acquire until this detached release completes.
 
-If `permit.release()` fails on this path: failure remains **tracked**, observable by the lifecycle owner, and must surface during `close()` / drain at minimum — not swallowed.
+If `permit.release()` fails on this path: failure remains **tracked**, observable by the lifecycle owner, and must surface during `close()` / drain at minimum - not swallowed.
 
 ### Two modes, one release owner
 
@@ -350,7 +350,7 @@ Track only attempts that still require boundary lifecycle ownership (e.g. caller
 
 ### Capacity visibility
 
-After a normal (non-timeout) `_execute_once` return, the previous attempt’s capacity slot must already be free. Example: `capacity=1` — attempt A completes and `_execute_once` returns → immediate next `acquire` succeeds without sleep, yield, or retry polling.
+After a normal (non-timeout) `_execute_once` return, the previous attempt’s capacity slot must already be free. Example: `capacity=1` - attempt A completes and `_execute_once` returns → immediate next `acquire` succeeds without sleep, yield, or retry polling.
 
 ### Shutdown drain
 
@@ -367,10 +367,10 @@ Release completion for **detached** or in-flight attempts is **awaited** during 
 1. Boundary: stop accepting new physical attempts (fail fast or raise closed error).
 2. Boundary: cancel or fail pending **admission waits** per port semantics (no new permits).
 3. **Do not** stop admission loop before permits for still-running pool workers are released.
-4. Invoker pool: `ThreadPoolExecutor.shutdown(wait=True)` (existing — waits for workers).
+4. Invoker pool: `ThreadPoolExecutor.shutdown(wait=True)` (existing - waits for workers).
 5. Boundary: drain tracked `release()` operations on admission loop.
 6. Boundary: stop admission thread/loop.
-7. Surface release invariant failures (e.g. double-release bugs) — do not swallow during shutdown.
+7. Surface release invariant failures (e.g. double-release bugs) - do not swallow during shutdown.
 
 **`close()` idempotent:** second `close()` is a no-op.
 
@@ -380,7 +380,7 @@ Release completion for **detached** or in-flight attempts is **awaited** during 
 - Boundary holds permit until worker Future completes, then releases during drain.
 - No orphan permit, worker, or untracked release coroutine.
 
-**Worker never returns (hung native tool):** shutdown may block on pool `wait=True` under current `ToolExecutor` semantics — **deferred to W4** (hard cancellation). ADR does not claim full cancellation.
+**Worker never returns (hung native tool):** shutdown may block on pool `wait=True` under current `ToolExecutor` semantics - **deferred to W4** (hard cancellation). ADR does not claim full cancellation.
 
 ---
 
@@ -403,7 +403,7 @@ _prepare → governance/authorization
 
 **Claim vs admission:** **Claim before admission** (preferred). Rationale: only true idempotency owners compete for dependency slots; `WAIT_WITH_TIMEOUT` may extend claim hold, but overload modes exclude `WAIT_FOREVER`, so claim hold remains bounded by policy timeout.
 
-Documented trade-off: capacity slot may be held briefly before a conflicting claim would have aborted — acceptable vs holding claim during unbounded wait.
+Documented trade-off: capacity slot may be held briefly before a conflicting claim would have aborted - acceptable vs holding claim during unbounded wait.
 
 ---
 
@@ -417,11 +417,11 @@ Documented trade-off: capacity slot may be held briefly before a conflicting cla
 | Tool execution timeout (`FuturesTimeoutError`) | **Yes** (submit succeeded) | **No** (current invoker returns immediately) | `TIMEOUT` | `ToolExecutionResult.fail` |
 | Tool execution exception | **Yes** | Per contract retry policy | mapped / `TOOL_ERROR` | existing behavior |
 
-Admission failures are **distinct** from tool execution failures — not one retryable `TOOL_ERROR` bucket.
+Admission failures are **distinct** from tool execution failures - not one retryable `TOOL_ERROR` bucket.
 
 **Retry classification:** Physical retry counter in `_execute_with_policy` increments only when a physical attempt **started** (`submit` succeeded). Admission failure before submit is **not** a physical attempt and must **not** trigger immediate internal tight-loop retry (no retry amplification / bulkhead storm). Saturation rejection propagates to caller / higher retry owner.
 
-**Admission wait timeout ≠ tool execution timeout** — separate diagnostics and policy knobs.
+**Admission wait timeout ≠ tool execution timeout** - separate diagnostics and policy knobs.
 
 ---
 
@@ -459,8 +459,8 @@ Physical retry in `_execute_with_policy` may start attempt N+1 only after attemp
 
 ## Rejected alternatives
 
-- Option A (async-only upstream owner) — caller topology.
-- Option C (sync port duplicate) — contract fork.
+- Option A (async-only upstream owner) - caller topology.
+- Option C (sync port duplicate) - contract fork.
 - Permit spanning full `invoke` / retry loop.
 - `finally: release` around `future.result(timeout)`.
 - Moving `ThreadPoolExecutor` into the boundary component.
@@ -532,7 +532,7 @@ Physical retry in `_execute_with_policy` may start attempt N+1 only after attemp
 
 | Topic | Deferral |
 |-------|----------|
-| Hard kill of stuck physical tools | **W4 — Cancellation hardening** |
+| Hard kill of stuck physical tools | **W4 - Cancellation hardening** |
 | Admission telemetry / outstanding timed-out worker metrics | **W5** |
 | Rate tokens / retry storm containment | **W2-C** |
 

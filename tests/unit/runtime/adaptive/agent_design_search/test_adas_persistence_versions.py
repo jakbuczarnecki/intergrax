@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -21,14 +21,8 @@ from intergrax.runtime.adaptive.agent_design_search.contracts import (
     compute_evidence_bundle_digest,
 )
 from intergrax.runtime.adaptive.agent_design_search.experiment_budget import AdasExperimentScope
-from intergrax.runtime.adaptive.agent_design_search.promotion_approvals import (
-    SCHEMA_ADAS_PROMOTION_APPROVAL_V1,
-    SQLitePromotionApprovalStore,
-)
 from intergrax.runtime.adaptive.agent_design_search.promotion_contracts import (
     AgentCandidatePromotionRequest,
-    PromotionApproval,
-    PromotionApprovalError,
     PromotionConflictError,
     PromotionOperation,
     PromotionOperationState,
@@ -222,17 +216,6 @@ def test_deployment_state_version_unknown_refused_and_legacy_read_unchanged(tmp_
 # ---- promotion stores ----
 
 
-def _approval() -> PromotionApproval:
-    return PromotionApproval(
-        approval_id="gov-1",
-        operation_id="op-1",
-        tenant_id=_T,
-        workspace_id=_W,
-        approver_id="approver-a",
-        expires_at=datetime.now(UTC) + timedelta(hours=1),
-    )
-
-
 def _request() -> AgentCandidatePromotionRequest:
     return AgentCandidatePromotionRequest(
         stage=PromotionStage.SHADOW,
@@ -249,24 +232,6 @@ def _request() -> AgentCandidatePromotionRequest:
         target_version_id="v1",
         requested_by="op",
     )
-
-
-def test_approval_store_version_unknown_refused_and_legacy_idempotent(tmp_path: Path) -> None:
-    db = tmp_path / "ap.db"
-    approval = _approval()
-    store = SQLitePromotionApprovalStore(db)
-    store.record(approval)
-    stored = json.loads(str(_sql(db, "SELECT payload_json FROM adas_promotion_approvals")[0][0]))
-    assert stored["schema_version"] == SCHEMA_ADAS_PROMOTION_APPROVAL_V1
-    _rewrite(db, "adas_promotion_approvals", "payload_json", _strip)
-    before = _sql(db, "SELECT payload_json FROM adas_promotion_approvals")
-    store.record(approval)
-    with pytest.raises(PromotionApprovalError, match="reused"):
-        store.record(approval.model_copy(update={"approver_id": "approver-b"}))
-    assert _sql(db, "SELECT payload_json FROM adas_promotion_approvals") == before
-    _rewrite(db, "adas_promotion_approvals", "payload_json", _other)
-    with pytest.raises(PromotionApprovalError, match="unsupported promotion approval schema version"):
-        store.record(approval)
 
 
 def _operation(state: PromotionOperationState = PromotionOperationState.PENDING) -> PromotionOperation:

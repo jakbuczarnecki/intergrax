@@ -24,7 +24,7 @@ Tier-3 solves this by keeping **one canonical composition path** from product de
 ## Maturity boundary
 
 > [!IMPORTANT]
-> **Protocol v2 (2026-08-18) accepted Tier-3 boundary defects; one is fixed:** **TL-FIX-C** (LKW-specific fields on generic `HostDeploymentProfile`) is **IMPLEMENTED**: T-IGX-036-R moved the three `lkw_*` keys to the typed `LkwHybridDaemonDeployment`; AFS-W3-23-P4 (D-05, EDER-D-0125) moved `business_agents_deploy_enabled` to the application-owned `BusinessAgentDeployment`. **TL-FIX-D** (private `_execution_adapter` mutation in Legal and Dispute Sim hosts) is **IMPLEMENTED** on current HEAD via public `DefaultRunService.bind_execution_adapter(...)` — historical audit text retained below. Finding 05 (dynamic boundary guard scope) is owned by **TL-FIX-A** in [`PLATFORM_FOUNDATION`](PLATFORM_FOUNDATION.md) - not Tier-3 remediation. See [Current limitations](#current-limitations--protocol-v2).
+> **Protocol v2 (2026-08-18) accepted Tier-3 boundary defects; one is fixed:** **TL-FIX-C** (LKW-specific fields on generic `HostDeploymentProfile`) is **IMPLEMENTED**: T-IGX-036-R moved the three `lkw_*` keys to the typed `LkwHybridDaemonDeployment`; AFS-W3-23-P4 (D-05, EDER-D-0125) moved `business_agents_deploy_enabled` to the application-owned `BusinessAgentDeployment`. **TL-FIX-D** (private `_execution_adapter` mutation in Legal and Dispute Sim hosts) is **IMPLEMENTED** on current HEAD via public `DefaultRunService.bind_execution_adapter(...)` - historical audit text retained below. Finding 05 (dynamic boundary guard scope) is owned by **TL-FIX-A** in [`PLATFORM_FOUNDATION`](PLATFORM_FOUNDATION.md) - not Tier-3 remediation. See [Current limitations](#current-limitations--protocol-v2).
 
 > [!NOTE]
 > Historical **L3 / Done** plan rows and AUDIT-IDEAL closeout labels describe harness delivery - **not** automatic universal product production qualification. Representative product proof exists for LKW ([`PROOFS.md`](../proofs/PROOFS.md)); other hosts vary.
@@ -135,7 +135,7 @@ process lifecycle / readiness / restart / shutdown
 
 | Neighbor | Boundary |
 | -------- | -------- |
-| **Application Hosting** | Process/deployment lifecycle only — does not replace Manifest, Profile, Tier-3 composition, `ApplicationHost.on_hook`, or canonical host execution (`HostTaskExecutionPort` / Execution Engine semantics) |
+| **Application Hosting** | Process/deployment lifecycle only - does not replace Manifest, Profile, Tier-3 composition, `ApplicationHost.on_hook`, or canonical host execution (`HostTaskExecutionPort` / Execution Engine semantics) |
 | **Agents** | Agent contracts, cognition, tool behavior - Tier-3 composes/rosters only |
 | **Governance** | Authorization decisions - application selects within allowed profiles; cannot weaken global policy |
 | **Observability** | Execution evidence semantics - Tier-3 configures posture; no app-local trace authority |
@@ -356,7 +356,7 @@ Host lifecycle and hosting behaviour are described in [`APPLICATION_HOSTING.md`]
 |--------|--------------|
 | [`APPLICATION_HOSTING.md`](APPLICATION_HOSTING.md) | Optional deployment wrapper around a Tier-3 application definition |
 
-A Tier-3 application definition may be wrapped by Application Hosting for continuous availability, readiness, instance ownership, signals, graceful shutdown, restart supervision, and OS service integration. **Tier-3 application semantics remain unchanged by deployment posture** — standalone runner, hosted engine, or future deployment models route supported production intake through the same `HostTaskExecutionPort` → governance admission → Execution Engine path; Nexus remains private inside the Execution Engine, not a Tier-3 or hosting public seam.
+A Tier-3 application definition may be wrapped by Application Hosting for continuous availability, readiness, instance ownership, signals, graceful shutdown, restart supervision, and OS service integration. **Tier-3 application semantics remain unchanged by deployment posture** - standalone runner, hosted engine, or future deployment models route supported production intake through the same `HostTaskExecutionPort` → governance admission → Execution Engine path; Nexus remains private inside the Execution Engine, not a Tier-3 or hosting public seam.
 
 Application Hosting **does not replace** `ApplicationManifest`, `ApplicationEnvironmentProfile`, Tier-3 composition (`wire_application_environment`), `ApplicationHost.on_hook`, or the canonical **host execution contract** (`HostTaskExecutionPort` and Execution Engine semantics). It is not an alternate orchestration or governance surface.
 
@@ -469,9 +469,9 @@ Domain plugin discovery and admission run in **domain/shared wiring** (`memory_w
 
 ### `UnifiedTaskRunner`
 
-**Legacy / harness / scheduling / test-lab helper** — retains `run_task()` for long-running scheduler hooks and compatibility surfaces. It is **not** the canonical supported production host execution API on current HEAD.
+**Legacy / harness / scheduling / test-lab helper** - retains `run_task()` for long-running scheduler hooks and compatibility surfaces. It is **not** the canonical supported production host execution API on current HEAD.
 
-Supported production intake (HTTP harness, FastAPI Core, MCP, queue worker, interaction intake) delegates to `HostTaskExecutionPort` — see [Host entry convergence (HOST-01)](#host-entry-convergence-host-01) below.
+Supported production intake (HTTP harness, FastAPI Core, MCP, queue worker, interaction intake) delegates to `HostTaskExecutionPort` - see [Host entry convergence (HOST-01)](#host-entry-convergence-host-01) below.
 
 ```text
 legacy / harness / scheduling / test-lab only
@@ -508,19 +508,19 @@ TaskResult (canonical) → host-specific serialization
 | Governance admission | Platform (`DefaultRootExecutionLauncher`, `RootExecutionAuthorityAdmissionPort`) |
 | Execution engine | Platform (`Execution` → `ExecutionRuntime` → strategy router) |
 
-Qualification: `tests/qualification/host_01/` (HOST-Q1..HOST-Q12). CLI (`intergrax run`) is a process bootstrap only — it does not define a separate execution path. ACP enriches `Task` metadata at composition time; it is not a parallel host server.
+Qualification: `tests/qualification/host_01/` (HOST-Q1..HOST-Q12). CLI (`intergrax run`) is a process bootstrap only - it does not define a separate execution path. ACP enriches `Task` metadata at composition time; it is not a parallel host server.
 
 | Surface | Classification |
 | ------- | -------------- |
-| HTTP harness (`harness_task_routes`) | **Production execution host** — maps intake → `HostTaskExecutionExecutor` / port |
-| FastAPI Core run dispatch (`HostTaskExecutionRunAdapter`) | **Production execution host** — `ExecutionRequest` → port |
-| MCP (`execute_mcp_agent_task`) | **Production execution host** — tool intake → port |
-| Queue worker (`QueuedHostTaskExecutionAdapter` + `NexusWorkerRuntime`) | **Execution transport** — enqueue/decode only; worker invokes same port |
-| Scenario / eval (`execute_scenario_task`, platform proofs) | **Non-production eval entry** — converges on port but not product intake |
-| ACP checkpoint enricher | **Metadata enricher** — mutates `Task` before port; not a host server |
-| CLI (`intergrax run`) | **Bootstrap only** — no execution semantics |
-| Application hosting / embedded lab | **Bootstrap / composition** — wires port; not alternate orchestration |
-| `ThreadedExecutionAdapter` | **Legacy subsystem** — must not appear in Tier-3 production composition |
+| HTTP harness (`harness_task_routes`) | **Production execution host** - maps intake → `HostTaskExecutionExecutor` / port |
+| FastAPI Core run dispatch (`HostTaskExecutionRunAdapter`) | **Production execution host** - `ExecutionRequest` → port |
+| MCP (`execute_mcp_agent_task`) | **Production execution host** - tool intake → port |
+| Queue worker (`QueuedHostTaskExecutionAdapter` + `NexusWorkerRuntime`) | **Execution transport** - enqueue/decode only; worker invokes same port |
+| Scenario / eval (`execute_scenario_task`, platform proofs) | **Non-production eval entry** - converges on port but not product intake |
+| ACP checkpoint enricher | **Metadata enricher** - mutates `Task` before port; not a host server |
+| CLI (`intergrax run`) | **Bootstrap only** - no execution semantics |
+| Application hosting / embedded lab | **Bootstrap / composition** - wires port; not alternate orchestration |
+| `ThreadedExecutionAdapter` | **Legacy subsystem** - must not appear in Tier-3 production composition |
 
 ### `HarnessApplication`
 
@@ -628,7 +628,7 @@ Historical Tier-3 **Done** delivery facts, the open part of **TL-FIX-C**, **ITI-
 
 Accepted [`END_TO_END_SYSTEM`](../../audit_results/2026-08-18/END_TO_END_SYSTEM.md) findings **01, 02** (2026-08-21). **Target state** - remediation **ACCEPTED / PLANNED**; **not implemented** by audit persistence task AUDIT-20260818-END-TO-END-SYSTEM-PERSIST.
 
-1. Tier-3 host composition materializes **one canonical `HostTaskExecutionPort`** (plus optional host-owned task enrichers) and routes HTTP, MCP, queue, and other supported production surfaces through that port — not through ad-hoc `NexusLoop` construction or production `UnifiedTaskRunner.run_task()` entry. **HOST-01 implemented** on current HEAD; legacy `UnifiedTaskRunner` remains harness/scheduling-only.
+1. Tier-3 host composition materializes **one canonical `HostTaskExecutionPort`** (plus optional host-owned task enrichers) and routes HTTP, MCP, queue, and other supported production surfaces through that port - not through ad-hoc `NexusLoop` construction or production `UnifiedTaskRunner.run_task()` entry. **HOST-01 implemented** on current HEAD; legacy `UnifiedTaskRunner` remains harness/scheduling-only.
 2. Tenant/model routing and LLM `RoutingContext` derive from the **runtime Task/Run execution identity** - not literal `tenant_id="default"` as product routing authority. Use a runtime `RoutingContextProvider` / execution-context bridge when the adapter is reused across tasks. Cross-link **IDENTITY_TRUST**, **LLM_ADAPTERS** - do not duplicate their findings.
 3. A surface must not bypass canonical host wiring to construct private execution implementation (`NexusLoop`, direct Nexus imports) when canonical wiring supplies reliability enrichment via `build_reliability_task_enricher()`. Cross-link **E2E-EXECUTION-CONTEXT-INTEGRITY**, **ITI-FIX-C**.
 
@@ -664,7 +664,7 @@ Before implementing a new Tier-3 environment, answer:
  5. Single-agent or multi-agent - graph_spec vs pipeline token (§23.4)?
  6. Full ApplicationEnvironmentProfile declared - no orphan slices?
  7. wire_application_environment() - no getattr on manifest?
- 8. build_harness_host_runtime() wires sanctioned HostTaskExecutionPort — not ad-hoc NexusLoop?
+ 8. build_harness_host_runtime() wires sanctioned HostTaskExecutionPort - not ad-hoc NexusLoop?
  9. All supported production surfaces → HostTaskExecutionPort.execute(Task)?
 10. IdentityProfile matches auth story (tenant/user)?
 11. ExecutionMode STRICT for prod?

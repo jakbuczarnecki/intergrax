@@ -1,4 +1,4 @@
-# `.agents/` — Antigravity Workspace Environment for Intergrax
+# `.agents/` - Antigravity Workspace Environment for Intergrax
 
 This directory (together with root [`GEMINI.md`](../GEMINI.md)) configures **Google Antigravity** for the Intergrax platform, mirroring the discipline, role separation, skills, and safety guards maintained for Claude Code and Cursor without modifying either environment.
 
@@ -25,6 +25,7 @@ GEMINI.md                                   Always-on Antigravity root rules (L0
     intergrax-env-vendor-qualification.md   trigger: model_decision -> agent-env/rules/intergrax-env-vendor-qualification.md
     intergrax-independent-audit.md          trigger: model_decision -> agent-env/rules/intergrax-independent-audit.md
     intergrax-scenario-factory.md           trigger: model_decision -> agent-env/rules/intergrax-scenario-factory.md
+    intergrax-ui-components.md              trigger: model_decision -> agent-env/rules/intergrax-ui-components.md
     intergrax-ci-hotfix.md                  trigger: manual -> agent-env/rules/intergrax-ci-hotfix.md
     intergrax-iteration.md                  trigger: manual -> agent-env/rules/intergrax-iteration.md
   agents/

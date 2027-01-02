@@ -151,6 +151,11 @@ def _require_bound(dataset: EvalDataset, run: EvalRun, tenant_id: str) -> None:
         raise EvalContractError("arm evidence names a scenario outside the dataset")
 
 
+def require_bound_evidence(*, tenant_id: str, dataset: EvalDataset, arm: ArmEvidence) -> None:
+    """Refuse arm evidence of another tenant or dataset, for decisions that do not score the arm."""
+    _require_bound(dataset, arm.run, tenant_id)
+
+
 def score_arm(
     *,
     tenant_id: str,

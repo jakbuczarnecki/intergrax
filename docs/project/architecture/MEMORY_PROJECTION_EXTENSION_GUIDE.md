@@ -14,13 +14,13 @@ Implement `UserProfileMemoryProjection` (`intergrax/memory/contracts/memory_life
 
 ## Required rules
 
-1. Accept **trusted typed context** — `UserProfileMemoryProjectionContext` / `UserProfileMemoryReconciliationContext`.
+1. Accept **trusted typed context** - `UserProfileMemoryProjectionContext` / `UserProfileMemoryReconciliationContext`.
 2. **Never construct `RequestIdentity`** from string ids inside the adapter.
-3. **Canonical source remains UserProfile** — your projection is not authority.
-4. **Failure must surface to lifecycle** — do not swallow errors; coordinator records projection evidence.
-5. **Reconciliation must be supported** — repair from `authoritative_active_entry_ids` and profile snapshot.
+3. **Canonical source remains UserProfile** - your projection is not authority.
+4. **Failure must surface to lifecycle** - do not swallow errors; coordinator records projection evidence.
+5. **Reconciliation must be supported** - repair from `authoritative_active_entry_ids` and profile snapshot.
 
-Create projection mutation context with the factory helper from `intergrax/memory/contracts/memory_lifecycle.py` — pass **only** trusted `RequestIdentity`; do not rebuild identity or supply a parallel user authority:
+Create projection mutation context with the factory helper from `intergrax/memory/contracts/memory_lifecycle.py` - pass **only** trusted `RequestIdentity`; do not rebuild identity or supply a parallel user authority:
 
 ```python
 context = user_profile_memory_projection_context(identity)
@@ -53,16 +53,16 @@ Coordinator is created inside manager when projections are non-empty.
 
 | Concern | Contract | Default implementation |
 | ------- | -------- | ---------------------- |
-| Indexer | `EntityMemoryIndexer` — `intergrax/memory/contracts/entity_temporal_memory.py` | `DefaultEntityMemoryIndexer` — `intergrax/memory/entity_memory_indexing.py` |
+| Indexer | `EntityMemoryIndexer` - `intergrax/memory/contracts/entity_temporal_memory.py` | `DefaultEntityMemoryIndexer` - `intergrax/memory/entity_memory_indexing.py` |
 
 Implement the **contract** (`EntityMemoryIndexer`):
 
 - `index_memory_entry(identity, scope, entry)`
 - `remove_memory_entry(identity, scope, memory_entry_id)`
 
-**No concrete store assumptions in callers** — inject store behind the default or custom indexer.
+**No concrete store assumptions in callers** - inject store behind the default or custom indexer.
 
-Preserve `RequestIdentity` on every call. For governed reads inside reconcile/repair, use `EntityTemporalMemoryCapability` (`get_entity`, `query_relations`, …) — not raw `EntityTemporalMemoryStore` methods as the public extension surface.
+Preserve `RequestIdentity` on every call. For governed reads inside reconcile/repair, use `EntityTemporalMemoryCapability` (`get_entity`, `query_relations`, …) - not raw `EntityTemporalMemoryStore` methods as the public extension surface.
 
 ## Projection author vs lifecycle coordinator
 

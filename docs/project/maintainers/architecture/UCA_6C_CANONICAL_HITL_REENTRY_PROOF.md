@@ -1,4 +1,4 @@
-# UCA-6C-ARCH-R2 — Canonical HITL Re-entry Integration Proof
+# UCA-6C-ARCH-R2 - Canonical HITL Re-entry Integration Proof
 
 **Audited commit:** `58e3056dede3f5c2292e7ca340bb35f79dd1abaa` (`development`, clean worktree at audit start)  
 **Reconciliation reference (prior audit):** `f6a538f4c2291d83d5c5423ac50bf3e9da45a033`  
@@ -33,7 +33,7 @@ R6 cannot reuse the existing canonical HITL re-entry **as-is** without new Execu
 2. On enforced `PolicyRuleAction.REQUIRE_HITL` → **`DeclarativePolicyHitlRequiredError`** (same file, ~654–661).
 3. **Bridge (mandatory for pause):** callers catch that error and call **`raise_hitl_pause_from_tool_invocation`** (`intergrax/runtime/nexus/tools/declarative_policy_hitl_bridge.py`), which mints `invocation_scope_id` via **`generate_invocation_scope_id()`** (`dhr_{uuid}`), builds `DeclarativePolicyHitlSignal` / `DeclarativeHitlPendingApproval`, and raises **`DeclarativePolicyHitlPauseRequired`**.
 
-Canonical callers with bridge: `tool_loop._finish_canonical_tool_invocation`, `catalog_dispatch.invoke_catalog_tool_request` / batch dispatch — **not** `NexusExecutionBoundCatalogToolInvoker.invoke`.
+Canonical callers with bridge: `tool_loop._finish_canonical_tool_invocation`, `catalog_dispatch.invoke_catalog_tool_request` / batch dispatch - **not** `NexusExecutionBoundCatalogToolInvoker.invoke`.
 
 ---
 
@@ -43,10 +43,10 @@ Canonical callers with bridge: `tool_loop._finish_canonical_tool_invocation`, `c
 |-------|------------------|
 | Mint (first REQUIRE_HITL) | `signal_from_error` → `generate_invocation_scope_id()` in `declarative_policy_hitl_bridge.py` |
 | Pending persistence | `HumanPauseCoordinator` / task `TaskGovernanceState.declarative_hitl_pending` (via `ExecutionInterruptHandler` + graph runner) |
-| Grant mint | `DeclarativeHitlGrantCoordinator.create_grant_from_pending` — copies `pending.invocation_scope_id` |
+| Grant mint | `DeclarativeHitlGrantCoordinator.create_grant_from_pending` - copies `pending.invocation_scope_id` |
 | Resumed assignment | `maybe_assign_declarative_hitl_scope` → `ToolExecutionRequest.declarative_hitl_invocation_scope_id` (tool loop / catalog dispatch only) |
 
-**UCA path:** on resume, scope may be supplied only via `ToolInvocationGovernanceApprovalEvidence.invocation_scope_id`, validated against **`derive_qualified_capability_governance_invocation_scope_id(execution_request_id)`** (`uca6c-scope:uca6c.bound:{id}`) — **not** the bridge-minted `dhr_*` scope from a real policy pause.
+**UCA path:** on resume, scope may be supplied only via `ToolInvocationGovernanceApprovalEvidence.invocation_scope_id`, validated against **`derive_qualified_capability_governance_invocation_scope_id(execution_request_id)`** (`uca6c-scope:uca6c.bound:{id}`) - **not** the bridge-minted `dhr_*` scope from a real policy pause.
 
 ---
 
@@ -84,7 +84,7 @@ ToolInvocationGovernanceApprovalEvidence
 
 ---
 
-## G. Call graph A — Canonical existing HITL E2E
+## G. Call graph A - Canonical existing HITL E2E
 
 ```text
 ToolExecutionRequest
@@ -104,7 +104,7 @@ ToolExecutionRequest
 
 ---
 
-## H. Call graph B — Current UCA CodeCraft
+## H. Call graph B - Current UCA CodeCraft
 
 ```text
 WorkerQualifiedCapabilityResumeCoordinator.resume
@@ -136,15 +136,15 @@ Secondary: **`CanonicalExecutionRuntimeAdapter`** (~55–65) wraps any uncaught 
 
 **Does not pause canonically.** Policy `REQUIRE_HITL` raises through execution-bound invoker; intake adapter converts to **`CanonicalExecutionInvocationFailed`** (see `test_uca6c_r5_r5_end_to_end_approval_evidence_propagation.py::test_worker_resume_strict_without_evidence_fails_before_mse`). No `DeclarativePolicyHitlPauseRequired`, no task pending, no `ExecutionContinuationPort` transition.
 
-If invoker returned a failed `ToolExecutionResult` instead, `_map_tool_execution_result` would map `policy_error` to **REJECTED** — still not HITL lifecycle.
+If invoker returned a failed `ToolExecutionResult` instead, `_map_tool_execution_result` would map `policy_error` to **REJECTED** - still not HITL lifecycle.
 
 ---
 
 ## K. Public re-entry surface
 
-**Canonical (orchestration / EE task host):** `ExecutionContinuationPort` + task governance fields (`DeclarativeHitlPendingApproval` / `DeclarativeHitlApprovalGrant`) — wired in Nexus graph/task execution, **not** on qualified-capability root launch.
+**Canonical (orchestration / EE task host):** `ExecutionContinuationPort` + task governance fields (`DeclarativeHitlPendingApproval` / `DeclarativeHitlApprovalGrant`) - wired in Nexus graph/task execution, **not** on qualified-capability root launch.
 
-**UCA carrier:** `WorkerQualifiedCapabilityResumeRequest.governance_approval_evidence` (`ToolInvocationGovernanceApprovalEvidence`) — **parallel transport**, not produced by canonical pause on this path.
+**UCA carrier:** `WorkerQualifiedCapabilityResumeRequest.governance_approval_evidence` (`ToolInvocationGovernanceApprovalEvidence`) - **parallel transport**, not produced by canonical pause on this path.
 
 **For UCA CodeCraft HITL re-entry without Nexus public API:** **NONE** that connects `REQUIRE_HITL` → pause → grant → same invocation automatically.
 
@@ -152,11 +152,11 @@ If invoker returned a failed `ToolExecutionResult` instead, `_map_tool_execution
 
 ## L. ToolInvocationGovernanceApprovalEvidence
 
-**Verdict: PARTIAL — adapter justified only at execution-bound boundary; otherwise duplicate transport.**
+**Verdict: PARTIAL - adapter justified only at execution-bound boundary; otherwise duplicate transport.**
 
 - Neutral contract: `intergrax/contracts/tool_invocation_governance_approval_evidence.py`
 - Nexus-only reconstruction: `declarative_hitl_grant_from_invocation_evidence`
-- Reverse adapter: `tool_invocation_governance_approval_evidence_from_declarative_hitl` — **tests/fixtures only**, no production path from canonical pause to worker resume
+- Reverse adapter: `tool_invocation_governance_approval_evidence_from_declarative_hitl` - **tests/fixtures only**, no production path from canonical pause to worker resume
 - UCA validation forces **pre-derived** `invocation_scope_id`, incompatible with bridge-minted scopes from real policy HITL
 
 **Duplicate transport analysis:** **YES** (same responsibility as `DeclarativeHitlApprovalGrant` → `RuntimeState.declarative_hitl_grant`, plus UCA-specific scope derivation).
@@ -165,9 +165,9 @@ If invoker returned a failed `ToolExecutionResult` instead, `_map_tool_execution
 
 ## M. Binding fallback
 
-`CatalogDeclarativeRunBinding.declarative_hitl_grant` + `_declarative_hitl_grant_for_request` fallback: **COMPATIBILITY / BLOCKING HIDDEN STATE** — not used on canonical graph resume (task governance transfer is canonical); **not required** for orchestration E2E, but present as hidden mutable binding. **R6 must not depend on binding mutation.**
+`CatalogDeclarativeRunBinding.declarative_hitl_grant` + `_declarative_hitl_grant_for_request` fallback: **COMPATIBILITY / BLOCKING HIDDEN STATE** - not used on canonical graph resume (task governance transfer is canonical); **not required** for orchestration E2E, but present as hidden mutable binding. **R6 must not depend on binding mutation.**
 
-`CatalogDeclarativeRunBinding.declarative_hitl_grant` required for canonical production re-entry? **NO** (orchestration uses task grant transfer). Required for execution-bound without evidence? Only via hidden binding — **R6 NOT READY** if that were the design.
+`CatalogDeclarativeRunBinding.declarative_hitl_grant` required for canonical production re-entry? **NO** (orchestration uses task grant transfer). Required for execution-bound without evidence? Only via hidden binding - **R6 NOT READY** if that were the design.
 
 ---
 
@@ -189,15 +189,15 @@ If invoker returned a failed `ToolExecutionResult` instead, `_map_tool_execution
 | Governed continuation | MSE `ToolGovernanceApprovalRequiredError` + continuation request | MSE + governed continuation bridge | `ExecutionContinuationPort` | `GovernedContinuationApprovalGrant` | Continuation coordinator | **Yes** (distinct concern) |
 | `ExecutionContinuationPort` | Governed pause commands | Execution Engine | PAUSED → WAITING_FOR_HUMAN → RESUME_AUTHORIZED → RESUMED | Continuation snapshots | EE port implementor | **Yes** |
 
-UCA `code.exec` can hit **CodeCraft local exec authorization** before ToolRuntime, and **declarative/MSE HITL** inside `RuntimeToolInvoker` — **two gates**, only the latter is canonical platform HITL; the former is a **separate concern** (pre-exec craft approval), not a substitute for policy HITL.
+UCA `code.exec` can hit **CodeCraft local exec authorization** before ToolRuntime, and **declarative/MSE HITL** inside `RuntimeToolInvoker` - **two gates**, only the latter is canonical platform HITL; the former is a **separate concern** (pre-exec craft approval), not a substitute for policy HITL.
 
 ---
 
 ## Q. Same execution on resume?
 
-**Canonical orchestration HITL:** **YES** — same task/run, grant tied to invocation dimensions; E2E integration test demonstrates handler recall after resume.
+**Canonical orchestration HITL:** **YES** - same task/run, grant tied to invocation dimensions; E2E integration test demonstrates handler recall after resume.
 
-**UCA qualified-capability path on policy HITL:** **NO** — no pause; failure/exception ends the intake invocation; no bridge persistence. Separate worker resume with new root launch is a **new execution episode** (distinct `execution_id` across recovery resumes in R5 tests).
+**UCA qualified-capability path on policy HITL:** **NO** - no pause; failure/exception ends the intake invocation; no bridge persistence. Separate worker resume with new root launch is a **new execution episode** (distinct `execution_id` across recovery resumes in R5 tests).
 
 ---
 
@@ -239,7 +239,7 @@ Frozen families per UCA-6C-ARCH-R2 charter: `execution_identity*`, `execution_co
 |----------|--------|
 | One canonical capability fulfillment flow? | **NO** (UCA tool HITL not on canonical pause loop) |
 | Second HITL mechanism required? | **NO** (but second *transport* and scope model exist today) |
-| Second approval transport required? | **YES** (TIGAE vs task grant — not unified) |
+| Second approval transport required? | **YES** (TIGAE vs task grant - not unified) |
 | Second identity mechanism required? | **NO** |
 | Public Nexus dependency required? | **NO** |
 
@@ -271,4 +271,4 @@ Wnioski UCA-6C-ARCH-R2 muszą zostać niezależnie zaudytowane na podstawie dok�
 
 > Udowodnić, czy istniejący canonical HITL i ExecutionContinuationPort potrafią wznowić dokładną `code.exec` invocation w UCA-6C bez nowego approval transportu, zmian identity i publicznej zależności od Nexus.
 
-**UCA-6C-ARCH-R2 — Canonical HITL Re-entry Integration Proof**
+**UCA-6C-ARCH-R2 - Canonical HITL Re-entry Integration Proof**

@@ -1,13 +1,13 @@
-# OBS-DIAG-X2A — Canonical Host Diagnostic Composition Ownership
+# OBS-DIAG-X2A - Canonical Host Diagnostic Composition Ownership
 
-> **Maintainer audit / qualification evidence — not architecture SSOT.**
+> **Maintainer audit / qualification evidence - not architecture SSOT.**
 > **CURRENT AUTHORITY:** [`DIAGNOSTICS.md`](../../architecture/DIAGNOSTICS.md)
 
 | Field | Value |
 | ----- | ----- |
 | **Program** | OBS-DIAG-X2A |
 | **Branch** | `development` |
-| **Verdict** | `PASS — CANONICAL HOST DIAGNOSTIC COMPOSITION OWNERSHIP CLOSED` |
+| **Verdict** | `PASS - CANONICAL HOST DIAGNOSTIC COMPOSITION OWNERSHIP CLOSED` |
 
 ## Target flow
 

@@ -68,6 +68,6 @@ Owed and not run here: N6 (`ecap_section_2c_gate` needs the off-git audit report
 
 | Field | Value |
 | --- | --- |
-| `<S>` | `<sha40>` |
-| N1-N12 re-verified | `<result>` |
-| N13 | `<result>` |
+| `<S>` | `1d6173e62b18d0bd141855d4ae7a4a98a6f75312` |
+| N1-N12 re-verified | met, with scope limits: [terminal record](../../w8_records/AFS_W8_08_N13_TERMINAL_VERIFICATION.md) |
+| N13 | met (scoped), same record |

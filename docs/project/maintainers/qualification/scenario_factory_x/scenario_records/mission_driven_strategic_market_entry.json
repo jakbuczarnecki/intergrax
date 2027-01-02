@@ -25,7 +25,7 @@
     {
       "statement_id": "README.md:L14",
       "group": "problem",
-      "text": "Helix Ledger, a mid-market B2B workflow automation vendor with strong Nordic traction, must enter the DACH manufacturing segment within eighteen months under a fixed incremental budget and strict compliance boundaries. Leadership supplies mission, measurable goals, constraints, available resources, a time horizon, and a governance constitution—but no prepared DACH team, no responsibility map, and no execution workflow. The naive response is to copy a standard “market entry” org chart (sales, marketing, legal, localization) and hope activity equals progress; that prefabricates structure before capability needs are known and burns budget on coordination overhead. This scenario demonstrates that a governed autonomous organization application can derive required capabilities from the mission, classify availability and gaps honestly, form responsibilities and authority needs from those gaps, materialize an initial organizational state that persists beyond a single run, and begin governed execution toward a defined business outcome—while proof adversaries attempt to show the structure was smuggled in via configuration or narrative-only plans.",
+      "text": "Helix Ledger, a mid-market B2B workflow automation vendor with strong Nordic traction, must enter the DACH manufacturing segment within eighteen months under a fixed incremental budget and strict compliance boundaries. Leadership supplies mission, measurable goals, constraints, available resources, a time horizon, and a governance constitution\u2014but no prepared DACH team, no responsibility map, and no execution workflow. The naive response is to copy a standard “market entry” org chart (sales, marketing, legal, localization) and hope activity equals progress; that prefabricates structure before capability needs are known and burns budget on coordination overhead. This scenario demonstrates that a governed autonomous organization application can derive required capabilities from the mission, classify availability and gaps honestly, form responsibilities and authority needs from those gaps, materialize an initial organizational state that persists beyond a single run, and begin governed execution toward a defined business outcome\u2014while proof adversaries attempt to show the structure was smuggled in via configuration or narrative-only plans.",
       "source_id": "README.md",
       "section": "abstract",
       "line_start": 14,
@@ -34,7 +34,7 @@
     {
       "statement_id": "README.md:L40",
       "group": "problem",
-      "text": "Helix Ledger must open the DACH mid-market manufacturing segment under board-level budget and compliance limits. Executives can state what success looks like and what they are willing to spend, but they have not staffed or designed an operating model for this expansion. Someone—or something governed—must turn that mandate into an accountable initial organization and a credible path to first revenue without assuming a fixed template of departments and agents.",
+      "text": "Helix Ledger must open the DACH mid-market manufacturing segment under board-level budget and compliance limits. Executives can state what success looks like and what they are willing to spend, but they have not staffed or designed an operating model for this expansion. Someone\u2014or something governed\u2014must turn that mandate into an accountable initial organization and a credible path to first revenue without assuming a fixed template of departments and agents.",
       "source_id": "README.md",
       "section": "the problem",
       "line_start": 40,
@@ -61,7 +61,7 @@
     {
       "statement_id": "README.md:L52",
       "group": "conditions",
-      "text": "A skeptic should ask: “You just built another multi-agent demo with CEO and Sales bots.” VO-S01 requires evidence that capabilities—not role names—drive responsibilities, that gaps are classified as available / insufficient / missing, that organizational state survives the run, and that **Organization Reduction Test** still passes when all prefabricated roles and workflows are removed from configuration.",
+      "text": "A skeptic should ask: “You just built another multi-agent demo with CEO and Sales bots.” VO-S01 requires evidence that capabilities\u2014not role names\u2014drive responsibilities, that gaps are classified as available / insufficient / missing, that organizational state survives the run, and that **Organization Reduction Test** still passes when all prefabricated roles and workflows are removed from configuration.",
       "source_id": "README.md",
       "section": "adversarial challenge",
       "line_start": 52,
@@ -178,7 +178,7 @@
     {
       "statement_id": "SCENARIO_SPEC.md:L53",
       "group": "problem",
-      "text": "Geographic expansion under fixed budget and compliance pressure is a common enterprise failure mode: organizations **act** before they **know what capabilities they lack**. Autonomous Organization (program North Star) asks whether a governed platform can make capability needs, gaps, and responsibilities **explicit and durable** before execution—rather than hiding structure in developer configuration or one-off LLM prose.",
+      "text": "Geographic expansion under fixed budget and compliance pressure is a common enterprise failure mode: organizations **act** before they **know what capabilities they lack**. Autonomous Organization (program North Star) asks whether a governed platform can make capability needs, gaps, and responsibilities **explicit and durable** before execution\u2014rather than hiding structure in developer configuration or one-off LLM prose.",
       "source_id": "SCENARIO_SPEC.md",
       "section": "why it matters",
       "line_start": 53,
@@ -205,7 +205,7 @@
     {
       "statement_id": "SCENARIO_SPEC.md:L63",
       "group": "problem",
-      "text": "Market entry spans **interdependent** concerns: regulatory readiness, demand proof, product fit, acquisition, billing/tax, support language, partner leverage, and executive governance—all under **tight coupling** (e.g. cannot promise enterprise deals without compliance evidence; cannot localize without knowing segment messaging). Inputs intentionally include **partial** goals and **ambiguous** partner intros so the system must discover and classify gaps rather than execute a checklist.",
+      "text": "Market entry spans **interdependent** concerns: regulatory readiness, demand proof, product fit, acquisition, billing/tax, support language, partner leverage, and executive governance\u2014all under **tight coupling** (e.g. cannot promise enterprise deals without compliance evidence; cannot localize without knowing segment messaging). Inputs intentionally include **partial** goals and **ambiguous** partner intros so the system must discover and classify gaps rather than execute a checklist.",
       "source_id": "SCENARIO_SPEC.md",
       "section": "why it is difficult",
       "line_start": 63,
@@ -214,7 +214,7 @@
     {
       "statement_id": "SCENARIO_SPEC.md:L67",
       "group": "problem",
-      "text": "Instantiate a standard template—“market entry = sales + marketing + legal + localization agents”—and run a generic playbook. Alternatively, ask a model for a “strategic plan” document without persisting organizational state or governed execution. Both **prefabricate** structure and confuse text with organization.",
+      "text": "Instantiate a standard template\u2014“market entry = sales + marketing + legal + localization agents”\u2014and run a generic playbook. Alternatively, ask a model for a “strategic plan” document without persisting organizational state or governed execution. Both **prefabricate** structure and confuse text with organization.",
       "source_id": "SCENARIO_SPEC.md",
       "section": "naive / simple failure mode",
       "line_start": 67,
@@ -439,7 +439,7 @@
     {
       "statement_id": "SCENARIO_SPEC.md:L116",
       "group": "inputs",
-      "text": "Two external advisors (DACH GTM and manufacturing vertical) — **time-boxed**, no execution authority.",
+      "text": "Two external advisors (DACH GTM and manufacturing vertical) \u2014 **time-boxed**, no execution authority.",
       "source_id": "SCENARIO_SPEC.md",
       "section": "scenario inputs",
       "line_start": 116,

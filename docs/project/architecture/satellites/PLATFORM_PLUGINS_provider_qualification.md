@@ -1,9 +1,9 @@
-# Platform Plugins — Provider qualification architecture (PROVIDER-QUAL-1)
+# Platform Plugins - Provider qualification architecture (PROVIDER-QUAL-1)
 
-**Status:** Architecture freeze + contract design — **READY_FOR_REVIEW**
+**Status:** Architecture freeze + contract design - **READY_FOR_REVIEW**
 **Parent hub:** [`PLATFORM_PLUGINS.md`](../PLATFORM_PLUGINS.md) §18
-**Plan:** [`maintainers/plans/PLATFORM_PLUGINS.md`](../../maintainers/plans/PLATFORM_PLUGINS.md) — PROVIDER-QUAL track
-**Decision (PROVIDER-QUAL-0):** **EXTEND_EXISTING** — no parallel `ProviderQualificationEngine` or new qualification domain
+**Plan:** [`maintainers/plans/PLATFORM_PLUGINS.md`](../../maintainers/plans/PLATFORM_PLUGINS.md) - PROVIDER-QUAL track
+**Decision (PROVIDER-QUAL-0):** **EXTEND_EXISTING** - no parallel `ProviderQualificationEngine` or new qualification domain
 
 **Scope:** contract design and ownership freeze only. No runtime implementation, no CI vendor jobs, no LKW integration, no MP-2.
 
@@ -43,7 +43,7 @@ Platform coordination --> production admission hooks (outcome AND validity AND c
 Optional ProofReceipt persistence --> public claims index (PUBLIC_PROOF_AND_CLAIMS_MODEL)
 ```
 
-Reuses existing PLUGIN-7 contracts (`PluginQualificationSubject`, `PluginQualificationResult`, `PluginQualificationEvidenceKind`) as the **package/capability** qualification path. Provider-scoped qualification **extends** the same primitives with additional subject dimensions and a dedicated run record — it does not fork a second engine.
+Reuses existing PLUGIN-7 contracts (`PluginQualificationSubject`, `PluginQualificationResult`, `PluginQualificationEvidenceKind`) as the **package/capability** qualification path. Provider-scoped qualification **extends** the same primitives with additional subject dimensions and a dedicated run record - it does not fork a second engine.
 
 ---
 
@@ -109,11 +109,11 @@ It must **not** require changes to `QualificationStatus`, qualification core enu
 |-------|-----------|
 | `qualification_run_id` | Stable unique run id **created at qualification run creation/execution time** (UUID or deterministic idempotency key). Optional persistence **preserves** this identity; it must not assign or replace the authoritative run id. |
 | `subject` | `ProviderQualificationSubject` (section 3). |
-| `status` | `QualificationStatus` — **historical outcome only** (section 5.1). |
+| `status` | `QualificationStatus` - **historical outcome only** (section 5.1). |
 | `executed_at` | UTC timestamp of run completion. |
-| `executor` | Executor metadata (section 4.2) — not bound to GitHub Actions. |
+| `executor` | Executor metadata (section 4.2) - not bound to GitHub Actions. |
 | `result_summary` | Human-readable summary + structured counts (`passed`, `failed`, `skipped`, ...). |
-| `evidence` | `tuple[QualificationEvidence[...], ...]` — safe metadata refs (section 7). |
+| `evidence` | `tuple[QualificationEvidence[...], ...]` - safe metadata refs (section 7). |
 | `reproducibility` | Reference command or documented reproduction path where safe (no secrets). |
 | `limitations` | Explicit scope limits (capability, version, environment, mocks, substitution). |
 | `source_revision` | Git SHA or equivalent source anchor for qualification harness + adapter code. |
@@ -123,15 +123,15 @@ It must **not** require changes to `QualificationStatus`, qualification core enu
 
 | Field | Semantics |
 |-------|-----------|
-| `executor_kind` | `str` — e.g. `local_cli`, `ci_runner`, `operator_workstation`, `scheduled_qual_host`. |
-| `executor_id` | `str` — stable label for the executor instance or job template (not vendor-specific). |
+| `executor_kind` | `str` - e.g. `local_cli`, `ci_runner`, `operator_workstation`, `scheduled_qual_host`. |
+| `executor_id` | `str` - stable label for the executor instance or job template (not vendor-specific). |
 | `executor_version` | `str \| None` | Optional runner/harness version. |
 
 GitHub Actions is **one possible** `executor_kind=ci_runner` implementation. Qualification contracts must not import GHA types, workflow names, or job ids as required fields.
 
 ### 4.3 Immutability
 
-Once recorded, `status`, `subject`, `result_summary`, and `evidence` refs for a given `qualification_run_id` are **immutable**. **`validity` is not a field of `ProviderQualificationRun`.** Later drift is modeled only via separate `QualificationEvidenceValidity` evaluation (section 5.2), superseding runs, or explicit revocation records — never by rewriting historical outcome or mutating the run to change validity.
+Once recorded, `status`, `subject`, `result_summary`, and `evidence` refs for a given `qualification_run_id` are **immutable**. **`validity` is not a field of `ProviderQualificationRun`.** Later drift is modeled only via separate `QualificationEvidenceValidity` evaluation (section 5.2), superseding runs, or explicit revocation records - never by rewriting historical outcome or mutating the run to change validity.
 
 ### 4.4 Run identity lifecycle (FROZEN)
 
@@ -163,7 +163,7 @@ optional ProofReceipt / index persistence (preserves qualification_run_id)
 
 Three **separate** dimensions. Do not collapse them into `QualificationStatus`.
 
-### 5.1 Qualification outcome — `QualificationStatus`
+### 5.1 Qualification outcome - `QualificationStatus`
 
 Canonical vocabulary in `intergrax/core/qualification/status.py`:
 
@@ -195,7 +195,7 @@ Validity evaluation T2 (append-only superseding evaluation):
 Run A remains unchanged.
 ```
 
-### 5.2 Evidence validity — `QualificationEvidenceValidity` (NEW contract, separate enum)
+### 5.2 Evidence validity - `QualificationEvidenceValidity` (NEW contract, separate enum)
 
 | Value | Meaning |
 |-------|---------|
@@ -220,7 +220,7 @@ Do **not** mutate historical `ProviderQualificationRun` to change validity.
 
 Platform compatibility (`PlatformCompatibilityResult`, PLUGIN-6) and domain compatibility checks remain **separate** from qualification outcome. `INCOMPATIBLE` belongs here unless future evidence proves a different owner.
 
-### 5.4 Production admission (conceptual freeze — no policy engine in PROVIDER-QUAL-1)
+### 5.4 Production admission (conceptual freeze - no policy engine in PROVIDER-QUAL-1)
 
 Production admission requires **all** of:
 
@@ -237,7 +237,7 @@ Production admission requires **all** of:
 
 | Owner | Owns |
 |-------|------|
-| **Domain** | Suite semantics: CAS rules, idempotency, isolation, reconciliation — e.g. CW PostgreSQL repository suite |
+| **Domain** | Suite semantics: CAS rules, idempotency, isolation, reconciliation - e.g. CW PostgreSQL repository suite |
 | **Platform coordination** | Suite **identity** registration hooks, run/evidence indexing, cross-domain result vocabulary |
 | **Platform coordination** does **not** define | CW CAS semantics, CW idempotency, RAG isolation, VK reconciliation |
 
@@ -245,7 +245,7 @@ Production admission requires **all** of:
 
 ## 7. Evidence model (FROZEN)
 
-**Decision: C — both, with one canonical mapping.**
+**Decision: C - both, with one canonical mapping.**
 
 | Artifact | Role |
 |----------|------|
@@ -277,19 +277,19 @@ Do **not** equate `proof_id == qualification_run_id` unless explicitly justified
 - **Durable index:** when persisted, one `ProofReceipt` per run (**B**) with `QualificationEvidence.ref` pointing to the receipt locator.
 - **No second vocabulary:** do not invent parallel evidence type names; domain-specific detail lives in `ProofReceipt.domain_evidence` / `provider_evidence` bags and in evidence `code`/`label` fields.
 
-### 7.2 `ProviderQualificationEvidenceKind` (target contract — PROVIDER-QUAL-2)
+### 7.2 `ProviderQualificationEvidenceKind` (target contract - PROVIDER-QUAL-2)
 
 Extends the PLUGIN-7 kind pattern; exact enum implementation deferred to PROVIDER-QUAL-2. Conceptual kinds:
 
-- `suite_execution` — domain suite pass/fail counts
-- `live_backend` — real vendor backend used
-- `reproducibility` — safe rerun reference
-- `limitation` — explicit scope caps
-- `source_anchor` — git revision / harness version
+- `suite_execution` - domain suite pass/fail counts
+- `live_backend` - real vendor backend used
+- `reproducibility` - safe rerun reference
+- `limitation` - explicit scope caps
+- `source_anchor` - git revision / harness version
 
 ---
 
-## 8. Staleness model (FROZEN — detection deferred)
+## 8. Staleness model (FROZEN - detection deferred)
 
 ### 8.1 Semantics
 
@@ -346,15 +346,15 @@ Architecture must support **5 to 20 to 50+** providers without:
 | Architecture invariant tests | Public claims authoring |
 | Evidence parsing and index correctness | Live vendor matrix as merge gate |
 
-Live vendor qualification runs on **bounded qualification hosts** or scheduled maintainer workflows — not as a universal PR gate.
+Live vendor qualification runs on **bounded qualification hosts** or scheduled maintainer workflows - not as a universal PR gate.
 
 ---
 
-## 11. PostgreSQL proof template (CANONICAL MAPPING — no runtime record yet)
+## 11. PostgreSQL proof template (CANONICAL MAPPING - no runtime record yet)
 
 Template for the completed Collaborative Work PostgreSQL proof. **Do not** create the runtime/evidence record until PROVIDER-QUAL-2 integration is approved.
 
-**Immutable run record** (`ProviderQualificationRun` — no `validity` field):
+**Immutable run record** (`ProviderQualificationRun` - no `validity` field):
 
 ```yaml
 qualification_run_id: "<created by qualification execution>"
@@ -463,7 +463,7 @@ No new enums, no qualification-core edits, no per-vendor CI job added to default
 - GitHub Actions or other executor implementations
 
 
-## 15. PROVIDER-QUAL-3A-R1 — provider binding / platform reuse (FROZEN)
+## 15. PROVIDER-QUAL-3A-R1 - provider binding / platform reuse (FROZEN)
 
 **Decision (PROVIDER-QUAL-3A corrected):** **EXTEND_EXISTING_PROVIDER_BINDING**
 
@@ -533,7 +533,7 @@ Collaborative Work composition currently contains vendor-specific constructors:
 
 `CollaborativeWorkRepositories` currently carries concrete storage implementation knowledge.
 
-This is acceptable as **current implementation lineage**, but **not** acceptable as the future qualification binding boundary. The direct PostgreSQL opener is **historical/implementation evidence only** — **not** canonical provider qualification routing.
+This is acceptable as **current implementation lineage**, but **not** acceptable as the future qualification binding boundary. The direct PostgreSQL opener is **historical/implementation evidence only** - **not** canonical provider qualification routing.
 
 Qualification orchestration must **not** call `open_postgresql_collaborative_work_repositories(...)` or `open_oracle_collaborative_work_repositories(...)` directly.
 
@@ -658,7 +658,7 @@ If central code gains `if provider_id == "future-vendor-x"` › **FAIL**.
 
 **No** new `ProviderQualificationRegistry`, `QualificationProviderRegistry`, or `QualificationVendorCatalog`.
 
-Integrations catalog remains canonical provider registration/resolution. The missing capability is **not** a registry — it is a typed bridge/materialization contract between resolved provider and domain-specific authoritative repository/capability bundle.
+Integrations catalog remains canonical provider registration/resolution. The missing capability is **not** a registry - it is a typed bridge/materialization contract between resolved provider and domain-specific authoritative repository/capability bundle.
 
 ### 15.13 Platform Plugins boundary
 
@@ -696,7 +696,7 @@ Do **not** classify qualification binding as fully reusable without the typed br
 | Stage | Scope |
 |-------|-------|
 | **PROVIDER-QUAL-3A-R1** | Architecture correction only (this freeze) |
-| **PROVIDER-QUAL-3B-R1** | **READY_FOR_REVIEW** — lifecycle-safe provider materialization correction — `CollaborativeWorkPersistenceProvider.materialize_collaborative_work_repositories()`; domain resolver `resolve_collaborative_work_repositories(profile)` composes `resolve_relational_store` |
+| **PROVIDER-QUAL-3B-R1** | **READY_FOR_REVIEW** - lifecycle-safe provider materialization correction - `CollaborativeWorkPersistenceProvider.materialize_collaborative_work_repositories()`; domain resolver `resolve_collaborative_work_repositories(profile)` composes `resolve_relational_store` |
 | **PROVIDER-QUAL-3B-R2** | **READY_FOR_REVIEW** - explicit typed materialization factory - `CollaborativeWorkPersistenceFactory.materialize_collaborative_work_repositories(binding)`; no `_collaborative_work_materialization` keyword protocol; no `TypeError` capability probing; pre-built SQLite fail-closed |
 | **PROVIDER-QUAL-3B-R3** | **READY_FOR_REVIEW** - provider-owned typed configuration materialization - CW owns semantic CollaborativeWorkPersistenceFactory only; provider factory bind_collaborative_work_materialization(options) resolves typed provider config; no CW vendor config bag; invalid explicit connection_factory fails closed; Oracle adds no CW config fields |
 | **PROVIDER-QUAL-3B-R4** | **READY_FOR_REVIEW** - separate binder from configured materializer - unbound catalog factory implements CollaborativeWorkMaterializationBinder only; configured materializer implements CollaborativeWorkPersistenceFactory; central resolver checks binder before materializer; binder return validated fail-closed; no fake unbound materialize method |
@@ -712,9 +712,9 @@ PostgreSQL evidence must **not** be persisted before **PROVIDER-QUAL-3B** is ind
 |----|-----------|
 | **INV-1** | No vendor-specific qualification execution path in qualification core/coordinator. |
 | **INV-2** | Qualification uses canonical Integrations provider resolution (`IntegrationProfile`, catalog `factory.resolve`). |
-| **INV-3** | Domain qualification consumes typed domain capability ports/factories — never raw vendor construction. |
+| **INV-3** | Domain qualification consumes typed domain capability ports/factories - never raw vendor construction. |
 | **INV-4** | Adding a provider must not modify qualification core. |
-| **INV-5** | `provider_id` remains string/data-driven — never a closed-world enum in qualification core. |
+| **INV-5** | `provider_id` remains string/data-driven - never a closed-world enum in qualification core. |
 | **INV-6** | No qualification-specific provider registry. |
 | **INV-7** | **Domain provider binding:** after provider selection/resolution, domain qualification must receive a typed domain-owned capability/factory. Qualification orchestration must not call `open_postgresql_collaborative_work_repositories(...)`, `open_oracle_collaborative_work_repositories(...)`, or equivalent vendor openers directly. |
 | **INV-8** | **Provider selection ? domain materialization:** Integrations owns provider selection/resolution; domain owns construction/materialization of its semantic repository/capability adapter. A typed bridge connects those responsibilities. Neither layer may absorb the other's semantics. |
@@ -726,8 +726,8 @@ PostgreSQL evidence must **not** be persisted before **PROVIDER-QUAL-3B** is ind
 | `provider_id` | Vendor/backend catalog slug (e.g. `postgresql`, `oracle`) |
 | `integration_kind` | Category / `IntegrationCategory` value (e.g. `relational_store`) |
 | `integration_id` | `{provider_id}:{integration_kind}` via `derive_platform_integration_id` |
-| `capability_id` | Domain qualification scope (e.g. `collaborative_work.persistence.v1`) — **not** a catalog slug |
-| package identity | Distribution/delivery (`package_name`, entry points) — PLUGIN-7 path; orthogonal to runtime slug |
+| `capability_id` | Domain qualification scope (e.g. `collaborative_work.persistence.v1`) - **not** a catalog slug |
+| package identity | Distribution/delivery (`package_name`, entry points) - PLUGIN-7 path; orthogonal to runtime slug |
 
 ---
 
@@ -796,5 +796,5 @@ Historical ProviderQualificationRun records remain immutable. Separate append-on
 - [`PLATFORM_PLUGINS.md`](../PLATFORM_PLUGINS.md) section 18
 - [`PROOF_RECEIPTS.md`](../PROOF_RECEIPTS.md)
 - [`PUBLIC_PROOF_AND_CLAIMS_MODEL.md`](../../maintainers/public-adoption/PUBLIC_PROOF_AND_CLAIMS_MODEL.md)
-- [`COLLABORATIVE_WORK.md`](../COLLABORATIVE_WORK.md) — CW-INV-19, durable PostgreSQL adapter
-- [`INTEGRATIONS.md`](../INTEGRATIONS.md) — `provider_id` vs `integration_kind`
+- [`COLLABORATIVE_WORK.md`](../COLLABORATIVE_WORK.md) - CW-INV-19, durable PostgreSQL adapter
+- [`INTEGRATIONS.md`](../INTEGRATIONS.md) - `provider_id` vs `integration_kind`

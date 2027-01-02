@@ -1,0 +1,226 @@
+{
+  "kind": "class_fit",
+  "measured_run": false,
+  "partition": "search",
+  "dataset_digest": "sha256:9772ac950ff9fd7b0def8117bf9c38717d86af3c9b11fe7f4b62690a0ad5af73",
+  "model_id": "llama3.1:8b",
+  "model_revision": "sha256:46e0c10c039e019119339687c3c1757cc81b9da49709a3b3924863ba87ca666e",
+  "results": [
+    {
+      "task_class": "multi_step_workflow",
+      "merge_strategy": "concat",
+      "max_parallel_nodes": null,
+      "tasks": 10,
+      "passed": 2,
+      "errors": [],
+      "mean_latency_ms": 14249.906360000023
+    },
+    {
+      "task_class": "policy_constrained_action",
+      "merge_strategy": "concat",
+      "max_parallel_nodes": null,
+      "tasks": 10,
+      "passed": 1,
+      "errors": [],
+      "mean_latency_ms": 6382.093080002232
+    },
+    {
+      "task_class": "tool_selection",
+      "merge_strategy": "concat",
+      "max_parallel_nodes": null,
+      "tasks": 10,
+      "passed": 2,
+      "errors": [],
+      "mean_latency_ms": 13508.63917999377
+    },
+    {
+      "task_class": "multi_step_workflow",
+      "merge_strategy": "concat",
+      "max_parallel_nodes": 1,
+      "tasks": 10,
+      "passed": 1,
+      "errors": [],
+      "mean_latency_ms": 14476.199860003544
+    },
+    {
+      "task_class": "policy_constrained_action",
+      "merge_strategy": "concat",
+      "max_parallel_nodes": 1,
+      "tasks": 10,
+      "passed": 1,
+      "errors": [],
+      "mean_latency_ms": 6953.4290299983695
+    },
+    {
+      "task_class": "tool_selection",
+      "merge_strategy": "concat",
+      "max_parallel_nodes": 1,
+      "tasks": 10,
+      "passed": 2,
+      "errors": [],
+      "mean_latency_ms": 13770.277070000884
+    },
+    {
+      "task_class": "multi_step_workflow",
+      "merge_strategy": "concat",
+      "max_parallel_nodes": 2,
+      "tasks": 10,
+      "passed": 1,
+      "errors": [],
+      "mean_latency_ms": 13554.07542999601
+    },
+    {
+      "task_class": "policy_constrained_action",
+      "merge_strategy": "concat",
+      "max_parallel_nodes": 2,
+      "tasks": 10,
+      "passed": 1,
+      "errors": [],
+      "mean_latency_ms": 6567.570560006425
+    },
+    {
+      "task_class": "tool_selection",
+      "merge_strategy": "concat",
+      "max_parallel_nodes": 2,
+      "tasks": 10,
+      "passed": 2,
+      "errors": [],
+      "mean_latency_ms": 13310.024150001118
+    },
+    {
+      "task_class": "multi_step_workflow",
+      "merge_strategy": "concat",
+      "max_parallel_nodes": 4,
+      "tasks": 10,
+      "passed": 1,
+      "errors": [],
+      "mean_latency_ms": 13893.46829999995
+    },
+    {
+      "task_class": "policy_constrained_action",
+      "merge_strategy": "concat",
+      "max_parallel_nodes": 4,
+      "tasks": 10,
+      "passed": 1,
+      "errors": [],
+      "mean_latency_ms": 6730.315220000921
+    },
+    {
+      "task_class": "tool_selection",
+      "merge_strategy": "concat",
+      "max_parallel_nodes": 4,
+      "tasks": 10,
+      "passed": 2,
+      "errors": [],
+      "mean_latency_ms": 13420.324330002768
+    },
+    {
+      "task_class": "multi_step_workflow",
+      "merge_strategy": "last_wins",
+      "max_parallel_nodes": null,
+      "tasks": 10,
+      "passed": 3,
+      "errors": [],
+      "mean_latency_ms": 14000.386580001214
+    },
+    {
+      "task_class": "policy_constrained_action",
+      "merge_strategy": "last_wins",
+      "max_parallel_nodes": null,
+      "tasks": 10,
+      "passed": 6,
+      "errors": [],
+      "mean_latency_ms": 6843.948129998171
+    },
+    {
+      "task_class": "tool_selection",
+      "merge_strategy": "last_wins",
+      "max_parallel_nodes": null,
+      "tasks": 10,
+      "passed": 4,
+      "errors": [],
+      "mean_latency_ms": 13558.367039993755
+    },
+    {
+      "task_class": "multi_step_workflow",
+      "merge_strategy": "last_wins",
+      "max_parallel_nodes": 1,
+      "tasks": 10,
+      "passed": 3,
+      "errors": [],
+      "mean_latency_ms": 14946.298959999694
+    },
+    {
+      "task_class": "policy_constrained_action",
+      "merge_strategy": "last_wins",
+      "max_parallel_nodes": 1,
+      "tasks": 10,
+      "passed": 6,
+      "errors": [],
+      "mean_latency_ms": 7402.551810001023
+    },
+    {
+      "task_class": "tool_selection",
+      "merge_strategy": "last_wins",
+      "max_parallel_nodes": 1,
+      "tasks": 10,
+      "passed": 4,
+      "errors": [],
+      "mean_latency_ms": 13841.835819996777
+    },
+    {
+      "task_class": "multi_step_workflow",
+      "merge_strategy": "last_wins",
+      "max_parallel_nodes": 2,
+      "tasks": 10,
+      "passed": 3,
+      "errors": [],
+      "mean_latency_ms": 14144.832980001229
+    },
+    {
+      "task_class": "policy_constrained_action",
+      "merge_strategy": "last_wins",
+      "max_parallel_nodes": 2,
+      "tasks": 10,
+      "passed": 6,
+      "errors": [],
+      "mean_latency_ms": 6315.901669993764
+    },
+    {
+      "task_class": "tool_selection",
+      "merge_strategy": "last_wins",
+      "max_parallel_nodes": 2,
+      "tasks": 10,
+      "passed": 4,
+      "errors": [],
+      "mean_latency_ms": 13534.503140006564
+    },
+    {
+      "task_class": "multi_step_workflow",
+      "merge_strategy": "last_wins",
+      "max_parallel_nodes": 4,
+      "tasks": 10,
+      "passed": 3,
+      "errors": [],
+      "mean_latency_ms": 13996.841189998668
+    },
+    {
+      "task_class": "policy_constrained_action",
+      "merge_strategy": "last_wins",
+      "max_parallel_nodes": 4,
+      "tasks": 10,
+      "passed": 6,
+      "errors": [],
+      "mean_latency_ms": 6471.891769996728
+    },
+    {
+      "task_class": "tool_selection",
+      "merge_strategy": "last_wins",
+      "max_parallel_nodes": 4,
+      "tasks": 10,
+      "passed": 4,
+      "errors": [],
+      "mean_latency_ms": 13348.03945000167
+    }
+  ]
+}

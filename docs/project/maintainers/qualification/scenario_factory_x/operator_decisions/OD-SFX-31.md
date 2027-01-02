@@ -5,7 +5,7 @@
 | **Decision ID** | OD-SFX-31 |
 | **Stage** | Scenario Factory Release 1 (acceptance) and Release 2 (scope) |
 | **Status** | **RECORDED - OPERATOR INSTRUCTION (NOT SIGNED)** |
-| **Provenance** | Chat message of the Operator of 2027-01-01, recorded by an agent session as an English rendering. No agent wrote an `Approved:` line. |
+| **Provenance** | Chat message of the Operator of 2027-01-01, recorded by an agent session as an English rendering. No agent wrote an `Approved:` line. Both specifications and this record are on Operator-tier paths: the merge by the Operator confirms the rendering. |
 | **Binds** | The delivery specification of Release 1, revision 1.3, and the delivery specification of Release 2 |
 
 ## Decision (English rendering of the operator's instruction)

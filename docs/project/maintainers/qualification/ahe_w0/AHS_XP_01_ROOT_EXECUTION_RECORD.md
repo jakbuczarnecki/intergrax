@@ -2,7 +2,7 @@
 
 Specification: `docs/project/maintainers/delivery-specifications/ADAPTIVE_HARNESS_DELIVERY_SPECIFICATION.md` (AHS-XP-01; contracts C-XP, C-PROD; evidence V-XP, V-PROD).
 
-Owner acceptance of the dependency (row 1): `AHS_W0_02_DECISION_RECORD.md`. Acceptance of the port at an exact SHA is **not** recorded here; it is the open owner step (below).
+Owner acceptance of the dependency (row 1): `AHS_W0_02_DECISION_RECORD.md`. The conditional acceptance of the port, bound to the merge commit of PR #1882, is recorded in the section "Owner acceptance" below. The per-scenario root execution design is covered by [`AHS_W2_06_AND_ROOT_FANOUT_ACCEPTANCE_RECORD.md`](../ahe_w2/AHS_W2_06_AND_ROOT_FANOUT_ACCEPTANCE_RECORD.md) (remaining item 3).
 
 ## Delivered
 
@@ -40,9 +40,10 @@ All four are green or closed. No reserved decision was needed. The Execution own
 
 ## Remaining for owner acceptance
 
-1. Execution owner accepts the port at an exact SHA (the merge commit of this change).
+1. Execution owner accepts the port at an exact SHA (the merge commit of this change). Recorded in [Owner acceptance](#owner-acceptance) below.
 2. Execution owner confirms the repairs of the red tests (table above).
-3. Scenario fan-out: the port runs one task input per root; `dispatches_scenarios` is `False`, so datasets with distinct scenario inputs are refused by the existing controller guard until a child-work design is accepted.
+3. Scenario fan-out: the port runs one task input per root (its `dispatches_scenarios` is `False`). The ADAS root execution adapter has `dispatches_scenarios = True` and runs one root per scenario.
+   - Delivered by AHS-W7-02: one separate Execution-owned root execution per scenario, sequentially and with no child work; each has its own identity, its share of the arm token grant and its own settlement, and the arm fails when any scenario fails. The port itself is unchanged. W1 refuses such a port for scenario inputs. The design is accepted (LAB) under the Operator's delegation, on a condition and not in force until it is met: see [`AHS_W2_06_AND_ROOT_FANOUT_ACCEPTANCE_RECORD.md`](../ahe_w2/AHS_W2_06_AND_ROOT_FANOUT_ACCEPTANCE_RECORD.md).
 4. `execution_id` on the outcome is derived from the bound `run_id`; the runner's internally minted root execution id is not exposed by `UnifiedTaskRunner`. Exposing it is an Execution-side change.
 5. Sandbox provisioning itself stays with the host composition (`TaskIsolationOptions.sandbox`); the port requires evidence of it and fails closed without.
 

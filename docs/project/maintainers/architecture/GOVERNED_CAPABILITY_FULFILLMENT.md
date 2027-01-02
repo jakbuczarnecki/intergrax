@@ -1,11 +1,11 @@
-# Governed Capability Fulfillment — Frozen Architecture
+# Governed Capability Fulfillment - Frozen Architecture
 
 ## 1. Metadata / status
 
 | Field | Value |
 | ----- | ----- |
 | **Task** | `UCA-6C-R6-FREEZE` |
-| **Scope** | Governed Capability Acquisition (UCA-6C R6) — architecture freeze record only |
+| **Scope** | Governed Capability Acquisition (UCA-6C R6) - architecture freeze record only |
 | **Branch policy** | `development` |
 | **Status** | **UCA-6C R6 governed capability fulfillment architecture = FROZEN** |
 | **Artifact role** | Canonical maintainer **SSOT** for cross-domain ownership, canonical UCA flow, GCF invariants, and post-freeze evolution rules for this surface |
@@ -252,23 +252,23 @@ Post-freeze feature work should add capability through **Class A** extensions (�
 
 ## 13. Post-freeze change classification reference
 
-UCA post-freeze evolution reuses platform **A / B / C** governance — **single SSOT:**
+UCA post-freeze evolution reuses platform **A / B / C** governance - **single SSOT:**
 
 [`INTEGRAX_POST_FREEZE_EVOLUTION_GOVERNANCE.md`](../qualification/INTEGRAX_POST_FREEZE_EVOLUTION_GOVERNANCE.md)
 
 Do **not** create a parallel UCA-only A/B/C framework. Map UCA-impacting changes as follows:
 
-### Class A — Safe extension
+### Class A - Safe extension
 
 Uses existing contracts; does **not** change frozen ownership, GCF invariants, canonical flow, or public frozen semantics.
 
 *Example:* new provider/plugin/strategy behind an existing port.
 
-### Class B — Core-compatible implementation change
+### Class B - Core-compatible implementation change
 
 Touches frozen **implementation** surface without changing public contract semantics, canonical owner, lifecycle, authority, or canonical flow. Requires appropriate regression and independent audit per platform governance.
 
-### Class C — Architecture / contract evolution
+### Class C - Architecture / contract evolution
 
 Touches **any** of: GCF-INV-001–010, canonical owner, public frozen contract semantics, Execution ownership, Execution identity authority, Governance/HITL authority, ToolRuntime mandatory boundary, canonical flow, domain boundary.
 
@@ -304,7 +304,7 @@ Any Class C change to this frozen surface must produce a new certification cycle
 | ADR: [`ADR-UCA-6C-EXECUTION-CONTINUATION-INTEGRATION.md`](../../technical/adr/entries/2026-09-22/ADR-UCA-6C-EXECUTION-CONTINUATION-INTEGRATION.md) | Continuation integration |
 | ADR: [`ADR-UCA-6C-DURABLE-SUSPENDED-OPERATION-REENTRY.md`](../../technical/adr/entries/2026-09-22/ADR-UCA-6C-DURABLE-SUSPENDED-OPERATION-REENTRY.md) | Durable reentry |
 
-**Certification summary (pointer only, not duplicated):** UCA-6C-R6-CERT-RERUN-3 — GCF-INV-001–010 PASS; C-01–C-20 PASS; T1–T8 qualification evidence; B1–B12 CLOSED; architecture checkpoint 18× YES; blocker count = 0; independent GitHub acceptance of evidence commit required before relying on freeze in production governance.
+**Certification summary (pointer only, not duplicated):** UCA-6C-R6-CERT-RERUN-3 - GCF-INV-001–010 PASS; C-01–C-20 PASS; T1–T8 qualification evidence; B1–B12 CLOSED; architecture checkpoint 18× YES; blocker count = 0; independent GitHub acceptance of evidence commit required before relying on freeze in production governance.
 
 **Representative gate families (existing, not a new framework):**
 
@@ -361,4 +361,4 @@ POST-FREEZE EVOLUTION
 
 ---
 
-**Independent audit:** Freeze acceptance on GitHub requires audit of the actual **FREEZE_RECORD_COMMIT**, this document’s content, and consistency with **FINAL_CERTIFICATION_EVIDENCE_COMMIT** and **CERTIFIED_UCA_CODE_BASELINE** — not this file alone before commit exists.
+**Independent audit:** Freeze acceptance on GitHub requires audit of the actual **FREEZE_RECORD_COMMIT**, this document’s content, and consistency with **FINAL_CERTIFICATION_EVIDENCE_COMMIT** and **CERTIFIED_UCA_CODE_BASELINE** - not this file alone before commit exists.

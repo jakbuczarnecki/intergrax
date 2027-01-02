@@ -5,7 +5,7 @@
 **ADR:** [`ADR-AW-001`](../../technical/adr/entries/2026-09-02/ADR-AW-001.md)  
 **Architecture governance:** [`../../architecture/INTERGRAX_ARCHITECTURE_PRINCIPLES.md`](../../architecture/INTERGRAX_ARCHITECTURE_PRINCIPLES.md)
 
-**Status:** Domain registered — **AW-0 CLOSED / FROZEN** (canonical documentation independently accepted; runtime implementation NOT STARTED)
+**Status:** Domain registered - **AW-0 CLOSED / FROZEN** (canonical documentation independently accepted; runtime implementation NOT STARTED)
 
 > **EQO-A remediation note, as of 2026-11-16:** the status line above describes the AW-0 registration. Implementation progress is tracked in the phase table below (AW-1..AW-7 DONE or IN PROGRESS; AW-8..AW-14 NOT STARTED) and the roadmap records stage `AW-7C` as CLOSED; "runtime implementation NOT STARTED" in the line above is therefore the AW-0 position, not the current one.
 
@@ -17,7 +17,7 @@
 
 - **Default:** this read-scope block + one active `AW-*` row only.
 - **Architecture:** [`../../architecture/AUTONOMOUS_WORK.md`](../../architecture/AUTONOMOUS_WORK.md) read-scope + sections named in the active row.
-- **Extended depth:** load only the satellite section named in the active `AW-*` row — [`../../architecture/satellites/AUTONOMOUS_WORK_extended_depth.md`](../../architecture/satellites/AUTONOMOUS_WORK_extended_depth.md). Never load the full satellite by default.
+- **Extended depth:** load only the satellite section named in the active `AW-*` row - [`../../architecture/satellites/AUTONOMOUS_WORK_extended_depth.md`](../../architecture/satellites/AUTONOMOUS_WORK_extended_depth.md). Never load the full satellite by default.
 - **Cross-domain work:** load only the explicitly named owning domain pair for the current row.
 
 ---
@@ -51,7 +51,7 @@ Delivery rule:
 
 | Wave | Purpose | Current status |
 |---|---|---|
-| AW-0 | Canonical architecture, ADR, documentation registration | **CLOSED / FROZEN** — AW-0G independently accepted |
+| AW-0 | Canonical architecture, ADR, documentation registration | **CLOSED / FROZEN** - AW-0G independently accepted |
 | AW-1 | Core semantic contracts | **DONE** |
 | AW-2 | Durable worker state and lifecycle | **DONE** |
 | AW-3 | Principal / authority / workspace composition | **DONE** |
@@ -85,7 +85,7 @@ Delivery rule:
 | AW-0F | Register domain in architecture/documentation hubs and public routes | **DONE** |
 | AW-0G | Independent canonical-doc audit before runtime implementation | **DONE** |
 
-**Exit gate:** **PASSED** — canonical docs independently accepted with no unresolved ownership conflict. Runtime implementation may begin with AW-1A only.
+**Exit gate:** **PASSED** - canonical docs independently accepted with no unresolved ownership conflict. Runtime implementation may begin with AW-1A only.
 
 ---
 
@@ -214,9 +214,9 @@ Delivery rule:
 |---|---|
 | **ID** | AW-4C |
 | **Priority** | P0 |
-| **Status** | **PARTIALLY_COMPLETE / boundary ready** — runtime activation **BLOCKED_BY_MP2** |
+| **Status** | **PARTIALLY_COMPLETE / boundary ready** - runtime activation **BLOCKED_BY_MP2** |
 | **Purpose** | Collaborative WorkItem/Assignment bridge |
-| **Dependencies** | MP-2 ownership/runtime status reviewed — canonical WorkItem intake **not implemented** |
+| **Dependencies** | MP-2 ownership/runtime status reviewed - canonical WorkItem intake **not implemented** |
 | **Exact scope** | `GoalEvaluationDecision.ACTION_REQUIRED` → `CollaborativeWorkRequest` → `CollaborativeWorkIntakePort` → future MP-2 WorkItem/Assignment |
 | **Acceptance** | no permanent duplicate business WorkItem model; execution Task remains separate; fail-closed when MP-2 unavailable |
 | **Blocker** | Collaborative Work MP-2 canonical WorkItem/Assignment runtime |
@@ -236,7 +236,7 @@ Delivery rule:
 | **NEW** | `WorkerExecutionDispatchService`, `WorkerExecutionDispatchRequest/Result`, `WorkerExecutionSource`, `WorkerExecutionCorrelation`, `RootExecutionAuthorityAdmissionPort`, `RuntimeExecutionPolicyAdmissionPort`, `CanonicalExecutionIntakePort`, `CanonicalExecutionRuntimeAdapter` |
 | **Trust boundary** | AW-3B collaborative authority context → independent Runtime/Governance policy admission → trusted `ParentExecutionAuthority` → `ExecutionRuntime.execute`. AW does **not** mint trusted execution authority. AW does **not** own Run/Attempt/Execution. |
 | **Acceptance** | worker may create many executions; execution lifecycle never becomes worker lifecycle; collaborative ALLOW ≠ runtime ALLOW; fail-closed on denied/unavailable admission; no new DB schema for correlation (runtime IDs sufficient) |
-| **Idempotency** | **NOT IDEMPOTENT** — same `RunId`/`AttemptId` mints a new `ExecutionId` per invocation; caller `RunId` is correlation only unless canonical intake adds durable idempotency |
+| **Idempotency** | **NOT IDEMPOTENT** - same `RunId`/`AttemptId` mints a new `ExecutionId` per invocation; caller `RunId` is correlation only unless canonical intake adds durable idempotency |
 | **Next step** | AW-5B |
 
 | Field | Value |
@@ -313,7 +313,7 @@ Delivery rule:
 |---|---|
 | **ID** | AW-7-DISCOVERY-ALIGNMENT |
 | **Priority** | P0 |
-| **Status** | **Tool/Skill alignment DONE** — Agent acquisition remains AC-4 separate (not AW Stage 9) |
+| **Status** | **Tool/Skill alignment DONE** - Agent acquisition remains AC-4 separate (not AW Stage 9) |
 | **Purpose** | Align AW-7A with domain-owned discovery surfaces; freeze reuse ladder before CodeCraft A1 |
 | **Exact scope** | consume canonical Tool/Skill discovery via thin AW catalog adapters; no AW-owned semantic discovery; authoritative `NO_MATCH` / fail-closed `UNAVAILABLE` |
 | **As-built** | `CapabilityCatalogToolDiscoveryAdapter` + `CapabilityCatalogSkillDiscoveryAdapter` over Stage 3–5; registry adapters legacy-only; Integration catalog adapter unchanged; Agent AW projection **not in scope** (AC-4 separate) |
@@ -350,7 +350,7 @@ Delivery rule:
 | **Priority** | P0/P1 |
 | **Status** | **CURRENT** |
 | **Purpose** | A2 scoped adaptive integration path |
-| **Dependencies** | Prerequisites **CLOSED / accepted** via AW-7C-P0-3B + AW-7C-P0-3B-PHYSQ; architecture lock **CLOSED / independently accepted through R1** @ `fa5853ec009d015cb52c9de15dd7e283932a9b4d` — [`AW_7C_SCOPED_ADAPTIVE_INTEGRATION_EXECUTION.md`](../architecture/AW_7C_SCOPED_ADAPTIVE_INTEGRATION_EXECUTION.md) |
+| **Dependencies** | Prerequisites **CLOSED / accepted** via AW-7C-P0-3B + AW-7C-P0-3B-PHYSQ; architecture lock **CLOSED / independently accepted through R1** @ `fa5853ec009d015cb52c9de15dd7e283932a9b4d` - [`AW_7C_SCOPED_ADAPTIVE_INTEGRATION_EXECUTION.md`](../architecture/AW_7C_SCOPED_ADAPTIVE_INTEGRATION_EXECUTION.md) |
 | **Child sequence** | AW-7C-P1-ARCH → AW-7C-P1-ARCH-R1 → AW-7C-P2 → AW-7C-P3 → AW-7C-P4 → AW-7C-CERT → **AW-7C-CLOSURE** |
 | **Acceptance** | only approved hosts/secrets, narrow scope, runtime evidence of enforced controls; typed pluginable adaptation → qualification → canonical Execution; no A1 bypass |
 | **Next step** | Independent SHA audit of **AW-7C-CLOSURE** (parent runtime-bound path); **EBH-3** **NOT ENTERED** |
@@ -359,18 +359,18 @@ Delivery rule:
 |---|---|
 | **ID** | AW-7C-P1-ARCH |
 | **Priority** | P1 |
-| **Status** | **CLOSED / independently accepted through R1** — original independent audit @ `e055a5bdb3c120b90dad546dc33cc0219824ced7` **BLOCKED** (shared adaptation-scope owner; qualification subject deferred to P2); architecture lock accepted via **AW-7C-P1-ARCH-R1** @ `fa5853ec009d015cb52c9de15dd7e283932a9b4d` |
+| **Status** | **CLOSED / independently accepted through R1** - original independent audit @ `e055a5bdb3c120b90dad546dc33cc0219824ced7` **BLOCKED** (shared adaptation-scope owner; qualification subject deferred to P2); architecture lock accepted via **AW-7C-P1-ARCH-R1** @ `fa5853ec009d015cb52c9de15dd7e283932a9b4d` |
 | **Purpose** | Initial A2 architecture / contract-boundary lock (docs only) |
-| **Next step** | — (closed) |
+| **Next step** | - (closed) |
 
 | Field | Value |
 |---|---|
 | **ID** | AW-7C-P1-ARCH-R1 |
 | **Priority** | P1 |
-| **Status** | **CLOSED / independently accepted** @ `fa5853ec009d015cb52c9de15dd7e283932a9b4d` — ownership + qualification-subject architecture remediation (docs only) |
+| **Status** | **CLOSED / independently accepted** @ `fa5853ec009d015cb52c9de15dd7e283932a9b4d` - ownership + qualification-subject architecture remediation (docs only) |
 | **Purpose** | Lock Integrations-owned `ScopedIntegrationAdaptationScope`; lock `CapabilityQualificationSubject` and single-mechanism qualification continuity |
 | **Canonical architecture** | [`AW_7C_SCOPED_ADAPTIVE_INTEGRATION_EXECUTION.md`](../architecture/AW_7C_SCOPED_ADAPTIVE_INTEGRATION_EXECUTION.md) |
-| **Next step** | — (closed); program continues at **AW-7C-P2** |
+| **Next step** | - (closed); program continues at **AW-7C-P2** |
 
 | Field | Value |
 |---|---|
@@ -385,7 +385,7 @@ Delivery rule:
 |---|---|
 | **ID** | AW-7C-P3 |
 | **Priority** | P1 |
-| **Status** | **READY FOR AUDIT** — reference adaptation strategy, replaceability, resolver + scope narrowing proofs |
+| **Status** | **READY FOR AUDIT** - reference adaptation strategy, replaceability, resolver + scope narrowing proofs |
 | **Purpose** | Explicit reference strategy (qualification boundary only); structural replaceability; tenant-local adversarial evidence |
 | **Next step** | Independent SHA audit |
 
@@ -393,7 +393,7 @@ Delivery rule:
 |---|---|
 | **ID** | AW-7C-P4 |
 | **Priority** | P1 |
-| **Status** | **READY FOR AUDIT** — P3 target-source carry-over; `WorkerScopedAdaptiveIntegrationExecutionCoordinator`; canonical `WorkerExecutionDispatchService` path; execution-bound credential/sandbox reference seam |
+| **Status** | **READY FOR AUDIT** - P3 target-source carry-over; `WorkerScopedAdaptiveIntegrationExecutionCoordinator`; canonical `WorkerExecutionDispatchService` path; execution-bound credential/sandbox reference seam |
 | **Baseline** | `7245bb1d6f2ce6b340cea5df43324672b4765974` |
 | **Next step** | Independent SHA audit after CERT remediation @ `6fda62ca792255e482895a574250af547cb18cba` |
 
@@ -401,7 +401,7 @@ Delivery rule:
 |---|---|
 | **ID** | AW-7C-CERT |
 | **Priority** | P1 |
-| **Status** | **READY FOR AUDIT** — P4 audit blockers A–F remediated; adversarial credential/sandbox/tenant/forged-handoff evidence |
+| **Status** | **READY FOR AUDIT** - P4 audit blockers A–F remediated; adversarial credential/sandbox/tenant/forged-handoff evidence |
 | **Baseline** | `6fda62ca792255e482895a574250af547cb18cba` |
 | **Next step** | Independent GitHub SHA audit; **EBH-3** **NOT ENTERED** |
 
@@ -409,7 +409,7 @@ Delivery rule:
 |---|---|
 | **ID** | AW-7C-CLOSURE |
 | **Priority** | P1 |
-| **Status** | **READY FOR AUDIT** — canonical `ExecutionRuntime` delegate; operation/credential/sandbox contract remediation from CERT independent audit |
+| **Status** | **READY FOR AUDIT** - canonical `ExecutionRuntime` delegate; operation/credential/sandbox contract remediation from CERT independent audit |
 | **Baseline** | `6971095e2db558459e5c7f90cdc212149bb12186` |
 | **Next step** | Independent GitHub SHA parent-closure audit; **EBH-3** **NOT ENTERED** |
 
@@ -530,7 +530,7 @@ Delivery rule:
 | **Dependencies** | AW-12 accepted; flagship/reference flows available |
 | **Next step** | AW-13B |
 
-**Hard invariant — real means real:**
+**Hard invariant - real means real:**
 
 > Mock, fake, stub, monkeypatch or in-memory stand-in cannot satisfy a real-vendor acceptance claim. Mocks/fakes may exist in unit/integration suite; AW-13 acceptance requires a real provider.
 
@@ -542,7 +542,7 @@ Examples:
 
 Provider unavailable must not be marked PASS.
 
-**Exact scope — representative production-qualified providers:**
+**Exact scope - representative production-qualified providers:**
 
 AW-13A tests the full mechanism through real production boundaries. At minimum:
 
@@ -559,7 +559,7 @@ Not every vendor in Intergrax is required. Test representative production-qualif
 
 Provider selection uses existing Intergrax profiles, provider bindings, integration configuration, and repository abstractions. Do not hardcode specific vendors into Autonomous Work semantics. AW-13 qualifies **capability × selected real provider**, not domain architecture tied to one brand.
 
-**Full E2E flow — at least one complete scenario:**
+**Full E2E flow - at least one complete scenario:**
 
 create/register Worker → activate → goal/work intake → contextual orientation → tool/model execution → governance decision where applicable → persistence → continuity checkpoint → external wait/recovery if exercised → restart/reconstruction → resume → goal completion/escalation → evidence reconstruction.
 
@@ -575,7 +575,7 @@ Must not be repository-only testing.
 - no full-history replay dependency,
 - resume from canonical checkpoint.
 
-**Real failure injection — controlled cases where possible:**
+**Real failure injection - controlled cases where possible:**
 
 provider timeout; rate limit; temporary outage; invalid/changed provider response; revoked/invalid credential; database connection interruption; restart during active work; duplicate delivery/request; human decision timeout; sandbox unavailable.
 
@@ -596,7 +596,7 @@ AW-13 does not replace AW-12 (security/reliability qualification). AW-13 is real
 
 When the scenario performs real side effects: idempotency, deduplication, retry safety, side-effect correlation, evidence. Use vendor sandbox/test environment where production side effect would be unsafe.
 
-**Provider provenance — every real-vendor qualification run records (no secrets):**
+**Provider provenance - every real-vendor qualification run records (no secrets):**
 
 repository commit SHA; qualification suite version; scenario version; provider capability; provider/vendor identifier; backend/model version when deterministically available; schema version; configuration provenance; start/end timestamp; result; known limitations.
 
@@ -606,7 +606,7 @@ Never record: API key, password, raw DSN, bearer token.
 
 Qualification must be repeatable. Prefer declarative qualification config + runner + machine-readable result + human-readable report. Reuse existing Intergrax provider qualification/evidence patterns. Do not build a second global qualification framework.
 
-**AW-13A acceptance — PASS only if all hold:**
+**AW-13A acceptance - PASS only if all hold:**
 
 1. real provider persistence executed,
 2. real model/provider executed for model-dependent scenario,
@@ -642,7 +642,7 @@ Do not require two vendors for a capability where the platform supports only one
 
 Must not modify `WorkerLifecycleService`, Worker contracts, Worker goal semantics, authority semantics, or repository ports to pass the second provider.
 
-**AW-13B acceptance — PASS if:**
+**AW-13B acceptance - PASS if:**
 
 - provider change occurs through canonical configuration/binding,
 - domain/service code unchanged,
@@ -664,7 +664,7 @@ Must not modify `WorkerLifecycleService`, Worker contracts, Worker goal semantic
 | **Dependencies** | AW-13 accepted |
 | **Next step** | AW-14B |
 
-**Documentation inventory — audit must cover at minimum:**
+**Documentation inventory - audit must cover at minimum:**
 
 - [`../../architecture/AUTONOMOUS_WORK.md`](../../architecture/AUTONOMOUS_WORK.md),
 - architecture satellite(s),
@@ -680,14 +680,14 @@ Must not modify `WorkerLifecycleService`, Worker contracts, Worker goal semantic
 
 Do not assume specific paths for future documents. Perform inventory first in the final audit.
 
-**Claim → Code → Test → Evidence matrix — central AW-14 artifact:**
+**Claim → Code → Test → Evidence matrix - central AW-14 artifact:**
 
 | Architectural / production claim | Owning code/component | Automated tests | Real-vendor qualification evidence | Documentation | Verdict |
 |---|---|---|---|---|---|
 
 Minimum verdict statuses: **SUPPORTED**, **PARTIALLY SUPPORTED**, **UNSUPPORTED**, **STALE DOCUMENTATION**, **MISSING EVIDENCE**.
 
-**Invariant audit — all `AW-INV-*`:**
+**Invariant audit - all `AW-INV-*`:**
 
 For each invariant verify: still applies; where implemented; how tested; production evidence exists; documentation matches real behavior. Invariant presence in Markdown alone is not sufficient.
 
@@ -746,7 +746,7 @@ Every important architecture diagram must match real dependency directions. Espe
 
 If repo convention differs at execution time, use canonical audit location.
 
-**Final audit verdict — allowed values only:**
+**Final audit verdict - allowed values only:**
 
 - **ACCEPTED**
 - **ACCEPTED WITH REMEDIATIONS**

@@ -43,7 +43,7 @@ Filled by: independent certifier.
 
 ## Certification text
 
-Required text, to be issued only by the certifier after all rows hold: `SCENARIO-FACTORY-X — CLOSED — INDEPENDENTLY AUDITED (INTERNAL AGENT CERTIFICATION) — PUBLISHED`.
+Required text, to be issued only by the certifier after all rows hold: `SCENARIO-FACTORY-X - CLOSED - INDEPENDENTLY AUDITED (INTERNAL AGENT CERTIFICATION) - PUBLISHED`.
 
 | Field | Value |
 | --- | --- |

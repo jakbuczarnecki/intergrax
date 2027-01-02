@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B1.1 — Execution Engine reliability foundation & failure semantics certification."""
+"""EE-B1.1 - Execution Engine reliability foundation & failure semantics certification."""
 
 from __future__ import annotations
 
@@ -13,12 +13,7 @@ pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 _RELIABILITY_MODEL = (
-    _REPO_ROOT
-    / "docs"
-    / "project"
-    / "maintainers"
-    / "architecture"
-    / "EXECUTION_ENGINE_RELIABILITY_MODEL.md"
+    _REPO_ROOT / "docs" / "project" / "maintainers" / "architecture" / "EXECUTION_ENGINE_RELIABILITY_MODEL.md"
 )
 _EXECUTION_ROOT = _REPO_ROOT / "intergrax" / "runtime" / "execution"
 _AGENTS = _REPO_ROOT / "agents"
@@ -27,7 +22,7 @@ _APPLICATIONS = _REPO_ROOT / "applications"
 
 _REQUIRED_SECTIONS = (
     "## 1. Purpose",
-    "## 2. ETAP 0 — Reliability inventory (audit baseline)",
+    "## 2. ETAP 0 - Reliability inventory (audit baseline)",
     "## 3. Reliability ownership",
     "## 4. Failure classification contract",
     "## 5. Persistence failure semantics",

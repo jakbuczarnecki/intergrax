@@ -52,7 +52,6 @@ export const pathTexts = defineCatalog(
       days > 0 ? `${days} d ${hours} h` : hours > 0 ? `${hours} h ${minutes} min` : `${minutes} min`,
     open: "Open",
     openStep: (step: string) => `the screen of ${step}`,
-    noScreen: "No screen in this build",
     opportunity: {
       none: "This scenario was not opened from an opportunity and no opportunity rests on it.",
       firstSeen: (moment: string) => `First seen ${moment}.`,
@@ -143,7 +142,6 @@ export const pathTexts = defineCatalog(
       days > 0 ? `${days} d ${hours} godz.` : hours > 0 ? `${hours} godz. ${minutes} min` : `${minutes} min`,
     open: "Otwórz",
     openStep: (step: string) => `ekran kroku: ${step}`,
-    noScreen: "W tej wersji nie ma ekranu",
     opportunity: {
       none: "Scenariusza nie otwarto z możliwości i żadna możliwość się na nim nie opiera.",
       firstSeen: (moment: string) => `Po raz pierwszy zauważona ${moment}.`,

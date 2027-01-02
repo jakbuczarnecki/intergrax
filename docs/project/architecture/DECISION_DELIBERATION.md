@@ -8,8 +8,8 @@ Deliberation answers **„jakie kandydackie propozycje i niezgodności powstały
 > **Maturity boundary (multi-axis):**
 >
 > - **Architecture semantics:** **FROZEN / CANONICAL**.
-> - **Implementation:** **CURRENT / ACTIVE** — Single Model · Rule-Based · Hybrid · participant/disagreement contracts · **CouncilStrategy** (`intergrax/contracts/council_strategy.py`, `intergrax/runtime/execution/council_deliberation.py`). Separate Council Runtime **forbidden**.
-> - **Qualification:** Strategy contracts ship in DS-E2E-15J scope; **real multi-provider Council** qualification remains **DS-E2E-02** (bounded — not all provider matrices claimed).
+> - **Implementation:** **CURRENT / ACTIVE** - Single Model · Rule-Based · Hybrid · participant/disagreement contracts · **CouncilStrategy** (`intergrax/contracts/council_strategy.py`, `intergrax/runtime/execution/council_deliberation.py`). Separate Council Runtime **forbidden**.
+> - **Qualification:** Strategy contracts ship in DS-E2E-15J scope; **real multi-provider Council** qualification remains **DS-E2E-02** (bounded - not all provider matrices claimed).
 > - **Consumer adoption:** **PARTIAL** for production multi-model Council graphs outside qualification matrix.
 
 **Primary audience:** Principal / Staff engineers designing multi-model deliberation, participant roles, disagreement artifacts, and strategy registration.
@@ -387,4 +387,4 @@ No separate Council Runtime.
 - **Implement deliberation:** this file + [`maintainers/plans/DECISION_DELIBERATION.md`](../maintainers/plans/DECISION_DELIBERATION.md) hub.
 - **Architecture satellite:** [`satellites/DECISION_DELIBERATION_extended_depth.md`](satellites/DECISION_DELIBERATION_extended_depth.md) on demand.
 
-**Integrax Intelligence (cross-domain capability; architecture and Master Roadmap ratified under OD-INTELLIGENCE-01; complete runtime implementation and qualification not established; W1 NOT_AUTHORIZED):** [`INTEGRAX_INTELLIGENCE.md`](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) — horizontal composition of this domain's authorized mechanisms into goal-driven execution; not a competing runtime, physical tier, or sole execution authority. Semantic ownership remains in this document.
+**Integrax Intelligence (cross-domain capability; architecture and Master Roadmap ratified under OD-INTELLIGENCE-01; complete runtime implementation and qualification not established; W1 NOT_AUTHORIZED):** [`INTEGRAX_INTELLIGENCE.md`](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) - horizontal composition of this domain's authorized mechanisms into goal-driven execution; not a competing runtime, physical tier, or sole execution authority. Semantic ownership remains in this document.

@@ -1,4 +1,4 @@
-# Security Architecture Satellite — D1–D8 surfaces and responsibility matrix
+# Security Architecture Satellite - D1–D8 surfaces and responsibility matrix
 
 | Field | Value |
 | --- | --- |
@@ -13,10 +13,10 @@
 
 This satellite gives one place to read how the runtime security controls fit the eight PDC domain surfaces, who owns each control, which test proves it, and what is still open. It does not replace:
 
-- the Execution Engine threat model [`EXECUTION_ENGINE_SECURITY_BOUNDARY_AND_THREAT_MODEL`](../EXECUTION_ENGINE_SECURITY_BOUNDARY_AND_THREAT_MODEL.md) (EE-B3-A; certification record: [`EE_B3_A_EXECUTION_SECURITY_BOUNDARY_THREAT_MODEL_CERTIFICATION`](../../qualification/EE_B3_A_EXECUTION_SECURITY_BOUNDARY_THREAT_MODEL_CERTIFICATION.md)) — trust boundaries, principal model, authority, tenant isolation, child execution, tool authorization, retry and recovery;
-- [`GOVERNED_EXECUTION`](../../../architecture/GOVERNED_EXECUTION.md) — governance plane, root admission, meaningful side effects, human review;
-- [`INTEGRATIONS`](../../../architecture/INTEGRATIONS.md) § purpose-scoped credential brokering — `CredentialRef`, `ScopedCredentialBroker`, secrets store;
-- the sandbox qualification boundary [`ADR_AW_7C_PROVIDER_NEUTRAL_PHYSICAL_SANDBOX_QUALIFICATION_BOUNDARY`](../ADR_AW_7C_PROVIDER_NEUTRAL_PHYSICAL_SANDBOX_QUALIFICATION_BOUNDARY.md) — physical sandbox and network egress scope;
+- the Execution Engine threat model [`EXECUTION_ENGINE_SECURITY_BOUNDARY_AND_THREAT_MODEL`](../EXECUTION_ENGINE_SECURITY_BOUNDARY_AND_THREAT_MODEL.md) (EE-B3-A; certification record: [`EE_B3_A_EXECUTION_SECURITY_BOUNDARY_THREAT_MODEL_CERTIFICATION`](../../qualification/EE_B3_A_EXECUTION_SECURITY_BOUNDARY_THREAT_MODEL_CERTIFICATION.md)) - trust boundaries, principal model, authority, tenant isolation, child execution, tool authorization, retry and recovery;
+- [`GOVERNED_EXECUTION`](../../../architecture/GOVERNED_EXECUTION.md) - governance plane, root admission, meaningful side effects, human review;
+- [`INTEGRATIONS`](../../../architecture/INTEGRATIONS.md) § purpose-scoped credential brokering - `CredentialRef`, `ScopedCredentialBroker`, secrets store;
+- the sandbox qualification boundary [`ADR_AW_7C_PROVIDER_NEUTRAL_PHYSICAL_SANDBOX_QUALIFICATION_BOUNDARY`](../ADR_AW_7C_PROVIDER_NEUTRAL_PHYSICAL_SANDBOX_QUALIFICATION_BOUNDARY.md) - physical sandbox and network egress scope;
 - the execution identity model [`EXECUTION_IDENTITY_AUTHORITY_MODEL`](../EXECUTION_IDENTITY_AUTHORITY_MODEL.md).
 
 > Link note: several documents linked to `IDENTITY_TRUST.md` as if it were a file under `docs/project/architecture/` or `plans/`; that bare file does not exist there; the audit `docs/audit_results/2026-08-18/IDENTITY_TRUST.md` does exist. Identity and trust for this satellite are covered by `EXECUTION_IDENTITY_AUTHORITY_MODEL` above and by the agent package trust mechanism in section 4. Repairing the hub links is outside the B-D6 write set and is reported to the integration owner.
@@ -67,15 +67,15 @@ The platform enforces **policy gates** and **fail-closed behavior**. It does not
 
 | Concern | Platform (Intergrax) | Application host / composition root | Operator / deployer | Provider or backend |
 | --- | --- | --- | --- | --- |
-| Data classification of payloads | Defines `DataClassification`; marks which classes require encryption | Tags payloads and tool outputs | Chooses classification policy for the tenant | — |
-| Encryption enforcement decision | `evaluate_encryption_enforcement` denies RESTRICTED or CONFIDENTIAL data when no secrets store is configured on a strict host | Enables enforcement and wires a secrets store | Runs the strict profile in production | — |
+| Data classification of payloads | Defines `DataClassification`; marks which classes require encryption | Tags payloads and tool outputs | Chooses classification policy for the tenant | - |
+| Encryption enforcement decision | `evaluate_encryption_enforcement` denies RESTRICTED or CONFIDENTIAL data when no secrets store is configured on a strict host | Enables enforcement and wires a secrets store | Runs the strict profile in production | - |
 | Encryption at rest | Never claims it; storage ports are backend-neutral | Selects the durable backend (SQLite, document store, vector store) | Enables disk, volume or database encryption | Backend implements encryption at rest |
 | Encryption in transit | Egress scope limits where credentials may be used (`NetworkEgressAllowlist`) | Configures TLS endpoints | Terminates TLS, rotates certificates | Provider enforces TLS |
 | Key custody and rotation | Resolves secrets late through `SecretsStore`; signing secrets come from environment configuration, never literals | Supplies secret references (`CredentialRef`), not values | Owns the KMS/HSM or secrets manager and rotation | Secrets backend stores and versions keys |
 | Signing keys (critical actions, host attestation) | Fails closed when missing in strict profiles; demo seed refused | Passes configuration | Provisions production keys | KMS/HSM may replace the local signer through DI |
 | Data residency | Audit trail requires at least two configured regions and records them; region replication of the evidence store itself is **not** performed by the platform | Chooses where each store is deployed | Guarantees residency of stores and backups | Backend guarantees physical location |
 | Retention and deletion | Retention classes per classification (`retention_policy`); evidence plane is append-only (no update or delete port) | Applies retention jobs where a domain owns them | Legal hold and deletion procedures | Backend purge and backup expiry |
-| Tenant isolation | Tenant scope on every persistence and broker call | Passes the authenticated tenant | Provisions tenant data boundaries | — |
+| Tenant isolation | Tenant scope on every persistence and broker call | Passes the authenticated tenant | Provisions tenant data boundaries | - |
 | Audit integrity | Append-only canonical evidence; tenant-scoped reads | Provides the `EvidencePersistencePort` | Retains and exports evidence | Backend durability |
 
 ## 6. Gap closures (Amendment 1) and remaining limits

@@ -172,8 +172,12 @@ These facts come from FACTS §4 and §5.4. They are documentation-level and not 
 
 ## Amendment 2026-12-31 (OD-SFX-27)
 
+The code and the tests of this amendment are on the SFX integration branch (`sfx-integration`) until the product is published.
+
 - **PC-2 and PC-4, two platform answers.** On the composed MCP door a call without a valid caller is answered with `MCP_PRINCIPAL_REQUIRED`, and a result above the platform limit of 1 MiB with `MCP_RESULT_BOUND_EXCEEDED`. Both come from the platform boundary around the SFX tools and are accepted there instead of the `sfx.error` form and the result ([OD-SFX-27](../../../../maintainers/qualification/scenario_factory_x/operator_decisions/OD-SFX-27.md)). No other difference is accepted. The size is checked after the operation, so a write with a larger result is stored although the caller gets an error.
 
 ## Amendment 2027-01-01 (OD-SFX-28)
+
+The code and the tests of this amendment are on the SFX integration branch (`sfx-integration`) until the product is published.
 
 - **PC-4, the door is an input.** A record keeps the door it was made through, and the door counts in its digest. With the same door value the results, stored records and lifecycle transitions are byte-equal through every door, digests included. Between two doors only the door members (`door`, `source_door`) and the digests that follow from them differ ([OD-SFX-28](../../../../maintainers/qualification/scenario_factory_x/operator_decisions/OD-SFX-28.md)). The sentence "No other difference is accepted" of the amendment of 2026-12-31 is read together with this one.

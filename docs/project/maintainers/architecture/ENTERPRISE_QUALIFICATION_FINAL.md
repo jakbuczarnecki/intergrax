@@ -1,4 +1,4 @@
-# Enterprise Qualification Final — Platform Validation
+# Enterprise Qualification Final - Platform Validation
 
 **Task:** `ENTERPRISE_QUALIFICATION_FINAL_PLATFORM_VALIDATION`  
 **Date:** 2026-09-12  
@@ -11,7 +11,7 @@
 | **Qualification decision** | **PASS** (R5.1–R6.4 + execution checkpoint gate) |
 | **Blocking code fix** | Test persistence doubles aligned with `DecisionCheckpointPersistence.save(..., expected_revision=...)` |
 | **Regression** | `test_save_decision_checkpoint_forwards_expected_revision_kwarg` |
-| **Full `tests/unit` sweep** | **Not gate-clean** — pre-existing collection errors (see §7) |
+| **Full `tests/unit` sweep** | **Not gate-clean** - pre-existing collection errors (see §7) |
 
 ## Scope of checks
 
@@ -39,7 +39,7 @@
 ## 2. Execution authority
 
 - **R6.3 `DefaultAutonomyExecutionGuard`:** Authorize/check only; resolves authorization via repository + rules; does not invoke executors or external operation spine directly.
-- **R6 integration test:** `tests/integration/runtime/self_healing/test_autonomy_execution_boundary_r6_3.py` — passed in gate bundle.
+- **R6 integration test:** `tests/integration/runtime/self_healing/test_autonomy_execution_boundary_r6_3.py` - passed in gate bundle.
 - No direct `.execute(` bypass patterns found under `intergrax/runtime/self_healing/autonomy/`.
 
 **Conclusion:** Knowledge → recommendation → autonomy control → decision evaluation → execution guard → spine flow is preserved; no alternate execution path identified in audited R5/R6 code.
@@ -60,7 +60,7 @@ Pattern **Domain → Port → Adapter** satisfied for audited R5/R6 persistence 
 - R6.2: `AutonomyDecisionEvaluator` plugins (`plugin_decision_evaluator`, `approval_plugin_evaluator`).
 - R6.3: `AutonomyExecutionGuardRule` tuple on guard.
 - R6.4: `AutonomySafetyCheck` registry (`default_autonomy_safety_checks`, qualification checks package).
-- R5: recommendation engines, learning engines, governance validators registered via runtime modules — core orchestration delegates to injected plugins/policies.
+- R5: recommendation engines, learning engines, governance validators registered via runtime modules - core orchestration delegates to injected plugins/policies.
 
 No hardcoded vendor-specific execution branches identified in R5/R6 autonomy/knowledge paths during this audit.
 
@@ -97,13 +97,13 @@ tests/integration/runtime/self_healing/test_autonomy_execution_boundary_r6_3.py
 
 **Result:** `96 passed`.
 
-## 7. Prior failures — `RecordingDecisionCheckpointPersistence.save`
+## 7. Prior failures - `RecordingDecisionCheckpointPersistence.save`
 
 ### Triage
 
 | Question | Answer |
 |----------|--------|
-| **A vs B** | **B** — introduced when `save_decision_checkpoint` began forwarding `expected_revision` to `persistence.save` (commit lineage: `ba4e523d9` — recovery admission / checkpoint CAS). |
+| **A vs B** | **B** - introduced when `save_decision_checkpoint` began forwarding `expected_revision` to `persistence.save` (commit lineage: `ba4e523d9` - recovery admission / checkpoint CAS). |
 | **Symptom** | `TypeError: ... unexpected keyword argument 'expected_revision'` (6 tests). |
 | **Fix** | Align test doubles with port signature (`expected_revision: int \| None = None`); optional ignore for non-CAS recording stores. |
 | **Files** | `test_decision_checkpoint_runtime_integration.py`, `test_decision_orchestration_recovery.py`, `test_decision_checkpoint.py` (latent), regression test added. |
@@ -115,7 +115,7 @@ tests/integration/runtime/self_healing/test_autonomy_execution_boundary_r6_3.py
 
 | Issue | Impact | Decision |
 |-------|--------|----------|
-| `tests/unit/runtime/hooks/test_tool_and_selection_hooks.py` — `IndentationError` (line 92) | Blocks full `tests/unit` collection | Pre-existing; **STOP** — not R5/R6 qualification scope |
+| `tests/unit/runtime/hooks/test_tool_and_selection_hooks.py` - `IndentationError` (line 92) | Blocks full `tests/unit` collection | Pre-existing; **STOP** - not R5/R6 qualification scope |
 | Legacy `contracts` → `runtime` imports | Architectural debt | Report only; no change in this task |
 | Pyright 6 errors in self_healing tree | Static gate noise | Pre-existing Protocol stubs |
 | Long-running architecture pytest job | Environment/time | Gate bundle used instead of full architecture matrix |
@@ -142,7 +142,7 @@ tests/integration/runtime/self_healing/test_autonomy_execution_boundary_r6_3.py
 
 **Commit message (when code/docs committed):** `fix(platform): finalize enterprise qualification hardening`
 
-## 11. Architectural items — no auto-implementation
+## 11. Architectural items - no auto-implementation
 
 ### Legacy contracts depending on runtime
 

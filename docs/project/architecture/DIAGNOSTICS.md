@@ -2,9 +2,9 @@
 
 **Intergrax Central Diagnostics** is the **one** canonical deterministic diagnostic engine for the platform. It interprets persisted platform facts - primarily `RuntimeEvent` execution evidence - into tenant-scoped `Problem` state, bounded operator read models, and optional investigation inputs. It does **not** mint execution identity, own observability export, own shared factual reconstruction, or treat vendor telemetry or AI conclusions as truth.
 
-**Last reconciled (FINAL-2 OBS/DIAG SSOT) @ documentation baseline `a068af8699783641f6cafa2bd4f779853d98c101` on branch `development`.** Documentation reconciliation baseline — **not** FINAL-3 exact-SHA enterprise qualification. Prior OBS-DIAG-X1 code anchor @ `19307f1e4c3bfdcdc9ea675f4909383ab1d70878` remains in qualification records. **SSOT:** diagnostic interpretation — this document; evidence / reconstruction — [`OBSERVABILITY.md`](OBSERVABILITY.md). Gap baseline: [`OBS_DIAG_UNIVERSAL_ENTERPRISE_GAP_BASELINE_X1.md`](../maintainers/audits/OBS_DIAG_UNIVERSAL_ENTERPRISE_GAP_BASELINE_X1.md). Qualification records are evidence at historical SHAs, not architecture override.
+**Last reconciled (FINAL-2 OBS/DIAG SSOT) @ documentation baseline `a068af8699783641f6cafa2bd4f779853d98c101` on branch `development`.** Documentation reconciliation baseline - **not** FINAL-3 exact-SHA enterprise qualification. Prior OBS-DIAG-X1 code anchor @ `19307f1e4c3bfdcdc9ea675f4909383ab1d70878` remains in qualification records. **SSOT:** diagnostic interpretation - this document; evidence / reconstruction - [`OBSERVABILITY.md`](OBSERVABILITY.md). Gap baseline: [`OBS_DIAG_UNIVERSAL_ENTERPRISE_GAP_BASELINE_X1.md`](../maintainers/audits/OBS_DIAG_UNIVERSAL_ENTERPRISE_GAP_BASELINE_X1.md). Qualification records are evidence at historical SHAs, not architecture override.
 
-**Platform operational spine:** see [`OBSERVABILITY.md` — Platform Operational Spine](OBSERVABILITY.md#platform-operational-spine). Diagnostics is the **interpretation plane** after shared reconstruction — not a second evidence or execution authority.
+**Platform operational spine:** see [`OBSERVABILITY.md` - Platform Operational Spine](OBSERVABILITY.md#platform-operational-spine). Diagnostics is the **interpretation plane** after shared reconstruction - not a second evidence or execution authority.
 
 **Persisted platform facts are truth. AI is not truth.**
 
@@ -58,7 +58,7 @@ Parallel:
 Evidence → Export Boundary → Vendor
 ```
 
-Vendor telemetry is **not** on the canonical truth path. Nexus is an orchestration participant — **not** root execution authority.
+Vendor telemetry is **not** on the canonical truth path. Nexus is an orchestration participant - **not** root execution authority.
 
 Deep backbone map: [`diagnostics-platform-backbone.md`](assets/fullsize/diagnostics-platform-backbone.md) · adoption paths: [`diagnostics-platform-adoption.md`](assets/fullsize/diagnostics-platform-adoption.md).
 
@@ -70,20 +70,20 @@ Central diagnostics answers:
 
 > **What did the platform deterministically detect and persist as a recurring operational Problem?**
 
-It is implemented under `intergrax/runtime/diagnostics/` as a **single spine** (interpretation only — factual reconstruction read models are **contract-owned**, default implementation under Observability):
+It is implemented under `intergrax/runtime/diagnostics/` as a **single spine** (interpretation only - factual reconstruction read models are **contract-owned**, default implementation under Observability):
 
-- `ExecutionReconstructionReader` → `ExecutionReconstruction` — **neutral contract** (`intergrax.contracts.execution_reconstruction`); default `ExecutionReconstructor` is wired at composition roots only (**OBS-CONTRACT-BOUNDARY-1** / **OBS-RECONSTRUCTION-1**)
-- `LifecycleAnomalyAnalyzer` + `DiagnosticAssessmentBuilder` + `ExecutionFailureAnalyzer` - deterministic assessment (lifecycle anomalies plus durable `EXECUTION_FAILED` execution-boundary facts — R2)
-- `ProblemGroupingEngine` + `ProblemGroupingStrategyRegistry` - structural grouping hypotheses (strategy id → registered `ProblemGroupingStrategy`; **proven pluggable seam** — strategies propose; engine validates; `ProblemId` lifecycle remains in `ProblemLifecycleEngine`)
+- `ExecutionReconstructionReader` → `ExecutionReconstruction` - **neutral contract** (`intergrax.contracts.execution_reconstruction`); default `ExecutionReconstructor` is wired at composition roots only (**OBS-CONTRACT-BOUNDARY-1** / **OBS-RECONSTRUCTION-1**)
+- `LifecycleAnomalyAnalyzer` + `DiagnosticAssessmentBuilder` + `ExecutionFailureAnalyzer` - deterministic assessment (lifecycle anomalies plus durable `EXECUTION_FAILED` execution-boundary facts - R2)
+- `ProblemGroupingEngine` + `ProblemGroupingStrategyRegistry` - structural grouping hypotheses (strategy id → registered `ProblemGroupingStrategy`; **proven pluggable seam** - strategies propose; engine validates; `ProblemId` lifecycle remains in `ProblemLifecycleEngine`)
 - `ProblemLifecycleEngine` - stable `Problem` identity and lifecycle
 - `DiagnosticOrchestrator` - canonical write/process entry point
 - `DiagnosticReadService` - canonical read/reconstruction entry point
 
 There is **no** scenario-local, proof-local, or AI-incident-specific canonical diagnostic authority.
 
-**Diagnostics ≠ Runtime Invariant Service:** Central Diagnostics **interprets** persisted evidence into `Problem` / assessment state. Runtime invariant evaluation (registered invariant rules → deterministic outcome) is a **separate concern** — **GAP** (Initiative N). Diagnostics does **not** own invariant catalogs, does **not** substitute for Execution Engine lifecycle authority, and does **not** use AI as authority.
+**Diagnostics ≠ Runtime Invariant Service:** Central Diagnostics **interprets** persisted evidence into `Problem` / assessment state. Runtime invariant evaluation (registered invariant rules → deterministic outcome) is a **separate concern** - **GAP** (Initiative N). Diagnostics does **not** own invariant catalogs, does **not** substitute for Execution Engine lifecycle authority, and does **not** use AI as authority.
 
-**Diagnostics ≠ Decision System:** Diagnostics may observe decision failures and supply investigation inputs; it does **not** own Decision Resolution, Revision, or verification rubrics. **Decision System** is the authoritative decision capability; **Critic** is legacy/historical — see [`DECISION_SYSTEM.md`](DECISION_SYSTEM.md).
+**Diagnostics ≠ Decision System:** Diagnostics may observe decision failures and supply investigation inputs; it does **not** own Decision Resolution, Revision, or verification rubrics. **Decision System** is the authoritative decision capability; **Critic** is legacy/historical - see [`DECISION_SYSTEM.md`](DECISION_SYSTEM.md).
 
 ---
 
@@ -134,29 +134,29 @@ AI investigation output = non-canonical interpretation
 
 They share infrastructure (HOS, `RuntimeEvent` persistence) but are **not** one system. Observability outage may cause **missing telemetry** but **cannot** alter platform truth or a correct business result. See [`OBSERVABILITY.md`](OBSERVABILITY.md) for export boundary, exporter health, and vendor neutrality.
 
-### OBS-BOUNDARY-1 — Single diagnostic authority vs shared factual reconstruction (frozen 2026-09-13)
+### OBS-BOUNDARY-1 - Single diagnostic authority vs shared factual reconstruction (frozen 2026-09-13)
 
 Central Diagnostics remains the **only** owner of diagnostic interpretation: anomaly analysis toward failure boundaries, `DiagnosticAssessment`, `Problem` grouping and lifecycle, operator diagnostic read models.
 
 `ExecutionReconstructor` and `ExecutionReconstruction` are **shared factual reconstruction** (journal prefix, causal evidence, optional lineage, completeness, tenant/run scope validation). They **do not** classify root cause, mint Problems, or emit diagnostic certainty. DIAG **consumes** reconstruction; it does **not** own evidence recording or Execution Tree authority.
 
-**Contract ownership:** `ExecutionReconstructionReader` + `ExecutionReconstruction` read models — `intergrax.contracts.execution_reconstruction` (**OBS-CONTRACT-BOUNDARY-1** closed). **Implementation:** `ExecutionReconstructor` — `intergrax.runtime.observability.reconstruction` (**OBS-RECONSTRUCTION-1**). Diagnostics **consumes** the contract; it does **not** own reconstruction or import runtime reconstruction DTOs.
+**Contract ownership:** `ExecutionReconstructionReader` + `ExecutionReconstruction` read models - `intergrax.contracts.execution_reconstruction` (**OBS-CONTRACT-BOUNDARY-1** closed). **Implementation:** `ExecutionReconstructor` - `intergrax.runtime.observability.reconstruction` (**OBS-RECONSTRUCTION-1**). Diagnostics **consumes** the contract; it does **not** own reconstruction or import runtime reconstruction DTOs.
 
 | Component | Owner (semantic) | DIAG? |
 | --------- | ---------------- | ----- |
 | `LifecycleAnomalyAnalyzer`, `ExecutionFailureAnalyzer`, `DiagnosticAssessmentBuilder` | Central Diagnostics | Yes |
 | `ProblemGroupingEngine`, `ProblemLifecycleEngine`, `DiagnosticOrchestrator` | Central Diagnostics | Yes |
-| `ExecutionReconstructionReader` → `ExecutionReconstruction` | Shared factual reconstruction contract (Evidence Plane) | **No** — consumer input only |
+| `ExecutionReconstructionReader` → `ExecutionReconstruction` | Shared factual reconstruction contract (Evidence Plane) | **No** - consumer input only |
 | `FunctionalDiagnosticAnalyzer` | Central Diagnostics | Yes |
 | `PlatformFunctionalEvidence` recording | Observability (facts); contracts → **OBS-FUNCTIONAL-CONTRACTS-1** | No |
 
-Hub: [`OBSERVABILITY.md`](OBSERVABILITY.md#obs-boundary-1--evidence--reconstruction--diagnostics-ownership-freeze-closed-2026-09-13).
+Hub: [`OBSERVABILITY.md`](OBSERVABILITY.md#obs-boundary-1---evidence--reconstruction--diagnostics-ownership-freeze-closed-2026-09-13).
 
-### OBS-DIAG-CONFORMANCE-R1 — Reconstruction contract boundary (closed)
+### OBS-DIAG-CONFORMANCE-R1 - Reconstruction contract boundary (closed)
 
 Diagnostics consumers depend on **`ExecutionReconstructionReader`** (read-only, provider-neutral port). Default platform implementation remains **`ExecutionReconstructor`** (single production class). Custom replacements conform structurally without subclassing the reconstructor.
 
-### OBS-DIAG-CONFORMANCE — Evidence → Reconstruction → Diagnostics (closed)
+### OBS-DIAG-CONFORMANCE - Evidence → Reconstruction → Diagnostics (closed)
 
 **Frozen invariant:**
 
@@ -213,7 +213,7 @@ OPERATOR READ MODEL (DiagnosticReadService)
 
 **Mock rule:** A test may use a deterministic LLM test double when LLM is not the qualified boundary. It must **not** mock transport, persistence, worker boundary, diagnostic persistence, or vendor endpoint when the proof declares those as real qualification targets.
 
-### Composition pluginability (OBS-DIAG-X2 — CLOSED)
+### Composition pluginability (OBS-DIAG-X2 - CLOSED)
 
 Host composition is contract-driven via
 `intergrax.applications._shared.diagnostic_composition`:
@@ -243,7 +243,7 @@ ENGINE CONTRACT PLUGINABILITY = PROVEN
 STANDARD HOST COMPOSITION REPLACEABILITY = PROVEN
 ```
 
-### Canonical host composition ownership (OBS-DIAG-X2A — CLOSED)
+### Canonical host composition ownership (OBS-DIAG-X2A - CLOSED)
 
 `build_harness_host_runtime` materializes diagnostic persistence **once** via
 `materialize_host_diagnostic_read_dependencies`, stores it on
@@ -351,7 +351,7 @@ flowchart TB
 | ------- | -------- |
 | **Deterministic signature** | `DeterministicProblemSignature` + strategy id/version |
 | **Reconciliation key** | `tenant_id` + strategy metadata + signature - finds same logical Problem |
-| **Stable `problem_id`** | Opaque minted id - same Problem across occurrences (**diagnostic identity** — not a substitute for `ExecutionId`) |
+| **Stable `problem_id`** | Opaque minted id - same Problem across occurrences (**diagnostic identity** - not a substitute for `ExecutionId`) |
 | **Occurrences** | Distinct accepted execution (or signal) attachments |
 | **`first_seen_at` / `last_seen_at`** | Min/max of accepted occurrence `observed_at` |
 | **Tenant scope** | Problem identity is **tenant-scoped** - same logical issue in tenant A and B are separate Problems |
@@ -438,9 +438,9 @@ ProblemOccurrences (bounded page)
   → DiagnosticAssessment / operator projections
 ```
 
-**DG-003 (operator story):** `DiagnosticInvestigationView.operator_story` is a derived Diagnostics read model (`last_good` → `first_failed` → `supporting_evidence`). It reuses the same request-scoped `ExecutionReconstruction` as assessment and timeline projection — no additional reconstruction per story. `ExecutionEventPosition` determines factual ordering; timestamps are display-only (`observed_at`). `first_failed` is the first failure boundary supported by available evidence — not root cause. Incomplete runtime history surfaces `FIRST_OBSERVED_IN_AVAILABLE_EVIDENCE` scope and explicit limitations.
+**DG-003 (operator story):** `DiagnosticInvestigationView.operator_story` is a derived Diagnostics read model (`last_good` → `first_failed` → `supporting_evidence`). It reuses the same request-scoped `ExecutionReconstruction` as assessment and timeline projection - no additional reconstruction per story. `ExecutionEventPosition` determines factual ordering; timestamps are display-only (`observed_at`). `first_failed` is the first failure boundary supported by available evidence - not root cause. Incomplete runtime history surfaces `FIRST_OBSERVED_IN_AVAILABLE_EVIDENCE` scope and explicit limitations.
 
-For every operator-story evidence reference carrying both `event_id` and `ExecutionEventPosition`, the pair must match the canonical `PositionedRuntimeEvent` in `ExecutionReconstruction.positioned_events` (`event_id` ↔ `position` authority). The **failure-anchor position** (`first_failed`) is independent: it is not copied onto every supporting evidence event. External or non-runtime `evidence_id` references without a canonical execution position keep `position` absent — the projector does not synthesize positions from finding metadata or timestamps.
+For every operator-story evidence reference carrying both `event_id` and `ExecutionEventPosition`, the pair must match the canonical `PositionedRuntimeEvent` in `ExecutionReconstruction.positioned_events` (`event_id` ↔ `position` authority). The **failure-anchor position** (`first_failed`) is independent: it is not copied onto every supporting evidence event. External or non-runtime `evidence_id` references without a canonical execution position keep `position` absent - the projector does not synthesize positions from finding metadata or timestamps.
 
 ```text
 ProblemOccurrence
@@ -584,12 +584,12 @@ Problem Store failure **cannot** change execution truth.
 | `task_id` (`TaskId`) | Work intent - authoritative from Execution Runtime |
 | `run_id` (`RunId`) | One governed lifecycle - authoritative from Execution Runtime |
 | `attempt_id` (`AttemptId`) | Global try of the run - on `RuntimeEvent`; do not conflate with `RunId` |
-| `execution_id` (`ExecutionId`) | Schedulable unit — **required** on canonical `RuntimeEvent` (**CURRENT** frozen contract); Diagnostics **consumes**, never mints |
-| `problem_id` (`ProblemId`) | Diagnostic-domain identity for reconciled `Problem` state — **not** interchangeable with `ExecutionId` |
+| `execution_id` (`ExecutionId`) | Schedulable unit - **required** on canonical `RuntimeEvent` (**CURRENT** frozen contract); Diagnostics **consumes**, never mints |
+| `problem_id` (`ProblemId`) | Diagnostic-domain identity for reconciled `Problem` state - **not** interchangeable with `ExecutionId` |
 
-**Terminal diagnostic port (`TerminalExecutionDiagnosticRequest`):** orchestration scope remains **run-level** (`tenant_id` + `task_id` + `run_id`). `AttemptId` and `ExecutionId` are an optional correlation pair — both absent or both present; partial correlation is invalid. `tenant_id` must be canonical at the boundary (no silent trim).
+**Terminal diagnostic port (`TerminalExecutionDiagnosticRequest`):** orchestration scope remains **run-level** (`tenant_id` + `task_id` + `run_id`). `AttemptId` and `ExecutionId` are an optional correlation pair - both absent or both present; partial correlation is invalid. `tenant_id` must be canonical at the boundary (no silent trim).
 
-Do not mix `RunId`, `ExecutionId`, `AttemptId`, or `ProblemId` in diagnostic contracts. End-to-end operator correlation on every read model is **not** claimed where legacy producers or projections still omit fields — see **ADOPTION / PROJECTION GAP** in [`OBSERVABILITY.md`](OBSERVABILITY.md).
+Do not mix `RunId`, `ExecutionId`, `AttemptId`, or `ProblemId` in diagnostic contracts. End-to-end operator correlation on every read model is **not** claimed where legacy producers or projections still omit fields - see **ADOPTION / PROJECTION GAP** in [`OBSERVABILITY.md`](OBSERVABILITY.md).
 
 ---
 
@@ -1013,7 +1013,7 @@ deterministic findings / limitations
 optional higher-level inference later (NOT in F1/F2)
 ```
 
-**Code references:** Contracts — `intergrax/contracts/functional_evidence/` · `intergrax/contracts/platform_problem_signal.py` · `intergrax/contracts/functional_validation_evidence.py`. Persistence providers — `intergrax/runtime/observability/functional_evidence/` (DIAG consumes `FunctionalEvidencePersistence` only). DIAG reconstruction — `functional_evidence_reconstruction.py` · `intergrax/contracts/functional_evidence_bounds.py`.
+**Code references:** Contracts - `intergrax/contracts/functional_evidence/` · `intergrax/contracts/platform_problem_signal.py` · `intergrax/contracts/functional_validation_evidence.py`. Persistence providers - `intergrax/runtime/observability/functional_evidence/` (DIAG consumes `FunctionalEvidencePersistence` only). DIAG reconstruction - `functional_evidence_reconstruction.py` · `intergrax/contracts/functional_evidence_bounds.py`.
 
 ### Functional evidence persistence qualification (F1-R2 / D1)
 
@@ -1045,16 +1045,16 @@ FunctionalEvidencePersistence (contract semantics)
 - D1-R1 qualified real Mongo-backed process boundary (writer PID ≠ reader PID, zero memory handoff).
 
 - Canonical record: `record:<evidence_id>` in partition `intergrax.functional_evidence.v1:<tenant_id>`.
-- Execution index v1 (legacy projection): `exec:<task_id>:<run_id>:<evidence_id>` — evidence reference only; retained on append for repair compatibility.
+- Execution index v1 (legacy projection): `exec:<task_id>:<run_id>:<evidence_id>` - evidence reference only; retained on append for repair compatibility.
 - Execution index v2 (query projection, DIAG-FUNCTIONAL-READ-R1): `execidx:<task_id>:<run_id>:<micros>:<evidence_id>` with metadata (`recorded_at`, `kind`, optional `attempt_id`) for bounded prefix scan and filter-without-canonical-get.
-- Append pending intent (DIAG-FUNCTIONAL-READ-R1-R2): `appendpending:<task_id>:<run_id>:<evidence_id>` — derived crash-recovery metadata; not functional evidence truth. Query fast path requires manifest `complete` **and** zero unresolved append intents (bounded `limit=1` prefix probe).
-- Projection completeness metadata (DIAG-FUNCTIONAL-READ-R1-R1): `execidxmeta:<task_id>:<run_id>` — derived migration/control state (`building` → `complete`); not functional evidence truth. Proves legacy v1→v2 migration completeness only — not per-append projection completeness.
+- Append pending intent (DIAG-FUNCTIONAL-READ-R1-R2): `appendpending:<task_id>:<run_id>:<evidence_id>` - derived crash-recovery metadata; not functional evidence truth. Query fast path requires manifest `complete` **and** zero unresolved append intents (bounded `limit=1` prefix probe).
+- Projection completeness metadata (DIAG-FUNCTIONAL-READ-R1-R1): `execidxmeta:<task_id>:<run_id>` - derived migration/control state (`building` → `complete`); not functional evidence truth. Proves legacy v1→v2 migration completeness only - not per-append projection completeness.
 - Append protocol (R1-R2): `appendpending` → `record` (canonical) → `execidx` (v2) → `exec` (v1) → clear `appendpending`. Crash at any step is detectable and repairable on next query (bounded O(pending) repair, typically O(1) per interrupted append).
 - Append is idempotent on `evidence_id`; conflicting payload raises `FunctionalEvidencePersistenceConflictError`.
-- Partial write recovery: unresolved `appendpending` + canonical present → query repairs v2/v1 from canonical before read. Unresolved `appendpending` + canonical missing → consistency pending / fail closed — never automatically deleted (`canonical missing != writer abandoned`, DIAG-FUNCTIONAL-READ-R1-R3).
+- Partial write recovery: unresolved `appendpending` + canonical present → query repairs v2/v1 from canonical before read. Unresolved `appendpending` + canonical missing → consistency pending / fail closed - never automatically deleted (`canonical missing != writer abandoned`, DIAG-FUNCTIONAL-READ-R1-R3).
 - Orphan index without canonical record → `FunctionalEvidencePersistenceIntegrityError` (fail closed).
 - Read path (R1 / R1-R1 / R1-R2): repair pending appends → ensure projection completeness (O(1) when manifest `complete` and no pending intents) → incremental `execidx:` prefix query → canonical load for page candidates only → integrity validation → keyset cursor with lookahead. Ordering invariant: `(recorded_at, evidence_id)` ASC.
-- Production wiring: `wire_functional_evidence_runtime(document_store=..., cursor_secret=...)` — no hidden in-memory fallback.
+- Production wiring: `wire_functional_evidence_runtime(document_store=..., cursor_secret=...)` - no hidden in-memory fallback.
 - `FunctionalDiagnosticAnalyzer` unchanged; reconstruction reads via `FunctionalEvidencePersistence.query_evidence`.
 
 **Qualification levels (do not conflate):**
@@ -1085,7 +1085,7 @@ Engine HARDEN: M1–M24 PROVEN=22 NOT_APPLICABLE=2
 **Platform adoption qualification** - DIAG-PLATFORM **complete** (see [`DIAGNOSTIC_PLATFORM_QUALIFICATION_CLOSEOUT.md`](../maintainers/qualification/DIAGNOSTIC_PLATFORM_QUALIFICATION_CLOSEOUT.md)).
 
 ```text
-Platform adoption (FINAL-2 SSOT — aligned with OBSERVABILITY.md qualification summary):
+Platform adoption (FINAL-2 SSOT - aligned with OBSERVABILITY.md qualification summary):
   PRODUCT write-path NATIVE = 4 hosts (+ LKW worker NATIVE write)
   Initialized scenario surfaces = 4 (discover_initialized_scenario_slugs)
   Factory composition PRODUCT BYPASS = 0
@@ -1093,7 +1093,7 @@ Platform adoption (FINAL-2 SSOT — aligned with OBSERVABILITY.md qualification 
   Universal product/scenario E2E adoption = PARTIAL (OBS-DIAG-X6)
   CORE READ CONTRACT = PROVEN · UNIVERSAL HOST EXPOSURE = PARTIAL
   Async worker spine P3 PROVEN · Kafka full external spine P4 PROVEN (OBS-DIAG-X4)
-  P4 platform slices (scoped) = Mongo + OTLP export semantics (+ DG-005 process topology) — not blanket live vendor qualification
+  P4 platform slices (scoped) = Mongo + OTLP export semantics (+ DG-005 process topology) - not blanket live vendor qualification
 ```
 
 ### OBS-DIAG-X5 / X5A provider support matrix (reconciled)
@@ -1104,33 +1104,33 @@ Discovery SSOT: `discover_obs_diag_provider_surfaces()` over `intergrax/integrat
 
 | Provider | Class | Domain | Support status | Failure/recovery proof |
 | -------- | ----- | ------ | -------------- | ---------------------- |
-| `sqlite-file` | PLATFORM_INTERNAL | persistence | SUPPORTED + QUALIFIED | `close()` then fresh adapter read — `test_x5_sqlite_file_persistence_qualification.py` |
+| `sqlite-file` | PLATFORM_INTERNAL | persistence | SUPPORTED + QUALIFIED | `close()` then fresh adapter read - `test_x5_sqlite_file_persistence_qualification.py` |
 | `kafka` | EXTERNAL_VENDOR | transport | SUPPORTED + QUALIFIED | unreachable endpoint + fresh provider; public `MessageConsumer.close()` redelivery |
 | `mongodb` | EXTERNAL_VENDOR | persistence | SUPPORTED + NOT QUALIFIED | D1-R1 when `INTERGRAX_MONGODB_URI` set |
 | `observability_export_semantics` | PLATFORM_EXPORT_SEMANTICS | telemetry | SUPPORTED + QUALIFIED | HARDEN-3C + `test_export_policy.py` (not live OTLP endpoint) |
 | `otel` (+ other `observability_backend/*`) | EXTERNAL_VENDOR | telemetry | ADAPTER ONLY | catalog manifest; no X5A live collector qualification |
-| Other `message_bus/*` / `document_store/*` manifests | EXTERNAL_VENDOR | transport / persistence | ADAPTER ONLY | anti-drift gate — `test_obs_diag_x5a_provider_evidence_integrity.py` |
+| Other `message_bus/*` / `document_store/*` manifests | EXTERNAL_VENDOR | transport / persistence | ADAPTER ONLY | anti-drift gate - `test_obs_diag_x5a_provider_evidence_integrity.py` |
 
 **Explicit remaining limitations (documentation SSOT):**
 
 | Limitation | Status |
 | ---------- | ------ |
-| **DG-005** process-isolated diagnostics over persisted execution evidence (`ExecutionReconstructionReader`; no writer `RuntimeEventBus` sharing); qualification harness is **provider-neutral** (SQLite `sqlite-file` is the current qualified backend) | **PROVEN** — `test_obs_dg005_distributed_topology_qualification.py` |
-| Kafka → worker → execution → diagnostics (full external spine) | **P4 PROVEN** — OBS-DIAG-X4 `test_obs_universal_spine_cross_process_x4_e2e.py` (in-process async worker spine **P3 PROVEN** — `test_obs_universal_spine_async_e2e.py`) |
-| HITL pause/restart/resume → terminal diagnostics | **P3 PROVEN** in-process durable rebuild (`test_obs_universal_spine_hitl_restart_e2e.py`); **P4 PROVEN** OS process pause/resume (OBS-DIAG-X4); **P4 PROVEN** cross-process resume diagnostic anomaly → durable Problem + fresh read (OBS-DIAG-X4A — [`OBS_DIAG_HITL_FAILURE_DIAGNOSTIC_CLOSURE_X4A.md`](../maintainers/audits/OBS_DIAG_HITL_FAILURE_DIAGNOSTIC_CLOSURE_X4A.md)); external HITL service **NOT_PROVEN** (post-X5) |
-| External provider qualification (X5 / X5A) | Persistence / Kafka transport / platform export semantics vs catalog telemetry | **RECONCILED** — X5 + [`OBS_DIAG_PROVIDER_EVIDENCE_INTEGRITY_X5A.md`](../maintainers/audits/OBS_DIAG_PROVIDER_EVIDENCE_INTEGRITY_X5A.md) |
+| **DG-005** process-isolated diagnostics over persisted execution evidence (`ExecutionReconstructionReader`; no writer `RuntimeEventBus` sharing); qualification harness is **provider-neutral** (SQLite `sqlite-file` is the current qualified backend) | **PROVEN** - `test_obs_dg005_distributed_topology_qualification.py` |
+| Kafka → worker → execution → diagnostics (full external spine) | **P4 PROVEN** - OBS-DIAG-X4 `test_obs_universal_spine_cross_process_x4_e2e.py` (in-process async worker spine **P3 PROVEN** - `test_obs_universal_spine_async_e2e.py`) |
+| HITL pause/restart/resume → terminal diagnostics | **P3 PROVEN** in-process durable rebuild (`test_obs_universal_spine_hitl_restart_e2e.py`); **P4 PROVEN** OS process pause/resume (OBS-DIAG-X4); **P4 PROVEN** cross-process resume diagnostic anomaly → durable Problem + fresh read (OBS-DIAG-X4A - [`OBS_DIAG_HITL_FAILURE_DIAGNOSTIC_CLOSURE_X4A.md`](../maintainers/audits/OBS_DIAG_HITL_FAILURE_DIAGNOSTIC_CLOSURE_X4A.md)); external HITL service **NOT_PROVEN** (post-X5) |
+| External provider qualification (X5 / X5A) | Persistence / Kafka transport / platform export semantics vs catalog telemetry | **RECONCILED** - X5 + [`OBS_DIAG_PROVIDER_EVIDENCE_INTEGRITY_X5A.md`](../maintainers/audits/OBS_DIAG_PROVIDER_EVIDENCE_INTEGRITY_X5A.md) |
 | Operator HTTP/dashboard read | **CORE READ CONTRACT = PROVEN**; **UNIVERSAL HOST EXPOSURE = PARTIAL** |
 | Diagnostic host composition replaceability | Engine injection **PROVEN**; standard host replaceability **PROVEN** (OBS-DIAG-X2 CLOSED) |
 | Global entry-path zero-bypass | **PROVEN** (OBS-DIAG-X3/X3A gates + representative E2E) |
-| Universal surface anti-drift (workers + PRODUCT/LAB) | **PROVEN** (OBS-DIAG-X3A — [`OBS_DIAG_UNIVERSAL_SURFACE_ANTIDRIFT_X3A.md`](../maintainers/audits/OBS_DIAG_UNIVERSAL_SURFACE_ANTIDRIFT_X3A.md)) |
+| Universal surface anti-drift (workers + PRODUCT/LAB) | **PROVEN** (OBS-DIAG-X3A - [`OBS_DIAG_UNIVERSAL_SURFACE_ANTIDRIFT_X3A.md`](../maintainers/audits/OBS_DIAG_UNIVERSAL_SURFACE_ANTIDRIFT_X3A.md)) |
 
 ### Enterprise gap baseline (X1 historical → X2 update)
 
 | Gap | Current status | Why not closed | Required closure task |
 | --- | -------------- | -------------- | --------------------- |
-| diagnostic composition replaceability | **PROVEN** (X2) | — | OBS-DIAG-X2 CLOSED |
-| global entry-path zero-bypass proof | **PROVEN** | X3 qualification | — |
-| external Kafka full spine E2E | **PROVEN** (X4) | — | OBS-DIAG-X4 CLOSED |
+| diagnostic composition replaceability | **PROVEN** (X2) | - | OBS-DIAG-X2 CLOSED |
+| global entry-path zero-bypass proof | **PROVEN** | X3 qualification | - |
+| external Kafka full spine E2E | **PROVEN** (X4) | - | OBS-DIAG-X4 CLOSED |
 | HITL full restart proof | **PROVEN (P4 OS process + X4A durable Problem on resume anomaly)** | External HITL vendor | OBS-DIAG-X5+ |
 | universal product/scenario E2E adoption | **PARTIAL** | 4 initialized; not all E2E/read | OBS-DIAG-X6 |
 | provider matrix (persistence / transport / telemetry) | **RECONCILED** | X5A manifest anti-drift + lifecycle integrity | OBS-DIAG-X5A CLOSED |
@@ -1160,7 +1160,7 @@ Evidence indexes:
 
 
 
-**Integrax Intelligence (cross-domain capability; architecture and Master Roadmap ratified under OD-INTELLIGENCE-01; complete runtime implementation and qualification not established; W1 NOT_AUTHORIZED):** [`INTEGRAX_INTELLIGENCE.md`](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) — horizontal composition of this domain's authorized mechanisms into goal-driven execution; not a competing runtime, physical tier, or sole execution authority. Semantic ownership remains in this document.
+**Integrax Intelligence (cross-domain capability; architecture and Master Roadmap ratified under OD-INTELLIGENCE-01; complete runtime implementation and qualification not established; W1 NOT_AUTHORIZED):** [`INTEGRAX_INTELLIGENCE.md`](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) - horizontal composition of this domain's authorized mechanisms into goal-driven execution; not a competing runtime, physical tier, or sole execution authority. Semantic ownership remains in this document.
 
 ## Related deep reference
 

@@ -170,7 +170,10 @@ export function ScreenFrame({
       <nav aria-label={t.records}>
         <Link to={`${base}/path`}>{t.path}</Link> <Link to={`${base}/timeline`}>{t.timeline}</Link> <Link to={`${base}/dossier`}>{t.dossier}</Link>{" "}
         <Link to={`${base}/mission`}>{t.mission}</Link> <Link to={`${base}/proposal`}>{t.proposal}</Link>{" "}
-        <Link to={`${base}/measurement`}>{t.measurement}</Link>
+        <Link to={`${base}/measurement`}>{t.measurement}</Link>{" "}
+        <Link to={`${base}/operation`}>{t.operation}</Link>{" "}
+        <Link to={`${base}/monitoring`}>{t.monitoring}</Link>{" "}
+        <Link to={`${base}/results`}>{t.results}</Link>
       </nav>
       {children}
     </section>

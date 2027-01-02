@@ -22,6 +22,9 @@ export const sharedTexts = defineCatalog(
     dossier: "Qualification and dossier",
     proposal: "Proposal",
     measurement: "Measurement plan",
+    operation: "What runs",
+    monitoring: "Monitoring",
+    results: "Results",
     mission: "Mission",
     status: {
       not_started: "Not started",
@@ -79,6 +82,9 @@ export const sharedTexts = defineCatalog(
     dossier: "Kwalifikacja i dossier",
     proposal: "Propozycja",
     measurement: "Plan pomiaru",
+    operation: "Co działa",
+    monitoring: "Monitoring",
+    results: "Wyniki",
     mission: "Misja",
     status: {
       not_started: "Nierozpoczęty",

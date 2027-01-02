@@ -101,8 +101,6 @@ function Steps({ summary, artifacts }: { summary: ScenarioSummary; artifacts: Ar
                       <Link to={row.to}>
                         {t.open} <span className="visually-hidden">{t.openStep(row.name)}</span>
                       </Link>
-                    ) : row.id === "schedule" || row.id === "monitoring" ? (
-                      t.noScreen
                     ) : (
                       ""
                     ),

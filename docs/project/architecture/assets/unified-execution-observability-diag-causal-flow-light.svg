@@ -56,5 +56,5 @@
 <rect x="855" y="225" width="250" height="180" rx="12" fill="#fdecea" stroke="#c62828" stroke-width="2"/>
 <text x="980.0" y="312.0" text-anchor="middle" font-family="system-ui,Segoe UI,sans-serif" font-size="15" font-weight="700" fill="#1a1a2e">DO NOT</text>
 <text x="980.0" y="335.0" text-anchor="middle" font-family="system-ui,Segoe UI,sans-serif" font-size="12" fill="#526579">Observability does not mint ExecutionId · DIAG does not reconstruct truth from text logs · DIAG does not own a second execution tree</text>
-<text x="600" y="888" text-anchor="middle" font-family="system-ui,Segoe UI,sans-serif" font-size="13" fill="#526579">Canonical conceptual architecture — see UNIFIED_EXECUTION_ARCHITECTURE.md for normative semantics.</text>
+<text x="600" y="888" text-anchor="middle" font-family="system-ui,Segoe UI,sans-serif" font-size="13" fill="#526579">Canonical conceptual architecture - see UNIFIED_EXECUTION_ARCHITECTURE.md for normative semantics.</text>
 </svg>
