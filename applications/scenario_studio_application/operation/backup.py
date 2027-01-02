@@ -72,18 +72,30 @@ def _tree(root: Path) -> Iterator[Path]:
             yield path
 
 
+def is_store_entry(path: Path) -> bool:
+    """Whether a top-level entry of a data directory is one of the Studio's own stores."""
+    if path.is_symlink():
+        return False
+    if path.is_dir():
+        return path.name in _TREES
+    return path.is_file() and (path.name in (MARKER, RESTORE_RECORD) or _is_database(path))
+
+
+def is_transient(name: str) -> bool:
+    return name in (HOSTS_DIR, MAINTENANCE_LOCK) or name.endswith(_SKIPPED_SUFFIXES)
+
+
 def _data_files(data: Path) -> Iterator[Path]:
     unknown = []
     for path in sorted(data.iterdir()):
-        name = path.name
-        if name in (HOSTS_DIR, MAINTENANCE_LOCK) or name.endswith(_SKIPPED_SUFFIXES):
+        if is_transient(path.name):
             continue
-        if path.is_dir() and name in _TREES and not path.is_symlink():
+        if not is_store_entry(path):
+            unknown.append(path.name)
+        elif path.is_dir():
             yield from _tree(path)
-        elif path.is_file() and (name in (MARKER, RESTORE_RECORD) or _is_database(path)):
-            yield path
         else:
-            unknown.append(name)
+            yield path
     if unknown:
         raise OperationRefused(
             "sfx.backup.unknown_entry",
