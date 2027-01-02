@@ -123,6 +123,7 @@ MOVES: dict[str, tuple[str, str]] = {
     "sfx.evaluate_run": ("ref1", "SANDBOX_TESTED"),
     "sfx.certify_sandbox": ("ref1", "SANDBOX_CERTIFIED"),
     "sfx.approve_dossier_export": ("ref1", "ADMISSION_DOSSIER_READY"),
+    "sfx.open_opportunity_scenario": ("scenario-opportunity-26480c7a787ecfb4a497e7cc2c7d6cbe", "DRAFT"),
 }
 
 
