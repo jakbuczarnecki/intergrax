@@ -1,4 +1,4 @@
-# SFX R2 — Commercial pilot limits (R2-W8-05)
+# SFX R2 - Commercial pilot limits (R2-W8-05)
 
 Checked in code: `agents/scenario_factory/value/limits.py` (`PILOT_LIMITS`); a commercial handoff outside them is refused.
 

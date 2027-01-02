@@ -290,6 +290,17 @@
     }
   },
   {
+    "operation": "customer_model_read",
+    "method": "POST",
+    "path": "/v1/sfx/customer_model_read?workspace=workspace-a",
+    "body": {
+      "after_term_id": null,
+      "limit": 50,
+      "open_conflicts_only": false,
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
     "operation": "decide_opportunity",
     "method": "POST",
     "path": "/v1/sfx/decide_opportunity?workspace=workspace-a",
@@ -297,6 +308,42 @@
       "choice": "ACCEPTED",
       "opportunity_id": "opportunity-1",
       "reason": "Checked with the owner",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "declare_indicator_plan",
+    "method": "POST",
+    "path": "/v1/sfx/declare_indicator_plan?workspace=workspace-a",
+    "body": {
+      "authoring_models": [],
+      "deployment_id": "dep-1",
+      "detect_within_seconds": 3600,
+      "indicators": [
+        {
+          "bound": "AT_MOST",
+          "indicator_id": "error-rate",
+          "kind": "TECHNICAL",
+          "limit": 5,
+          "max_age_seconds": 60,
+          "unit": "percent"
+        },
+        {
+          "bound": "AT_MOST",
+          "indicator_id": "matched",
+          "kind": "BUSINESS",
+          "limit": 90,
+          "max_age_seconds": 86400,
+          "unit": "percent"
+        }
+      ],
+      "sampling": {
+        "min_pass": 9000,
+        "seed": "seed-1",
+        "size": 20
+      },
+      "scenario_id": "inv",
+      "work_item_id": "wi-1",
       "workspace_id": "workspace-a"
     }
   },
@@ -315,6 +362,17 @@
       ],
       "scenario_id": "REF-1",
       "work_item_id": "work-1",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "deployment_suspend",
+    "method": "POST",
+    "path": "/v1/sfx/deployment_suspend?workspace=workspace-a",
+    "body": {
+      "cause_code": "security-concern",
+      "deployment_id": "dep-1",
+      "scenario_id": "inv",
       "workspace_id": "workspace-a"
     }
   },
@@ -553,6 +611,59 @@
         "work_item_id": "work-1",
         "workspace_id": "workspace-a"
       },
+      "scenario_id": "inv",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "handover_publish",
+    "method": "POST",
+    "path": "/v1/sfx/handover_publish?workspace=workspace-a",
+    "body": {
+      "content_base64": "YSxi",
+      "data_origin": "SYNTHETIC",
+      "evidence": [],
+      "media_type": "text/csv",
+      "output_id": "matched",
+      "proof_level": null,
+      "replaces_version": null,
+      "result_key": "2027-01",
+      "run_id": null,
+      "scenario_id": "inv",
+      "simulated": true,
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "handover_read_result",
+    "method": "POST",
+    "path": "/v1/sfx/handover_read_result?workspace=workspace-a",
+    "body": {
+      "output_id": "matched",
+      "result_key": "2027-01",
+      "scenario_id": "inv",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "handover_receipts",
+    "method": "POST",
+    "path": "/v1/sfx/handover_receipts?workspace=workspace-a",
+    "body": {
+      "after_artifact_id": null,
+      "limit": 50,
+      "scenario_id": "inv",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "handover_withdraw",
+    "method": "POST",
+    "path": "/v1/sfx/handover_withdraw?workspace=workspace-a",
+    "body": {
+      "output_id": "matched",
+      "reason": "Wrong month.",
+      "result_key": "2027-01",
       "scenario_id": "inv",
       "workspace_id": "workspace-a"
     }
@@ -1384,6 +1495,83 @@
     }
   },
   {
+    "operation": "register_approve_use",
+    "method": "POST",
+    "path": "/v1/sfx/register_approve_use?workspace=workspace-a",
+    "body": {
+      "reason": "Same data as before.",
+      "reviewed_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "scenario_id": "inv",
+      "use_ref": {
+        "artifact_id": "sfx:inv:integration-use:u1",
+        "canonical_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "schema_id": "sfx.stored.v1",
+        "version": 1
+      },
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "register_declare_owner",
+    "method": "POST",
+    "path": "/v1/sfx/register_declare_owner?workspace=workspace-a",
+    "body": {
+      "customer_owner_id": "kim",
+      "scenario_id": "inv",
+      "work_item_id": "wi-1",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "register_declare_use",
+    "method": "POST",
+    "path": "/v1/sfx/register_declare_use?workspace=workspace-a",
+    "body": {
+      "data_origin": "SYNTHETIC",
+      "inventory_ref": {
+        "artifact_id": "sfx:inv:system-inventory",
+        "canonical_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "schema_id": "sfx.stored.v1",
+        "version": 1
+      },
+      "operation_ids": [
+        "read-invoices"
+      ],
+      "qualification_ref": {
+        "artifact_id": "sfx:crm:connection-qualification:q1",
+        "canonical_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "schema_id": "sfx.stored.v1",
+        "version": 1
+      },
+      "scenario_id": "inv",
+      "source_scenario_id": "crm",
+      "system_id": "erp",
+      "work_item_id": "wi-1",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "register_read",
+    "method": "POST",
+    "path": "/v1/sfx/register_read?workspace=workspace-a",
+    "body": {
+      "after_scenario_id": null,
+      "limit": 50,
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "register_read_use",
+    "method": "POST",
+    "path": "/v1/sfx/register_read_use?workspace=workspace-a",
+    "body": {
+      "scenario_id": "inv",
+      "source_scenario_id": "crm",
+      "system_id": "erp",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
     "operation": "reject_blueprint",
     "method": "POST",
     "path": "/v1/sfx/reject_blueprint?workspace=workspace-a",
@@ -1491,6 +1679,16 @@
       "mission_id": "mission-1",
       "run_id": "run-1",
       "scenario_id": "REF-1",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "stop_diagnosis",
+    "method": "POST",
+    "path": "/v1/sfx/stop_diagnosis?workspace=workspace-a",
+    "body": {
+      "deployment_id": "dep-1",
+      "scenario_id": "inv",
       "workspace_id": "workspace-a"
     }
   },

@@ -12,6 +12,9 @@ import { Cockpit } from "../screens/cockpit/Cockpit";
 import { Dossier } from "../screens/dossier/Dossier";
 import { Improve } from "../screens/improve/Improve";
 import { Measurement } from "../screens/measurement/Measurement";
+import { Monitoring } from "../screens/monitoring/Monitoring";
+import { Results } from "../screens/results/Results";
+import { Operation } from "../screens/operation/Operation";
 import { Present } from "../screens/present/Present";
 import { Proposal } from "../screens/proposal/Proposal";
 import { Run } from "../screens/run/Run";
@@ -44,5 +47,8 @@ function Scenario({ view: View }: { view: ComponentType<{ scenarioId: string }> 
 export const DossierRoute = () => <Scenario view={Dossier} />;
 export const ProposalRoute = () => <Scenario view={Proposal} />;
 export const MeasurementRoute = () => <Scenario view={Measurement} />;
+export const MonitoringRoute = () => <Scenario view={Monitoring} />;
+export const ResultsRoute = () => <Scenario view={Results} />;
+export const OperationRoute = () => <Scenario view={Operation} />;
 export const TimelineRoute = () => <Scenario view={Timeline} />;
 export const CockpitRoute = () => <Scenario view={Cockpit} />;

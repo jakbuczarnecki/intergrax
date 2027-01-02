@@ -2942,7 +2942,7 @@ export interface components {
         };
         /**
          * CapabilityKind
-         * @description Frozen V1 capability types for federated discovery — Agent, Skill, Tool only.
+         * @description Frozen V1 capability types for federated discovery - Agent, Skill, Tool only.
          * @enum {string}
          */
         CapabilityKind: "agent" | "skill" | "tool";

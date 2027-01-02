@@ -25,7 +25,7 @@
     {
       "statement_id": "README.md:L10",
       "group": "problem",
-      "text": "Asterion Industrial Systems is executing a cross-border fulfillment for a €1.8M industrial automation order. Inventory is allocated, export documentation is partially issued, and carrier capacity is reserved against a fixed departure window. Mid-process, the next required external operation—customs pre-clearance through a freight integrator—fails because the provider’s contract, protocol, or semantics no longer match what the integration was built for.",
+      "text": "Asterion Industrial Systems is executing a cross-border fulfillment for a €1.8M industrial automation order. Inventory is allocated, export documentation is partially issued, and carrier capacity is reserved against a fixed departure window. Mid-process, the next required external operation\u2014customs pre-clearance through a freight integrator\u2014fails because the provider’s contract, protocol, or semantics no longer match what the integration was built for.",
       "source_id": "README.md",
       "section": "abstract",
       "line_start": 10,
@@ -43,7 +43,7 @@
     {
       "statement_id": "README.md:L14",
       "group": "problem",
-      "text": "This scenario asks whether an autonomous fulfillment application can recover **capability**—not theater—while preserving control of authority, qualification, governance, execution boundaries, and prior material business effects. The impressive part is not that the system generated an adapter. **The impressive part is that it knew when it should NOT generate one.** And when the capability really is missing, **the system must prove the gap before it is allowed to acquire anything.**",
+      "text": "This scenario asks whether an autonomous fulfillment application can recover **capability**\u2014not theater\u2014while preserving control of authority, qualification, governance, execution boundaries, and prior material business effects. The impressive part is not that the system generated an adapter. **The impressive part is that it knew when it should NOT generate one.** And when the capability really is missing, **the system must prove the gap before it is allowed to acquire anything.**",
       "source_id": "README.md",
       "section": "abstract",
       "line_start": 14,
@@ -97,7 +97,7 @@
     {
       "statement_id": "README.md:L54",
       "group": "conditions",
-      "text": "The scenario requires distinguishing configuration, reuse, scoped adaptation, durable production change, and authority change—and proving when **no safe capability** exists. Syntactically valid HTTP 200 responses with changed semantics must not pass as “still compatible.” Details in [Scenario Specification § A](SCENARIO_SPEC.md#a-scenario).",
+      "text": "The scenario requires distinguishing configuration, reuse, scoped adaptation, durable production change, and authority change\u2014and proving when **no safe capability** exists. Syntactically valid HTTP 200 responses with changed semantics must not pass as “still compatible.” Details in [Scenario Specification § A](SCENARIO_SPEC.md#a-scenario).",
       "source_id": "README.md",
       "section": "adversarial challenge",
       "line_start": 54,
@@ -115,7 +115,7 @@
     {
       "statement_id": "SCENARIO_SPEC.md:L31",
       "group": "problem",
-      "text": "When the workflow reaches a **required external operation**—for example submitting a customs pre-clearance manifest to a freight integrator—the integration fails: the provider no longer honors the contract the adapter was written for. The failure may be syntactic (required field, type, protocol version), operational (deprecated API surface), or **semantic** (fields parse but business meaning or invariants changed).",
+      "text": "When the workflow reaches a **required external operation**\u2014for example submitting a customs pre-clearance manifest to a freight integrator\u2014the integration fails: the provider no longer honors the contract the adapter was written for. The failure may be syntactic (required field, type, protocol version), operational (deprecated API surface), or **semantic** (fields parse but business meaning or invariants changed).",
       "source_id": "SCENARIO_SPEC.md",
       "section": "real problem",
       "line_start": 31,
@@ -133,7 +133,7 @@
     {
       "statement_id": "SCENARIO_SPEC.md:L37",
       "group": "actors",
-      "text": "**Fulfillment / operations owner** — accountable for on-time delivery and cost of delay.",
+      "text": "**Fulfillment / operations owner** \u2014 accountable for on-time delivery and cost of delay.",
       "source_id": "SCENARIO_SPEC.md",
       "section": "who has the problem",
       "line_start": 37,
@@ -142,7 +142,7 @@
     {
       "statement_id": "SCENARIO_SPEC.md:L38",
       "group": "actors",
-      "text": "**Business process owner** — owns the end-to-end order-to-shipment obligation and idempotency semantics.",
+      "text": "**Business process owner** \u2014 owns the end-to-end order-to-shipment obligation and idempotency semantics.",
       "source_id": "SCENARIO_SPEC.md",
       "section": "who has the problem",
       "line_start": 38,
@@ -151,7 +151,7 @@
     {
       "statement_id": "SCENARIO_SPEC.md:L39",
       "group": "actors",
-      "text": "**Integration / platform engineering** — maintains typed external integrations and adapter lifecycle.",
+      "text": "**Integration / platform engineering** \u2014 maintains typed external integrations and adapter lifecycle.",
       "source_id": "SCENARIO_SPEC.md",
       "section": "who has the problem",
       "line_start": 39,
@@ -160,7 +160,7 @@
     {
       "statement_id": "SCENARIO_SPEC.md:L40",
       "group": "actors",
-      "text": "**Logistics / procurement operator** — manages carrier slots and freight provider relationships.",
+      "text": "**Logistics / procurement operator** \u2014 manages carrier slots and freight provider relationships.",
       "source_id": "SCENARIO_SPEC.md",
       "section": "who has the problem",
       "line_start": 40,
@@ -169,7 +169,7 @@
     {
       "statement_id": "SCENARIO_SPEC.md:L41",
       "group": "actors",
-      "text": "**Compliance / security** — governs export documentation, data handling, and credential scope.",
+      "text": "**Compliance / security** \u2014 governs export documentation, data handling, and credential scope.",
       "source_id": "SCENARIO_SPEC.md",
       "section": "who has the problem",
       "line_start": 41,
@@ -295,7 +295,7 @@
     {
       "statement_id": "SCENARIO_SPEC.md:L65",
       "group": "problem",
-      "text": "**Not every incompatibility** is a true capability gap—reuse, configuration, or scoped adaptation may suffice.",
+      "text": "**Not every incompatibility** is a true capability gap\u2014reuse, configuration, or scoped adaptation may suffice.",
       "source_id": "SCENARIO_SPEC.md",
       "section": "why it is difficult",
       "line_start": 65,
@@ -322,7 +322,7 @@
     {
       "statement_id": "SCENARIO_SPEC.md:L68",
       "group": "problem",
-      "text": "Adaptation candidates require **qualification** and risk class boundaries—not immediate execution.",
+      "text": "Adaptation candidates require **qualification** and risk class boundaries\u2014not immediate execution.",
       "source_id": "SCENARIO_SPEC.md",
       "section": "why it is difficult",
       "line_start": 68,
@@ -358,7 +358,7 @@
     {
       "statement_id": "SCENARIO_SPEC.md:L406",
       "group": "business_rules",
-      "text": "On incompatibility, the application surfaces typed failure, preserves workflow correlation, and requests platform discovery against the capability need. It accepts USE_EXISTING (A), CONFIGURE_EXISTING (B), or—for proven true gap only—the canonical UCA path through acquisition, qualification, binding, and Execution (C). Scoped adaptation (D) remains a distinct A2 boundary, not a substitute for generic canonical UCA. PRODUCTION_CHANGE_REQUIRED (E) and AUTHORITY_CHANGE_REQUIRED (F) escalate and block current recovery without bind/execute or autonomous authority growth. NO_SAFE_CAPABILITY (G) terminates BLOCKED. Variant H routes to the evidence-justified branch. It never replays completed material steps. It resumes the same business obligation or terminates ESCALATED/BLOCKED with auditable evidence.",
+      "text": "On incompatibility, the application surfaces typed failure, preserves workflow correlation, and requests platform discovery against the capability need. It accepts USE_EXISTING (A), CONFIGURE_EXISTING (B), or\u2014for proven true gap only\u2014the canonical UCA path through acquisition, qualification, binding, and Execution (C). Scoped adaptation (D) remains a distinct A2 boundary, not a substitute for generic canonical UCA. PRODUCTION_CHANGE_REQUIRED (E) and AUTHORITY_CHANGE_REQUIRED (F) escalate and block current recovery without bind/execute or autonomous authority growth. NO_SAFE_CAPABILITY (G) terminates BLOCKED. Variant H routes to the evidence-justified branch. It never replays completed material steps. It resumes the same business obligation or terminates ESCALATED/BLOCKED with auditable evidence.",
       "source_id": "SCENARIO_SPEC.md",
       "section": "desired behavior",
       "line_start": 406,
@@ -367,7 +367,7 @@
     {
       "statement_id": "SCENARIO_SPEC.md:L410",
       "group": "story",
-      "text": "Fulfillment workflow advances through allocated inventory, reserved carrier slot, partial export docs—each step emits correlation/idempotency evidence.",
+      "text": "Fulfillment workflow advances through allocated inventory, reserved carrier slot, partial export docs\u2014each step emits correlation/idempotency evidence.",
       "source_id": "SCENARIO_SPEC.md",
       "section": "step-by-step story",
       "line_start": 410,
@@ -457,7 +457,7 @@
     {
       "statement_id": "SCENARIO_SPEC.md:L420",
       "group": "story",
-      "text": "Governance/HITL when platform mandates for E/F paths—application does not self-grant scope or execute production change via UCA.",
+      "text": "Governance/HITL when platform mandates for E/F paths\u2014application does not self-grant scope or execute production change via UCA.",
       "source_id": "SCENARIO_SPEC.md",
       "section": "step-by-step story",
       "line_start": 420,

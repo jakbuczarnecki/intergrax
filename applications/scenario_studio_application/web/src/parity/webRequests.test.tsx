@@ -1001,6 +1001,197 @@ describe.each([
     await sent("open_opportunity_scenario");
   });
 
+  it("stops a scheduled diagnosis and suspends a deployment", async () => {
+    const path = "/scenarios/inv/operation";
+    const artifact = (kind: string) => ({ kind, artifact_id: `sfx:inv:${kind}:dep-1`, latest_version: 1 });
+    const schedule = {
+      deployment_id: "dep-1",
+      created_by: { actor_kind: "HUMAN", principal_id: "user-1" },
+      package: { package_version: "1.0.0" },
+      approval: { approver: { actor_kind: "HUMAN", principal_id: "user-2" } },
+      limits: {
+        max_starts: 4,
+        window_seconds: 86_400,
+        cost_per_start_minor_units: 10,
+        cost_budget_minor_units: 100,
+        currency: "EUR",
+      },
+    };
+    const incident = { dependents: [] };
+    const host = {
+      ...scenarioHost(),
+      list_artifacts: () => ({
+        artifacts: [artifact("deployment-record"), artifact("diagnosis-schedule")],
+        next_after_artifact_id: null,
+      }),
+      read_version: () => schedule,
+      stop_diagnosis: () => incident,
+      deployment_suspend: () => incident,
+    };
+    visit(path, host);
+    await press("Stop the diagnosis");
+    await press("Yes, stop it");
+    await sent("stop_diagnosis");
+
+    visit(path, host);
+    await fill("Why", "security-concern");
+    await press("Suspend");
+    await press("Yes, suspend it");
+    await sent("deployment_suspend");
+  });
+
+  it("declares the limits of a deployed version and reads the monitoring records", async () => {
+    visit("/scenarios/inv/monitoring", {
+      ...scenarioHost(),
+      list_artifacts: () => ({
+        artifacts: [{ kind: "deployment-record", artifact_id: "sfx:inv:deployment-record:dep-1", latest_version: 1 }],
+        next_after_artifact_id: null,
+      }),
+      declare_indicator_plan: () => ({ version: 1 }),
+    });
+    const row = async (label: string, values: [string, string]) => {
+      const fields = await screen.findAllByLabelText(named(label), {}, { timeout: 5000 });
+      values.forEach((value, index) => fireEvent.change(fields[index] as HTMLElement, { target: { value } }));
+    };
+    await row("Indicator name", ["error-rate", "matched"]);
+    await row("Limit value", ["5", "90"]);
+    await row("Unit", ["percent", "percent"]);
+    await row("Oldest accepted measurement, in seconds", ["60", "86400"]);
+    await fill("Notice a broken limit within, in seconds", "3600");
+    await fill("Sample size", "20");
+    await fill("Seed of the sample", "seed-1");
+    await fill("Share of the sample that must pass, in percent", "90");
+    await press("Declare the limits");
+    await sent("declare_indicator_plan");
+  });
+
+  it("reads the register, states an owner and declares and approves a reuse", async () => {
+    const used = {
+      system_id: "erp",
+      system_name: "Accounting",
+      operation_ids: ["read-invoices"],
+      connection_ref: "conn-1",
+      configuration_version: 1,
+      connection_state: "ACTIVE",
+    };
+    const entry = (scenario_id: string, integration: Record<string, unknown>) => ({
+      scenario_id,
+      package_id: null,
+      package_version: null,
+      lifecycle_state: "APPROVED",
+      listing_state: null,
+      retired: false,
+      customer_owner: null,
+      needs: null,
+      produces: null,
+      deployments: [],
+      integrations: [{ ...used, ...integration }],
+    });
+    const stored = (artifact_id: string) => ({ schema_version: "sfx.stored.v1", artifact_id, version: 1, canonical_digest: digest("c") });
+    const source = stored("sfx:crm:connection-qualification:q1");
+    const inventory = stored("sfx:inv:system-inventory");
+    visit("/register", {
+      ...scenarioHost(),
+      register_read: () => ({
+        complete: true,
+        gaps: [],
+        next_after_scenario_id: null,
+        scenarios: [
+          entry("crm", { basis: "QUALIFIED_HERE", reused_from_scenario_id: null, approved: true }),
+          entry("inv", { basis: "REUSED", reused_from_scenario_id: "crm", approved: false }),
+        ],
+      }),
+      register_declare_owner: () => ({}),
+      register_declare_use: () => ({}),
+      register_read_use: () => ({
+        approval: null,
+        approved: false,
+        use: {
+          ...stored("sfx:inv:integration-use:u1"),
+          operation_ids: ["read-invoices"],
+          data_origin: "SYNTHETIC",
+          connection_ref: "conn-1",
+          configuration_version: 1,
+        },
+      }),
+      register_approve_use: () => ({}),
+      list_artifacts: (body: { scenario_id: string }) => {
+        const record = body.scenario_id === "crm" ? source : inventory;
+        const kind = body.scenario_id === "crm" ? "connection-qualification" : "system-inventory";
+        return { artifacts: [{ ...record, kind, latest_version: 1 }], next_after_artifact_id: null };
+      },
+      read_version: (body: { scenario_id: string }) =>
+        body.scenario_id === "crm"
+          ? { ...source, system_id: "erp", connection_ref: "conn-1", data_origin: "SYNTHETIC" }
+          : inventory,
+    });
+    const owners = await screen.findAllByLabelText(
+      named("Person ID of the owner at the customer"),
+      {},
+      { timeout: 5000 },
+    );
+    fireEvent.change(owners[1] as HTMLElement, { target: { value: "kim" } });
+    const record = await screen.findAllByRole("button", { name: named("Record the owner", "( ?L\\d)?") });
+    fireEvent.click(record[1] as HTMLElement);
+    await sent("register_declare_owner");
+    await press("Declare the use");
+    await sent("register_declare_use");
+    await press(/^(Review this use|Przejrzyj to użycie): erp$/);
+    await sent("register_read_use");
+    await fill("Reason", "Same data as before.");
+    await press("Approve version 1");
+    await press("Yes, approve it");
+    await sent("register_approve_use");
+  });
+
+  it("publishes, reads and withdraws a result and reads the receipts", async () => {
+    visit("/scenarios/inv/results", {
+      ...scenarioHost(),
+      handover_receipts: () => ({ scenario_id: "inv", receipts: [], next_after_artifact_id: null }),
+      handover_publish: () => ({ version: 1 }),
+      handover_read_result: () => ({
+        version: 1,
+        output_id: "matched",
+        result_key: "2027-01",
+        state: "PUBLISHED",
+        content_digest: digest("c"),
+        media_type: "text/csv",
+        data_origin: "SYNTHETIC",
+        simulated: true,
+        proof_level: null,
+        withdrawal_reason: null,
+      }),
+      handover_withdraw: () => ({ scenario_id: "inv", output_id: "matched", result_key: "2027-01", dependents: [] }),
+    });
+    const both = async (label: string, value: string) => {
+      const fields = await screen.findAllByLabelText(named(label), {}, { timeout: 5000 });
+      fields.forEach((field) => fireEvent.change(field, { target: { value } }));
+    };
+    await both("Output of the scenario", "matched");
+    await both("Key of the result", "2027-01");
+    const file = new File(["a,b"], "out.csv", { type: "text/csv" });
+    // jsdom has no File.arrayBuffer; browsers do.
+    Object.assign(file, { arrayBuffer: async () => new TextEncoder().encode("a,b").buffer });
+    fireEvent.change(screen.getByLabelText(named("File with the result")), { target: { files: [file] } });
+    await press("Publish the result");
+    await sent("handover_publish");
+    await press("Find the result");
+    await sent("handover_read_result");
+    await fill("Why", "Wrong month.");
+    await press("Withdraw the result");
+    const confirm = screen.getAllByRole("button", { name: named("Withdraw the result", "( ?L\\d)?") });
+    fireEvent.click(confirm.at(-1) as HTMLElement);
+    await sent("handover_withdraw");
+  });
+
+  it("reads the customer model", async () => {
+    visit("/customer-model", {
+      ...scenarioHost(),
+      customer_model_read: () => ({ model_ref: null, terms: [], next_after_term_id: null }),
+    });
+    await sent("customer_model_read");
+  });
+
   it("cover every operation the sources of the web name", () => {
     const code = Object.values(sources).join("\n");
     const named = operations.filter((name) => code.includes(`"${name}"`)).sort();

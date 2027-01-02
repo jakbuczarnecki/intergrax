@@ -110,7 +110,7 @@ class E2bSandboxHostBackend:
         """End a sandbox that was not admitted; the refusal stays the reported error."""
         try:
             self._client.destroy_sandbox(sandbox_id)
-        except Exception:  # noqa: BLE001 — provider boundary
+        except Exception:  # noqa: BLE001 - provider boundary
             logger.warning("E2B sandbox %s was refused and its teardown failed; it ends by its timeout", sandbox_id)
 
     def session_security_capabilities(self, session_id: str) -> SandboxSecurityCapabilities:

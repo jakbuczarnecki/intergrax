@@ -13,9 +13,11 @@ import { NewScenario } from "./screens/describe/Describe";
 import { Help } from "./screens/help/Help";
 import { Home } from "./screens/home/Home";
 import { LanguageModels } from "./screens/models/Models";
+import { RegisterScreen } from "./screens/register/RegisterScreen";
+import { CustomerModel } from "./screens/customerModel/CustomerModel";
 import { Opportunities } from "./screens/opportunities/Opportunities";
 import { Resume } from "./screens/resume/Resume";
-import { CockpitRoute, DossierRoute, MeasurementRoute, ProposalRoute, TimelineRoute } from "./shell/screensD";
+import { CockpitRoute, DossierRoute, MeasurementRoute, MonitoringRoute, OperationRoute, ResultsRoute, ProposalRoute, TimelineRoute } from "./shell/screensD";
 import { NotFound } from "./screens/NotBuilt";
 import { GlobalBar } from "./shell/GlobalBar";
 import { ScenarioShell } from "./shell/ScenarioShell";
@@ -43,6 +45,8 @@ export function App() {
             <Route path="/map" element={<CustomerMap />} />
             <Route path="/next-steps" element={<NextStep />} />
             <Route path="/opportunities" element={<Opportunities />} />
+            <Route path="/register" element={<RegisterScreen />} />
+            <Route path="/customer-model" element={<CustomerModel />} />
             <Route path="/models" element={<LanguageModels />} />
             <Route path="/help" element={<Help />} />
             <Route path="/scenarios/:scenarioId" element={<Resume />} />
@@ -51,6 +55,9 @@ export function App() {
             <Route path="/scenarios/:scenarioId/dossier" element={<DossierRoute />} />
             <Route path="/scenarios/:scenarioId/proposal" element={<ProposalRoute />} />
             <Route path="/scenarios/:scenarioId/measurement" element={<MeasurementRoute />} />
+            <Route path="/scenarios/:scenarioId/operation" element={<OperationRoute />} />
+            <Route path="/scenarios/:scenarioId/monitoring" element={<MonitoringRoute />} />
+            <Route path="/scenarios/:scenarioId/results" element={<ResultsRoute />} />
             <Route path="/scenarios/:scenarioId/timeline" element={<TimelineRoute />} />
             <Route path="/scenarios/:scenarioId/mission" element={<CockpitRoute />} />
             <Route path="*" element={<NotFound />} />
