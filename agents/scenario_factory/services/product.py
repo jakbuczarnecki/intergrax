@@ -31,6 +31,7 @@ from ..discovery.interview import confirm_assumption, edit_record, next_question
 from ..discovery.ports import DiscoveryRecords
 from ..dossier.export import DossierExportService
 from ..intake import IntakeScope, SourceIntakeService, SourceUpload
+from ..links.gate import require_link_declaration
 from ..persistence import (
     LifecycleStore,
     MissionRecord,
@@ -507,6 +508,8 @@ def _store_blueprint(ports: SfxPorts, command: c.StoreBlueprintCommand, context:
             f"the specification changed meanwhile: it is now at version {specification.version}",
             pointer="/specification_version",
         )
+    # A customer with other scenarios states its links, or that there are none, before a blueprint exists.
+    link_ref = require_link_declaration(records, scope, specification)
     progress = ScenarioProgress(ports, scope, command.scenario_id, actor_of(context), context.door)
     head = progress.require(
         "SPECIFIED",
@@ -544,6 +547,7 @@ def _store_blueprint(ports: SfxPorts, command: c.StoreBlueprintCommand, context:
         created_at=at,
         created_by=actor_of(context),
         previous=stored,
+        link_declaration_ref=link_ref,
     )
     if stored is not None and _same_content(stored, blueprint):
         blueprint = stored

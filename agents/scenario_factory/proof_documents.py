@@ -257,6 +257,7 @@ LEVEL_FREE_SCHEMAS: Final[frozenset[str]] = frozenset(
         "sfx.scenario_evaluation_verdict.v1",
         "sfx.scenario_lifecycle_record.v1",
         "sfx.scenario_list_view.v1",
+        "sfx.scenario_link_declaration.v1",
         "sfx.scenario_owner_declaration.v1",
         "sfx.scenario_qualification_record.v1",
         "sfx.scenario_takeover_record.v1",

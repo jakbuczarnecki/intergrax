@@ -60,6 +60,8 @@ def test_contracts_agree_with_the_accepted_design_schemas() -> None:
         ("sfx.business_scenario_specification.v1", "/properties/scenario_type"),
         ("sfx.scenario_blueprint.v1", "/properties/scenario_type"),
         ("sfx.scenario_test_plan.v1", "/properties/scenario_type"),
+        # Release 2 SFP-S16-02 added the optional link declaration reference to the blueprint.
+        ("sfx.scenario_blueprint.v1", "/properties/link_declaration_ref"),
     ]
 
 

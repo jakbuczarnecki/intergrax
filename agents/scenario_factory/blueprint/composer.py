@@ -17,6 +17,7 @@ from ..contracts import (
     ScenarioBlueprint,
     is_read_only_type,
 )
+from ..contracts.base import ArtifactVersionRef
 from ..resolution import specification_requirement_ids
 from .errors import BlueprintError
 from .scope import require_same_scope
@@ -35,6 +36,7 @@ def compose_blueprint(
     created_at: datetime,
     created_by: PrincipalRef,
     previous: ScenarioBlueprint | None = None,
+    link_declaration_ref: ArtifactVersionRef | None = None,
 ) -> ScenarioBlueprint:
     """Compose the next blueprint version; input order never changes the digest.
 
@@ -119,4 +121,5 @@ def compose_blueprint(
         authority_level=specification.authority_level_requested,
         environment_profile="LAB",
         scenario_type=specification.scenario_type,
+        link_declaration_ref=link_declaration_ref,
     )

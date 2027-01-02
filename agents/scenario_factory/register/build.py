@@ -9,7 +9,6 @@ A scenario is in the register when it has a lifecycle, a catalog entry, a deploy
 from __future__ import annotations
 
 from collections import defaultdict
-from typing import Final
 
 from intergrax.runtime.vendor_knowledge.tenant_connections import TenantConnectionRepository
 
@@ -25,9 +24,7 @@ from ..persistence import LifecycleStore, SfxArtifactStore, SfxScope
 from ..persistence.scope import (
     CATALOG_ENTRY_KIND,
     DEPLOYMENT_RECORD_KIND,
-    INTEGRATION_USE_APPROVAL_KIND,
     INTEGRATION_USE_KIND,
-    LIFECYCLE_KIND,
     SCENARIO_OWNER_KIND,
 )
 from .approval import IntegrationUseApprovalService
@@ -42,19 +39,10 @@ from .contracts import (
     UsedIntegration,
 )
 from .integrations import IntegrationReader
+from .membership import MEMBERSHIP_KINDS, scenario_artifacts
 from .reuse import APPROVED_STATES
 from .sources import UNREADABLE, ScenarioSources
 
-_MEMBERSHIP: Final = frozenset(
-    {
-        LIFECYCLE_KIND,
-        CATALOG_ENTRY_KIND,
-        DEPLOYMENT_RECORD_KIND,
-        INTEGRATION_USE_KIND,
-        INTEGRATION_USE_APPROVAL_KIND,
-        SCENARIO_OWNER_KIND,
-    }
-)
 Version = tuple[str, str]
 Interface = tuple[tuple[InterfaceItem, ...] | None, tuple[InterfaceItem, ...] | None]
 
@@ -72,16 +60,10 @@ class ScenarioRegisterBuilder:
 
     def build(self, scope: SfxScope) -> CustomerScenarioRegister:
         """A store that cannot be listed at all raises; one unreadable record is a named gap."""
-        members: dict[str, list[tuple[str, str]]] = defaultdict(list)
-        for artifact_id in self._records.workspace_artifact_ids(scope):
-            parts = artifact_id.split(":")
-            if len(parts) >= 3 and parts[0] == "sfx":
-                members[parts[1]].append((parts[2], artifact_id))
+        members = scenario_artifacts(self._records, scope)
         scenarios: list[RegisteredScenario] = []
         gaps: set[RegisterGap] = set()
         for scenario_id in sorted(members):
-            if not any(kind in _MEMBERSHIP for kind, _ in members[scenario_id]):
-                continue
             sources = ScenarioSources(self._records, scope, scenario_id)
             scenarios.extend(self._scenario(sources, members[scenario_id]))
             gaps |= sources.gaps
@@ -202,7 +184,7 @@ class ScenarioRegisterBuilder:
             if kind == INTEGRATION_USE_KIND:
                 found.append(self._integrations.reused(sources, artifact_id))
                 continue
-            if kind in _MEMBERSHIP:
+            if kind in MEMBERSHIP_KINDS:
                 continue
             try:
                 schema_id = sources.records.current_schema_id(sources.scope, artifact_id)

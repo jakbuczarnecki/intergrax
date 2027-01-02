@@ -72,6 +72,8 @@ CONNECTION_QUALIFICATION_KIND = "connection-qualification"
 OPPORTUNITY_SIGHTING_KIND = "opportunity-sighting"
 OPPORTUNITY_DECISION_KIND = "opportunity-decision"
 DIAGNOSIS_SCHEDULE_KIND = "diagnosis-schedule"
+#: What a scenario uses from and offers to other scenarios (SFP-S16-02); written only by its service.
+LINK_DECLARATION_KIND = "link-declaration"
 RESERVED_KINDS = frozenset(
     {
         CONNECTION_QUALIFICATION_KIND,
@@ -121,6 +123,7 @@ RESERVED_KINDS = frozenset(
         OPPORTUNITY_SIGHTING_KIND,
         OPPORTUNITY_DECISION_KIND,
         DIAGNOSIS_SCHEDULE_KIND,
+        LINK_DECLARATION_KIND,
         BACK_TEST_RUN_KIND,
         PROPOSAL_PACKAGE_KIND,
     }

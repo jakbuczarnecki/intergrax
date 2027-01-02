@@ -60,6 +60,7 @@ packages = [
   "scenario_factory.backtest",
   "scenario_factory.measurement",
   "scenario_factory.proposal",
+  "scenario_factory.links",
 ]
 
 [tool.setuptools.package-dir]

@@ -251,6 +251,17 @@
         }
       ]
     },
+    "link_declaration_ref": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ArtifactVersionRef"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
     "resolution_report_ref": {
       "$ref": "#/$defs/ArtifactVersionRef"
     },
