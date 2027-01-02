@@ -1,4 +1,4 @@
-# II-W7-07 - DEC-07 decision dossier: distributed qualification environment (DRAFT)
+# II-W7-07 - DEC-07 decision dossier and decision record: distributed qualification environment
 
 | Field | Value |
 | --- | --- |
@@ -6,7 +6,10 @@
 | Consumers | IIS-W8-01, IIS-W8-02, IIS-W8-03; also IIS-W8-04 |
 | Base SHA of every code claim | `e500a5d7f1a6f85705870447be5212d3e7f2faf5` |
 | State | Candidate prepared in phase A. Nothing was executed, started or probed. No PASS. |
-| **DECISION (Operator)** | **OPEN** - option: ___ ; freeze change: ___ ; date: ___ |
+| **DECISION (Operator)** | **B, single host counts** - freeze change: none; date: 2027-01-02. The Operator chose the recommended option in chat ("all recommended options") after DEC-07 was listed as open |
+| Qualified environment | multi-process, single Windows host, native PostgreSQL 17 (throwaway cluster, loopback), no broker |
+| Topology for IIS-W8-01 | a single-host multi-process topology satisfies "actual distributed execution topology"; the forbidden claims of section 3, column B, apply |
+| Not decided here | acceptance of IIS-W7-07 or of any W8 task; no infrastructure outside option B |
 
 The specification makes IIS-W1-07 infrastructure needs an input (soft dependency). No IIS-W1-07 record exists at
 the base SHA, so the needs below are derived from the W8 task texts and must be re-checked against that record.
@@ -35,7 +38,7 @@ be made from W8 (section 3, forbidden claims). A later consumer that needs one o
 
 **If nothing is decided.** IIS-W7-07 stays open, GATE-II-ADAPTIVE cannot be opened, and no W8 or W9 task can be accepted.
 
-Until the field "DECISION (Operator)" above is filled by the Operator, every line here is a recommendation.
+The decision is recorded in the table at the top. The sections below are the material it was taken on.
 
 ### What phase A changed since the base SHA (branch `ii-integration`)
 

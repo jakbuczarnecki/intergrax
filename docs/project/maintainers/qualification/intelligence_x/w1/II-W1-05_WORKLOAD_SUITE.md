@@ -122,6 +122,10 @@ Operator authority, rerun the matched qualification. No selective retuning.
 | C. Removable medium held by the custodian, attached only for sealing and authorized runs | Strong: absent during implementation | One medium plus a second copy; manual step per run; lost medium means re-sealing |
 | D. Private remote repository or cloud store under the custodian | Depends on credentials absent from the machine | May be a new vendor; history retention complicates invalidation |
 
+**DECISION (Operator, 2027-01-02): C with a B account**, as recommended below (chat: "all recommended options"). Still owed
+by the Operator: the name of the custodian, the medium with a second copy, and the separate Windows account. No agent
+session creates the account, holds the medium or sees sealed content. Until then the judged populations stay empty.
+
 **Recommendation:** C, with runs executed from a B account so traces and caches do not reach the implementers'
 profile. Residual: during a run, sealed content reaches the model provider and the local process.
 

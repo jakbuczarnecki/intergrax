@@ -53,10 +53,10 @@ The phase-A W1 documents under `W1/` are candidates only. Nothing in them is acc
 | Id | Question | Where prepared | Needed by | Blocks the gate |
 |---|---|---|---|---|
 | U-04 | Authority state of II-W1-01 before GATE-II-ENTRY (read-only, proposal-only per specification) | IIS-W1-01 | before II-W1-01 is accepted | No |
-| U-05 | Independent custodian and sealed storage for the judged populations | `W1/II-W1-05_WORKLOAD_SUITE.md` section 6 (options; custodian appointed by the Operator) | IIS-W1-05; without it the judged populations stay empty | No |
+| U-05 | Independent custodian and sealed storage for the judged populations | `W1/II-W1-05_WORKLOAD_SUITE.md` section 6: storage decided 2027-01-02 (removable medium, runs from a separate Windows account); custodian still to be named | IIS-W1-05; without it the judged populations stay empty | No |
 | U-06 | DEC-13 refinement authority and defaults DEC-04, 05, 06, 15, 18 | `W1/II-W1-07_THRESHOLDS.md` section 5 (PROPOSED, not decisions) | IIS-W1-07 | No |
 | U-07 | KPI thresholds, units, denominators, sample sizes | `W1/II-W1-07_THRESHOLDS.md` sections 2-3 (proposed) | IIS-W1-07, locked before any candidate result is measured or seen | No |
-| DEC-07 (U-08) | Infrastructure outside the environment freeze | IIS-W7-07 | before GATE-II-ADAPTIVE | **Not W1-blocking** |
+| DEC-07 (U-08) | Decided 2027-01-02: option B, inside the environment freeze (`W7/II-W7-07_DEC-07_DOSSIER.md`) | IIS-W7-07 | before GATE-II-ADAPTIVE | **Not W1-blocking** |
 
 ## 5. Source conflicts
 

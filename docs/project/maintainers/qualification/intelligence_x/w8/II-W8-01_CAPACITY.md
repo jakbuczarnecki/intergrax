@@ -72,7 +72,10 @@ The numbers above are placeholders from no measurement; the host must choose the
 - Refusals and queueing emit a counter only, no `RuntimeEvent`; `GRAPH_BACKPRESSURE` stays a
   GraphExecutor event.
 
-## 5. Open until DEC-07
+## 5. Open, to be built under DEC-07 option B
+
+DEC-07 (2027-01-02): several processes on one Windows host over native PostgreSQL, no broker
+(`../w7/II-W7-07_DEC-07_DOSSIER.md`).
 
 Distributed topology and independent workers (II-OPR-04.01), distributed admission (04.02),
 cross-process fairness and queue bounds (04.08, 04.09), mixed-consumer load across processes.

@@ -2,7 +2,7 @@ Specification: docs/project/maintainers/delivery-specifications/INTERGRAX_INTELL
 
 # IIS-W8-03 Recovery after process loss (phase A candidate)
 
-Base `8623c90d31`. Tests are written and not run. DEC-07 (distributed topology) is an open Operator decision; this note claims nothing about several processes or hosts. `R/` = `intergrax/runtime/long_running/`.
+Base `8623c90d31`. Tests are written and not run. DEC-07 is decided (2027-01-02, option B: several processes, one Windows host, native PostgreSQL; `../w7/II-W7-07_DEC-07_DOSSIER.md`); this note still claims nothing about several processes or hosts. `R/` = `intergrax/runtime/long_running/`.
 
 ## Existing owners (no new store, claim or lease owner)
 

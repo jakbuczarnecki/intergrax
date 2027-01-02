@@ -27,7 +27,7 @@ Not held:
 - The worst case of a model call in flight (cost booking, token hold in `call_bound.py`) is process state. Processes writing the same attempt can each admit against the same remainder; the overrun is recorded and blocks later calls.
 - A crash between a provider call and its settlement leaves that usage unrecorded.
 - A deleted store file starts from zero in a process that opens it afterwards; processes that already hold the Run refuse.
-- Several hosts: not covered. No broker or server database is added; DEC-07 is open.
+- Several hosts: not covered. No broker or server database is added; DEC-07 is decided (2027-01-02, option B: one Windows host, native PostgreSQL, no broker).
 - Provider quotas and load measurements of the W8-02 acceptance are not addressed.
 
 ## Host wiring

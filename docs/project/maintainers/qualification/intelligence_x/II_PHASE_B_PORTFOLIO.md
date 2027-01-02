@@ -62,7 +62,7 @@ start processes or wait on time; run them with little else beside them.
 | Sealed population | W1-05 W1-06 W3-03 W7-03 (custody: U-05) |
 | Second process | W2-05 W7-05 W7-06 W8-01 W8-02 W8-03 |
 | PostgreSQL | W2-05 W8-06 |
-| Operator decisions | DEC-07 (W7-07 W7-08 W8-01..W8-04 W8-09), DEC-10 (W6-07), IIS-W0-08 (W1-01) |
+| Operator decisions | DEC-07 decided 2027-01-02 (option B; its topology is still to be built and run for W8-01..W8-04), DEC-10 (W6-07), IIS-W0-08 (W1-01) |
 | Gates and environment | ENV-QUALIFIED (W1-08, and before any W2+ result is accepted), GATE-II-ARCH, -CORE, -ADAPTIVE, -ENTERPRISE |
 
 ## One acceptance round
@@ -88,7 +88,7 @@ record is verified independently, and the Operator has signed GATE-II-ENTRY with
 | 9 | Review of the task outputs per wave, W2 to W8 in order | all `R` rows | independent reviewer |
 | 10 | Gate signatures in order: CORE (W4-08), ADAPTIVE (W7-08), ENTERPRISE (W8-09) | gate rows | Operator |
 
-DEC-07, DEC-10 and the custody answer U-05 are needed before step 7; without them only their own rows wait.
+DEC-07 (option B) and the custody choice U-05 were decided on 2027-01-02. DEC-10, a named custodian and the custody medium and account are needed before step 7; without them only their own rows wait.
 
 Publication order assumed for planning: Enterprise Campaign, Adaptive Harness, Intelligence, Scenario
 Factory. The first three share product files, so step 5 comes after the first two are on `development`,
