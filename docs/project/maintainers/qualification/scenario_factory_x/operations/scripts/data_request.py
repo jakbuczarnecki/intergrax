@@ -11,6 +11,7 @@ from agents.scenario_factory.intake import (
     CustomerDataPlane,
     CustomerDataProcessingRecord,
     DataDeletionProof,
+    IntakeRefused,
     ObjectStorageContentEraser,
     ProcessingRef,
     SourceIntakeService,
@@ -65,13 +66,24 @@ def listing(stores: Stores, arguments: argparse.Namespace) -> None:
     if not found:
         print("no processing record in this tenant and workspace")
     for record in found:
-        held = holding(stores, find(stores, record.processing_id))
-        state = "nothing held" if held is None else f"{held.state}, {len(held.content_digests)} content(s)"
+        ref = find(stores, record.processing_id)
+        held = holding(stores, ref)
+        state, label = "nothing held", "content"
+        if held is not None:
+            state = f"{held.state}, {len(held.content_digests)} content(s)"
+        if held is not None and held.state == "DELETION_REQUESTED":
+            try:
+                plane(stores).verify_deletion(ref)
+            except IntakeRefused as refusal:
+                state = f"DELETION_REQUESTED, erasure NOT PROVEN ({refusal.code.value}); run delete"
+            else:
+                state = f"ERASED, 0 contents held ({len(held.content_digests)} erased, verified now)"
+                label = "erased content"
         print(f"processing={record.processing_id} scenario={record.scenario_id} work_item={record.work_item_id}")
         print(f"  purpose={record.purpose!r} legal_basis={record.legal_basis!r} origin={record.data_origin}")
         print(f"  retention_until={record.retention_until} holding: {state}")
         for digest in () if held is None else held.content_digests:
-            print(f"  content {digest}")
+            print(f"  {label} {digest}")
         for processor in record.sub_processors:
             print(f"  sub-processor {processor.name} ({processor.location}): {processor.purpose}")
 
