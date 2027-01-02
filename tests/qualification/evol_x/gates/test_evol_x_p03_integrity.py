@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""W6-03: Part V-I negative cases - the P03 verifier is not a HEAD-only check (temporary git repos)."""
+"""W6-03: Part V-I negative cases — the P03 verifier is not a HEAD-only check (temporary git repos)."""
 
 import json
 import statistics

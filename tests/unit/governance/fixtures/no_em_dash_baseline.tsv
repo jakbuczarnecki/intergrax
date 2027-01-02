@@ -5180,6 +5180,8 @@
 1	scripts/qualification/verify_ebh7_p03_immutable_evidence.py
 1	scripts/release/phase_w_ops_evidence.py
 1	scripts/release/rag_load_soak_report.py
+2	testing_support/change_safety/diagnostics/m09_cause_identity.py
+2	testing_support/change_safety/discovery/extractors.py
 1	testing_support/decision_e2e/model_matrix/cross_model_behavioral_analysis/README.md
 4	testing_support/decision_e2e/model_matrix/governance_controlled_model_routing/README.md
 1	tests/acceptance/llm_routing/test_catalog_miss_trace_e2e.py
@@ -5199,6 +5201,9 @@
 1	tests/qualification/ebh_7/_ebh7_f10_canonical_inputs.py
 19	tests/qualification/ebh_7/_rpl_h_final_convergence_disposition.py
 4	tests/qualification/ent_audit_x/unit/test_formal_closure_preflight_gates.py
+1	tests/qualification/evol_x/gates/test_evol_x_m09_cause_identity.py
+1	tests/qualification/evol_x/gates/test_evol_x_p03_integrity.py
+1	tests/qualification/evol_x/metrics/test_evol_x_m02_adversarial.py
 1	tests/system/functional_diagnostics_q1/run_q1_qualification.ps1
 1	tests/system/functional_diagnostics_q2/run_q2_qualification.ps1
 1	tests/system/functional_diagnostics_q3/run_q3_qualification.ps1

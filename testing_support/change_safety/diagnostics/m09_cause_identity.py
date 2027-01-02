@@ -1,10 +1,10 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""M-09H attributed cause identity - deterministic oracle @ TEST_EXECUTION_SHA (OD-EVOL-08-M1).
+"""M-09H attributed cause identity — deterministic oracle @ TEST_EXECUTION_SHA (OD-EVOL-08-M1).
 
 Semantic: the seeded path change is attributed to the **DIRECT** semantic-graph node for that
 module. The cause identity is the stable digest of the typed pair ``(kind, node_id)`` using
-``stable_digest_hex`` (canonical JSON serialization - see ``contracts/canonical_json.py``).
+``stable_digest_hex`` (canonical JSON serialization — see ``contracts/canonical_json.py``).
 
 Normative: ``docs/project/maintainers/qualification/evol_x/EVOL_X_M09H_CAUSE_IDENTITY.md``.
 """
