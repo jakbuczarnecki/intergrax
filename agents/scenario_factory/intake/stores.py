@@ -43,6 +43,7 @@ DATA_STORES: tuple[DataStore, ...] = (
             "catalog/family_assets.py",
             "catalog/reuse.py",
             "catalog/service.py",
+            "customer_model/service.py",
             "deployment/incident.py",
             "deployment/service.py",
             "discovery/root_cause.py",

@@ -61,6 +61,7 @@ packages = [
   "scenario_factory.measurement",
   "scenario_factory.proposal",
   "scenario_factory.links",
+  "scenario_factory.customer_model",
 ]
 
 [tool.setuptools.package-dir]

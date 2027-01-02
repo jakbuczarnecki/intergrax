@@ -192,6 +192,7 @@ LEVEL_FREE_SCHEMAS: Final[frozenset[str]] = frozenset(
         "sfx.customer_data_deletion_proof.v1",
         "sfx.customer_data_holding.v1",
         "sfx.customer_data_processing_record.v1",
+        "sfx.customer_domain_model.v1",
         "sfx.customer_scenario_register.v1",
         "sfx.data_quality_profile.v1",
         "sfx.delivery_view.v1",

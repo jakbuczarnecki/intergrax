@@ -40,7 +40,7 @@ from ..persistence import (
     SfxTransitionRejected,
     sfx_artifact_id,
 )
-from ..persistence.scope import CATALOG_WORK_ITEM, MODEL_CONFIGURATION_WORK_ITEM
+from ..persistence.scope import CATALOG_WORK_ITEM, CUSTOMER_MODEL_WORK_ITEM, MODEL_CONFIGURATION_WORK_ITEM
 from ..resolution.resolver import resolve_capabilities
 from ..resolution.strategy_decision import require_strategy_decision
 from ..specification.author import compose_specification
@@ -164,7 +164,7 @@ def _open_scenario(ports: SfxPorts, command: c.OpenScenarioCommand, context: Sfx
         data_classification=command.data_classification,
         source_door=context.door if stored is None else stored.source_door,
     )
-    if command.work_item_id in (CATALOG_WORK_ITEM, MODEL_CONFIGURATION_WORK_ITEM):
+    if command.work_item_id in (CATALOG_WORK_ITEM, MODEL_CONFIGURATION_WORK_ITEM, CUSTOMER_MODEL_WORK_ITEM):
         raise SfxError("sfx.persistence.scope_violation", "this work item id is reserved", pointer="/work_item_id")
     if stored is None:
         principal_id = principal_of(context)

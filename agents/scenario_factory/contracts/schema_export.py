@@ -42,6 +42,7 @@ from ..catalog.operations import (
     ScenarioCloneRequest,
 )
 from ..catalog.reuse import ScenarioCloneLineage
+from ..customer_model.contracts import CustomerDomainModel
 from ..deployment.contracts import DeploymentRecord
 from ..deployment.incident_contracts import IncidentRecord
 from ..discovery.finding_report import DiagnosticFindingsReport
@@ -175,6 +176,7 @@ OWNER_CONTRACTS: Final[tuple[type[SfxRecord], ...]] = (
     IntegrationUseApproval,
     ScenarioOwnerDeclaration,
     ScenarioLinkDeclaration,
+    CustomerDomainModel,
     ProductionAlert,
     ProductionEvaluationRecord,
     ProductionIndicatorPlan,

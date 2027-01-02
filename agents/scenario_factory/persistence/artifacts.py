@@ -48,6 +48,8 @@ from .contracts import MissionRecord
 from .errors import SfxConflict, SfxIntegrityError, SfxNotFound, SfxScopeViolation
 from .scope import (
     CATALOG_WORK_ITEM,
+    CUSTOMER_MODEL_KIND,
+    CUSTOMER_MODEL_WORK_ITEM,
     FAMILY_ASSET_SCHEMA_ID,
     FAMILY_ASSET_WORK_ITEM,
     MODEL_CONFIGURATION_KIND,
@@ -215,6 +217,8 @@ class SfxArtifactStore:
             raise SfxScopeViolation("the family asset work item holds family assets and nothing else")
         if (work_item_id == MODEL_CONFIGURATION_WORK_ITEM) != artifact_id.endswith(f":{MODEL_CONFIGURATION_KIND}"):
             raise SfxScopeViolation("the model configuration work item holds the model configuration only")
+        if (work_item_id == CUSTOMER_MODEL_WORK_ITEM) != artifact_id.endswith(f":{CUSTOMER_MODEL_KIND}"):
+            raise SfxScopeViolation("the customer model work item holds the customer domain model only")
         self.require_work_item(scope, work_item_id)
         media_type = media_type_for(type(record))
         current = self._artifacts.get(
