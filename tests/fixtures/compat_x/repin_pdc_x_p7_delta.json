@@ -2,7 +2,7 @@
   "ticket": "T-IGX-041-L",
   "purpose": "Id-exact evidence for the re-pin of the COMPAT-X counters (debt item Z-D1 of T-IGX-036-Z). Not a certification verdict.",
   "baseline_lineage_head_sha": "05549f9acb9ecedf910c7470d442bba5d0a27337",
-  "measured_at_sha": "47c7841f5dc50630ffdec4fc572177406e20cc69",
+  "measured_at_sha": "2d5d84ef2d8e356174e95dc6da38c230b0ad5172",
   "previous": {
     "raw_candidates": 7356,
     "remainder_raw_candidates": 7355,

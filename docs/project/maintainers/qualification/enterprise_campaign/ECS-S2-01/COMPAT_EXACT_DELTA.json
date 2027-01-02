@@ -2,7 +2,7 @@
   "task": "ECS-S2-01",
   "requirement": "R10",
   "specification": "docs/project/maintainers/delivery-specifications/ENTERPRISE_CAMPAIGN_DELIVERY_SPECIFICATION.md",
-  "measured_at_sha": "1fe71d7667",
+  "measured_at_sha": "2d5d84ef2d",
   "historical_pin": "0612c2a7a263b22a6b72ed5476e0bf0a52cdfea0",
   "basis_record": "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/ec_acceleration_03_4dc76c0e/COMPAT_EXACT_DELTA.json",
   "counts": {
