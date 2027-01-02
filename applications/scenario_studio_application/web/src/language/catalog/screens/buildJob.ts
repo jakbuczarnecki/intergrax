@@ -1,0 +1,136 @@
+// The texts of the Build screen and of the submission of an approved design.
+import { defineCatalog } from "../../catalog";
+
+const ENDED_AGAIN_EN = "This job has ended. To build again, submit the approved design again below.";
+const ENDED_AGAIN_PL = "To zadanie się zakończyło. Aby zbudować ponownie, prześlij poniżej zatwierdzony projekt.";
+
+export const buildJobTexts = defineCatalog(
+  {
+    title: "Build",
+    refusal: {
+      "sfx.engineering.workspace_refused":
+        "The folder for generated code was refused: it is missing, lies inside the platform repository or already " +
+        "holds other content. Ask the person who runs this host.",
+      "sfx.engineering.workspace_path_too_long":
+        "A generated file path is too long for this machine. Ask the person who runs this host for a shorter folder " +
+        "for generated code.",
+    },
+    ended: { SUCCEEDED: "This job is finished.", FAILED: ENDED_AGAIN_EN, DEAD_LETTERED: ENDED_AGAIN_EN },
+    jobHeading: (mode: string) => `Build job: ${mode}`,
+    recorded: (when: string, attempt: number, max: number) => `Recorded ${when}. Attempt ${attempt} of ${max}.`,
+    failure: (said: string) => `Failure: ${said}`,
+    packageOf: (id: string, version: string) => `Package ${id} ${version}`,
+    packageWord: "Package",
+    noOutput: "The job has delivered no output.",
+    jobId: "Job ID",
+    request: "Request it builds",
+    sefJob: "SEF job",
+    checksum: "Package checksum",
+    treeDigest: "Generated files digest",
+    jobNow: (state: string) => `The job is now: ${state}.`,
+    jobRun: "The job was run.",
+    runJob: "Run this job",
+    runJobExplains: "Runs the recorded job in its own workspace and records the outcome.",
+    checksNeedPackage: "Security checks need a delivered package.",
+    checksRecorded: "Security checks recorded.",
+    runChecks: "Run security checks",
+    checks: "Security checks",
+    noCheck: "The report lists no check.",
+    check: "Check",
+    result: "Result",
+    findings: "Findings",
+    noneListed: "none listed",
+    finding: (detail: string, path: string, line: number) => `${detail} (${path}, line ${line})`,
+    buildJobs: "build jobs",
+    noJobTitle: "No build job yet",
+    noJobText: "A job is created when an approved design is submitted.",
+    logName: "Build log and step list",
+    logWhy: "API v1 records neither.",
+    submitRegion: "Submit for building",
+    submitHeading: "Submit for building",
+    willBeSent: "This is what will be sent, in your name:",
+    designLine: (version: number, title: string, person: string, when: string) =>
+      `Design version ${version} of ${title}, approved by ${person} on ${when}.`,
+    buildInto: "Build: from templates, into the folder",
+    design: "Design",
+    approval: "Approval",
+    submitted: "Submitted. The build job is listed above.",
+    submit: "Submit for building",
+    assistantHeading: "Or let an engineering assistant build it",
+    assistantIntro:
+      "First Studio prepares the text of the request from the approved records. You read it, then you send it. A host " +
+      "without the assistant refuses.",
+    planFirst: "Make the test plan on the Test screen first.",
+    draftPrepared: "Draft prepared. Nothing was sent yet. Read it below.",
+    prepare: "Prepare an engineering draft",
+    draftSent: "The draft was submitted to the assistant.",
+    sendDraft: "Submit this draft",
+    whatCanBeSubmitted: "what can be submitted",
+    personSubmits: "A person submits an approved design for building.",
+    goToApprove: "Go to Approve",
+  },
+  {
+    title: "Budowa",
+    refusal: {
+      "sfx.engineering.workspace_refused":
+        "Odrzucono folder na wygenerowany kod: nie istnieje, leży w repozytorium platformy albo ma już inną " +
+        "zawartość. Zwróć się do osoby, która prowadzi ten serwer.",
+      "sfx.engineering.workspace_path_too_long":
+        "Ścieżka wygenerowanego pliku jest za długa dla tej maszyny. Poproś osobę, która prowadzi ten serwer, o " +
+        "krótszy folder na wygenerowany kod.",
+    },
+    ended: { SUCCEEDED: "To zadanie jest zakończone.", FAILED: ENDED_AGAIN_PL, DEAD_LETTERED: ENDED_AGAIN_PL },
+    jobHeading: (mode: string) => `Zadanie budowy: ${mode}`,
+    recorded: (when: string, attempt: number, max: number) => `Zapisano ${when}. Próba ${attempt} z ${max}.`,
+    failure: (said: string) => `Błąd: ${said}`,
+    packageOf: (id: string, version: string) => `Pakiet ${id} ${version}`,
+    packageWord: "Pakiet",
+    noOutput: "Zadanie niczego nie dostarczyło.",
+    jobId: "Identyfikator zadania",
+    request: "Budowane zlecenie",
+    sefJob: "Zadanie SEF",
+    checksum: "Suma kontrolna pakietu",
+    treeDigest: "Skrót wygenerowanych plików",
+    jobNow: (state: string) => `Stan zadania: ${state}.`,
+    jobRun: "Zadanie uruchomiono.",
+    runJob: "Uruchom to zadanie",
+    runJobExplains: "Uruchamia zapisane zadanie w jego własnej przestrzeni roboczej i zapisuje wynik.",
+    checksNeedPackage: "Kontrole bezpieczeństwa wymagają dostarczonego pakietu.",
+    checksRecorded: "Zapisano kontrole bezpieczeństwa.",
+    runChecks: "Uruchom kontrole bezpieczeństwa",
+    checks: "Kontrole bezpieczeństwa",
+    noCheck: "Raport nie zawiera kontroli.",
+    check: "Kontrola",
+    result: "Wynik",
+    findings: "Znalezione problemy",
+    noneListed: "brak",
+    finding: (detail: string, path: string, line: number) => `${detail} (${path}, wiersz ${line})`,
+    buildJobs: "zadania budowy",
+    noJobTitle: "Nie ma jeszcze zadania budowy",
+    noJobText: "Zadanie powstaje po przesłaniu zatwierdzonego projektu.",
+    logName: "Dziennik budowy i lista kroków",
+    logWhy: "API v1 nie zapisuje żadnego z nich.",
+    submitRegion: "Przekazanie do budowy",
+    submitHeading: "Przekazanie do budowy",
+    willBeSent: "To zostanie wysłane pod Twoim nazwiskiem:",
+    designLine: (version: number, title: string, person: string, when: string) =>
+      `Projekt, wersja ${version} (${title}); zatwierdzenie: ${person}, ${when}.`,
+    buildInto: "Budowa: z szablonów, do folderu",
+    design: "Projekt",
+    approval: "Zatwierdzenie",
+    submitted: "Przekazano. Zadanie budowy jest na liście powyżej.",
+    submit: "Przekaż do budowy",
+    assistantHeading: "Albo zleć budowę asystentowi inżynierskiemu",
+    assistantIntro:
+      "Najpierw Studio przygotowuje treść zlecenia z zatwierdzonych zapisów. Przeczytaj ją, a potem wyślij. Serwer " +
+      "bez asystenta odmówi.",
+    planFirst: "Najpierw utwórz plan testów na ekranie Testy.",
+    draftPrepared: "Szkic gotowy. Nic jeszcze nie wysłano. Treść jest poniżej.",
+    prepare: "Przygotuj szkic zlecenia",
+    draftSent: "Szkic przekazano asystentowi.",
+    sendDraft: "Wyślij ten szkic",
+    whatCanBeSubmitted: "co można przekazać",
+    personSubmits: "Zatwierdzony projekt przekazuje do budowy człowiek.",
+    goToApprove: "Przejdź do zatwierdzenia",
+  },
+);

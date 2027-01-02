@@ -6,7 +6,9 @@ import { Digest } from "../../components/Digest";
 import { StatusChip, type Tone } from "../../components/StatusChip";
 import { RuledOut } from "./RuledOut";
 import { Table } from "../../components/Table";
-import { when, who } from "../shared/words";
+import { useWords } from "../shared/words";
+import { useTexts } from "../../language/context";
+import { comparisonTexts } from "../../language/catalog/screens/comparison";
 import type { Scope } from "../shared/api";
 import { useDraft } from "../shared/drafts";
 import { useLoad } from "../shared/hooks";
@@ -24,7 +26,7 @@ import {
   type MissionAddress,
   type StoredComparison,
 } from "./requests";
-import { say } from "./words";
+import { useMissionWords } from "./words";
 import { ServerCode } from "../shared/ServerCode";
 
 const TONE: Record<Report["findings"][number]["status"], Tone> = {
@@ -39,25 +41,28 @@ export function ComparisonReport({ scenarioId, report }: { scenarioId: string; r
   const ruledOut = report.findings.some(
     (item) => item.candidate_id === report.champion_after && item.status === "DISQUALIFIED",
   );
+  const t = useTexts(comparisonTexts);
+  const { say } = useMissionWords();
   return (
     <>
       <Banner tone="info">
         <p>
-          <strong>{say(report.decision)}.</strong> Champion before: {report.champion_before ?? "none"}. Champion now:{" "}
-          {report.champion_after ?? "none"}. {ruledOut ? <RuledOut /> : null}
+          <strong>{say(report.decision)}.</strong>{" "}
+          {t.champions(report.champion_before ?? t.noChampion, report.champion_after ?? t.noChampion)}{" "}
+          {ruledOut ? <RuledOut /> : null}
         </p>
       </Banner>
       <Table
-        caption="Findings for each candidate, in the order of the server; the order is not a ranking"
+        caption={t.findingsCaption}
         columns={[
-          { header: "Candidate", cell: (row) => <code>{row.candidate_id}</code> },
+          { header: t.candidate, cell: (row) => <code>{row.candidate_id}</code> },
           {
-            header: "Finding",
+            header: t.finding,
             cell: (row) => <StatusChip tone={TONE[row.status] ?? "neutral"} label={say(row.status)} />,
           },
-          { header: "Why", cell: (row) =>
+          { header: t.why, cell: (row) =>
               row.reasons.length === 0
-                ? "No reason against it"
+                ? t.noReasonAgainst
                 : row.reasons.map((reason, index) => (
                     <Fragment key={reason}>
                       {index > 0 ? "; " : null}
@@ -66,26 +71,26 @@ export function ComparisonReport({ scenarioId, report }: { scenarioId: string; r
                   )),
           },
           {
-            header: "Evidence",
+            header: t.evidence,
             cell: (row) => (
               <>
                 {row.evaluation_report_ref ? (
                   <OpenRecord
                     scenarioId={scenarioId}
                     target={row.evaluation_report_ref}
-                    name={`Business evaluation of ${row.candidate_id}`}
+                    name={t.evaluationOf(row.candidate_id)}
                   />
                 ) : (
-                  "Business evaluation: not recorded"
+                  t.noEvaluation
                 )}{" "}
                 {row.safety_report_ref ? (
                   <OpenRecord
                     scenarioId={scenarioId}
                     target={row.safety_report_ref}
-                    name={`Safety report of ${row.candidate_id}`}
+                    name={t.safetyOf(row.candidate_id)}
                   />
                 ) : (
-                  "Safety report: not recorded"
+                  t.noSafety
                 )}
               </>
             ),
@@ -93,12 +98,12 @@ export function ComparisonReport({ scenarioId, report }: { scenarioId: string; r
         ]}
         rows={report.findings}
         rowKey={(row) => row.candidate_id}
-        emptyText="The server returned no finding."
+        emptyText={t.noFinding}
       />
-      <p>Not compared, because no business result is recorded: {report.not_evaluated.join(", ") || "none"}.</p>
+      <p>{t.notCompared(report.not_evaluated.join(", ") || t.noChampion)}</p>
       <Tech>
         <p>
-          Comparison <code>{report.comparison_id}</code> <Digest value={report.canonical_digest} />
+          {t.techComparison} <code>{report.comparison_id}</code> <Digest value={report.canonical_digest} />
         </p>
       </Tech>
     </>
@@ -107,28 +112,28 @@ export function ComparisonReport({ scenarioId, report }: { scenarioId: string; r
 
 type Measured = StoredComparison["comparison"]["candidates"][number];
 
-const measure = (value: number | null | undefined, text: (value: number) => string) =>
-  value === null || value === undefined ? "Not recorded" : text(value);
-
 function MeasuredValues({ candidates }: { candidates: Measured[] }) {
+  const t = useTexts(comparisonTexts);
+  const measure = (value: number | null | undefined, text: (value: number) => string) =>
+    value === null || value === undefined ? t.notRecorded : text(value);
   return (
     <Table
-      caption="Measured values of the compared candidates"
+      caption={t.valuesCaption}
       columns={[
-        { header: "Candidate", cell: (row) => <code>{row.candidate_id}</code> },
+        { header: t.candidate, cell: (row) => <code>{row.candidate_id}</code> },
         {
-          header: "Acceptance pass rate",
-          cell: (row) => measure(row.business_metrics.acceptance_pass_rate_bp, (value) => `${value / 100} %`),
+          header: t.passRate,
+          cell: (row) => measure(row.business_metrics.acceptance_pass_rate_bp, (value) => t.percent(value / 100)),
         },
-        { header: "Run time", cell: (row) => measure(row.business_metrics.runtime_ms_p50, (value) => `${value} ms`) },
+        { header: t.runTime, cell: (row) => measure(row.business_metrics.runtime_ms_p50, (value) => `${value} ms`) },
         {
-          header: "Total cost, smallest unit",
+          header: t.totalCost,
           cell: (row) => measure(row.business_metrics.cost_total_minor, String),
         },
       ]}
       rows={candidates}
       rowKey={(row) => row.candidate_id}
-      emptyText="No candidate was compared."
+      emptyText={t.nothingCompared}
     />
   );
 }
@@ -137,8 +142,9 @@ function Opened({ scope, missionId, comparisonId }: { scope: Scope; missionId: s
   const state = useLoad(`${scope.workspace} ${scope.scenarioId} ${missionId} ${comparisonId}`, () =>
     readComparison(scope, missionId, comparisonId),
   );
+  const t = useTexts(comparisonTexts);
   return (
-    <Load state={state} label="the comparison">
+    <Load state={state} label={t.theComparison}>
       {(found) => (
         <>
           <ComparisonReport scenarioId={scope.scenarioId} report={found.report} />
@@ -167,6 +173,9 @@ export function Comparison({
   onChanged: () => void;
 }) {
   const [chosen, setChosen] = useState("");
+  const t = useTexts(comparisonTexts);
+  const { when, who } = useWords();
+  const { say } = useMissionWords();
   // Kept until an answer arrives, also across screens: sending again repeats the same comparison.
   const [sent, setSent, forgetSent] = useDraft<{ id: string; declaration: string } | null>(
     `comparison ${scope.scenarioId} ${address.missionId}`,
@@ -185,16 +194,16 @@ export function Comparison({
     <>
       <Declarations scope={scope} address={address} declarations={declarations} onChanged={onChanged} />
       <Confirmed
-        name="Compare the evaluated candidates"
-        does="The server checks every evaluated candidate against the measures declared before the first run and records the result. It may name a new champion."
-        undo="No. The comparison stays recorded; a later one may name another champion."
-        confirm="Yes, compare and record"
+        name={t.compareName}
+        does={t.compareDoes}
+        undo={t.compareUndo}
+        confirm={t.compareConfirm}
         disabledReason={
           declaration
             ? undefined
             : declared === undefined
-              ? "The declared measures are not read yet."
-              : "Choose the declared measures first."
+              ? t.notReadYet
+              : t.chooseMeasures
         }
         send={async () => {
           const id = sent?.declaration === declaration ? sent.id : freshId;
@@ -204,47 +213,47 @@ export function Comparison({
           forgetSent();
           setFreshId(newId());
           onChanged();
-          return `The server answered: ${say(answer.decision)}.`;
+          return t.answered(say(answer.decision));
         }}
       >
         <Choice
-          label="Declared measures to compare on"
+          label={t.measuresChoice}
           value={declaration}
           options={usable.map((item) => [
             item.declaration_digest,
-            `Declared ${when(item.declared_at)} by ${who(item.declared_by)}`,
+            t.declaredOption(when(item.declared_at), who(item.declared_by)),
           ])}
           onChange={setChosen}
         />
       </Confirmed>
-      <Load state={earlier} label="the earlier comparisons">
+      <Load state={earlier} label={t.earlier}>
         {(found) => (
           <Table
-            caption="Recorded comparisons of this mission, newest first"
+            caption={t.earlierCaption}
             columns={[
-              { header: "Made", cell: (row) => `${when(row.compared_at)} by ${who(row.compared_by)}` },
-              { header: "Outcome", cell: (row) => say(row.decision) },
+              { header: t.made, cell: (row) => t.by(when(row.compared_at), who(row.compared_by)) },
+              { header: t.outcome, cell: (row) => say(row.decision) },
               {
-                header: "Champion after",
+                header: t.championAfter,
                 cell: (row) => (
                   <>
-                    {row.champion_after ?? "none"}{" "}
+                    {row.champion_after ?? t.noChampion}{" "}
                     {row === found[0] && ruledOut !== null && row.champion_after === ruledOut ? <RuledOut /> : null}
                   </>
                 ),
               },
               {
-                header: "Values",
+                header: t.values,
                 cell: (row) => (
                   <Button onClick={() => setOpened(row.comparison_id)}>
-                    Show <span className="visually-hidden">{`the comparison of ${when(row.compared_at)}`}</span>
+                    {t.show} <span className="visually-hidden">{t.comparisonOf(when(row.compared_at))}</span>
                   </Button>
                 ),
               },
             ]}
             rows={found}
             rowKey={(row) => row.comparison_id}
-            emptyText="No comparison is recorded for this mission yet."
+            emptyText={t.noComparison}
           />
         )}
       </Load>

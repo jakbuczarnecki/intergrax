@@ -237,6 +237,23 @@ class Rediagnosis:
         return sighting, run
 
 
+def attempts(
+    records: SfxArtifactStore, scope: SfxScope, *, effect_ref: ArtifactVersionRef, diagnosis_scenario_id: str
+) -> list[RediagnosisRequest]:
+    """The history of the request of one effect, oldest first: every attempt and every refusal."""
+    artifact_id = _id(diagnosis_scenario_id, REDIAGNOSIS_REQUEST_KIND, effect_ref.canonical_digest)
+    if records.current(scope, artifact_id, RediagnosisRequest) is None:
+        raise refused("not_requested", "no repeated diagnosis was asked for this effect; request it first")
+    return sorted(records.history(scope, artifact_id, RediagnosisRequest), key=lambda item: item.version)
+
+
+def stored_comparison(
+    records: SfxArtifactStore, scope: SfxScope, *, effect_ref: ArtifactVersionRef, diagnosis_scenario_id: str
+) -> DiagnosisDelta | None:
+    artifact_id = _id(diagnosis_scenario_id, DIAGNOSIS_DELTA_KIND, effect_ref.canonical_digest)
+    return records.current(scope, artifact_id, DiagnosisDelta)
+
+
 def _id(scenario_id: str, kind: str, digest: str) -> str:
     return sfx_artifact_id(scenario_id, kind, digest.removeprefix("sha256:"))
 

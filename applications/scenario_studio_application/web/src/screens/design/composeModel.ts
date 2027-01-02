@@ -1,8 +1,10 @@
 import { type Carried, type Names } from "../shared/CarriedOver";
 import type { Blueprint, Resolution, Specification } from "../shared/types";
 import type { Schemas } from "../shared/api";
-import { EFFECT, REUSE, statementsOf } from "../shared/designWords";
+import { designScreenTexts } from "../../language/catalog/screens/design";
+import { designWordsIn } from "../shared/designWords";
 import { label } from "../shared/words";
+import type { Language } from "../../language/language";
 
 export type How = "" | Schemas["CapabilityClaim"]["resolution"];
 
@@ -43,51 +45,58 @@ export interface Form extends Input {
   base: { specification: number; design: number };
   /** The input as it was then. */
   from: { input: Input; names: Names };
+  /** The language the names of `from` are worded in. */
+  language: Language;
   /** Set when the person took the input over to a newer version. */
   carried?: Carried[];
 }
 
 export const NONE: Claim = { how: "", kind: "", name: "", source: "", settings: "", evidence: null };
 
-export const HOW = (["NEW_REQUIRED", "REUSE_AS_IS", "REUSE_WITH_CONFIGURATION", "EXTEND"] as const).map(
-  (how) => [how, label(REUSE[how] ?? how)] as const,
-);
+export const HOWS = ["NEW_REQUIRED", "REUSE_AS_IS", "REUSE_WITH_CONFIGURATION", "EXTEND"] as const;
 
-export const KIND = [
-  ["agent", "Agent"],
-  ["skill", "Skill"],
-  ["tool", "Tool"],
-] as const;
+export const KINDS = ["agent", "skill", "tool"] as const;
 
-const labelOf = (options: readonly (readonly [string, string])[], key: string) =>
-  options.find(([at]) => at === key)?.[1] ?? key;
+export const STAGES = ["experimental", "development", "candidate", "staging"] as const;
+
+export const howWords = (language: Language, how: string) => label(designWordsIn(language).REUSE[how] ?? how);
 
 /** One part of the form in words. */
-export function told(part: string, value: unknown): string {
-  if (part === "agents") {
-    return (value as Agent[]).map((item) => `${item.id}: ${item.role}, ${item.stage}`).join("; ") || "none";
-  }
-  if (part === "tools") {
-    return (value as Tool[]).map((item) => `${item.id}: ${labelOf(EFFECT, item.effect)}`).join("; ") || "none";
-  }
-  const claim = (value as Claim | undefined) ?? NONE;
-  const how = claim.how ? labelOf(HOW, claim.how) : "Not decided";
-  if (!reuses(claim)) {
-    return how;
-  }
-  const name = [claim.kind ? labelOf(KIND, claim.kind) : "", claim.name.trim()].filter(Boolean).join(" ");
-  const settings = claim.how === "REUSE_WITH_CONFIGURATION" ? claim.settings.trim() : "";
-  return [how, name, claim.source.trim() && `source ${claim.source.trim()}`, settings && `settings ${settings}`]
-    .filter(Boolean)
-    .join("; ");
+export function toldIn(language: Language) {
+  const t = designScreenTexts[language];
+  const { effectWords } = designWordsIn(language);
+  return (part: string, value: unknown): string => {
+    if (part === "agents") {
+      const stage = (item: Agent) => t.stage[item.stage as (typeof STAGES)[number]] ?? item.stage;
+      return (value as Agent[]).map((item) => `${item.id}: ${item.role}, ${stage(item)}`).join("; ") || t.none;
+    }
+    if (part === "tools") {
+      return (value as Tool[]).map((item) => `${item.id}: ${effectWords(item.effect)}`).join("; ") || t.none;
+    }
+    const claim = (value as Claim | undefined) ?? NONE;
+    const how = claim.how ? howWords(language, claim.how) : t.notDecided;
+    if (!reuses(claim)) {
+      return how;
+    }
+    const name = [claim.kind ? t.kind[claim.kind] : "", claim.name.trim()].filter(Boolean).join(" ");
+    const settings = claim.how === "REUSE_WITH_CONFIGURATION" ? claim.settings.trim() : "";
+    return [how, name, claim.source.trim() && t.source(claim.source.trim()), settings && t.settings(settings)]
+      .filter(Boolean)
+      .join("; ");
+  };
 }
 
 /** A later version starts from what the previous design and its capability report say; a first one from nothing. */
-export function start(specification: Specification, previous: { blueprint: Blueprint; report: Resolution } | null): Form {
+export function start(
+  specification: Specification,
+  previous: { blueprint: Blueprint; report: Resolution } | null,
+  language: Language,
+): Form {
   const base = { specification: specification.version, design: previous?.blueprint.version ?? 0 };
   const input = inputOf(previous);
-  const names = { claims: Object.fromEntries(statementsOf(specification)), agents: "Agents", tools: "Tools" };
-  return { base, from: { input, names }, ...input };
+  const t = designScreenTexts[language];
+  const claims = Object.fromEntries(designWordsIn(language).statementsOf(specification));
+  return { base, language, from: { input, names: { claims, agents: t.agents, tools: t.tools } }, ...input };
 }
 
 function inputOf(previous: { blueprint: Blueprint; report: Resolution } | null): Input {

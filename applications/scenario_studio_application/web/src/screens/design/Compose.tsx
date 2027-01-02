@@ -5,18 +5,23 @@ import { SelectField } from "../../components/SelectField";
 import { TextField } from "../../components/TextField";
 import { Button } from "../../components/Button";
 import { carryOver } from "../shared/CarriedOver";
-import { STALE_REASON, StaleInput } from "../shared/StaleInput";
+import { StaleInput } from "../shared/StaleInput";
+import { designScreenTexts } from "../../language/catalog/screens/design";
+import { statementTexts } from "../../language/catalog/statements";
+import { useLanguage, useTexts } from "../../language/context";
 import { useDraft, useDraftStored } from "../shared/drafts";
 import { orReload, requireCurrent } from "../shared/reads";
 import type { Blueprint, Resolution, Specification } from "../shared/types";
 import { useAction, useScope } from "../shared/hooks";
 import { ActionFeedback, Tech } from "../shared/parts";
-import { EFFECT, statementsOf } from "../shared/designWords";
+import { useDesignWords } from "../shared/designWords";
 import {
   NONE,
-  HOW,
-  KIND,
-  told,
+  HOWS,
+  KINDS,
+  STAGES,
+  howWords,
+  toldIn,
   start,
   reuses,
   claimBody,
@@ -42,7 +47,11 @@ export function Compose({
   onPublished: () => void;
 }) {
   const scope = useScope(scenarioId);
-  const now = start(specification, previous);
+  const t = useTexts(designScreenTexts);
+  const statements = useTexts(statementTexts);
+  const { language } = useLanguage();
+  const { EFFECT, statementsOf } = useDesignWords();
+  const now = start(specification, previous, language);
   const [form, setForm, forget] = useDraft<Form>(`compose ${scenarioId}`, now, { unsaved: true });
   const formStored = useDraftStored<Form>(`compose ${scenarioId}`);
   const stale = form.base.specification !== now.base.specification || form.base.design !== now.base.design;
@@ -62,7 +71,24 @@ export function Compose({
     // A need without a decision has no claim, so a choice taken back is not a change.
     const claims = Object.fromEntries(Object.entries(form.claims).filter(([, own]) => own.how !== ""));
     const mine = { claims, agents: form.agents, tools: form.tools };
-    const { value, carried } = carryOver(form.from, mine, now.from, { tell: told, earlier: form.carried });
+    // Names worded in another language are not a renaming of the part.
+    const names =
+      form.language === language
+        ? form.from.names
+        : {
+            ...now.from.names,
+            claims: Object.fromEntries(
+              Object.entries(form.from.names.claims ?? {}).map(([id, text]) => [
+                id,
+                id.startsWith("nfr:") ? ((now.from.names.claims as Record<string, string>)[id] ?? text) : text,
+              ]),
+            ),
+          };
+    const { value, carried } = carryOver({ ...form.from, names }, mine, now.from, {
+      tell: toldIn(language),
+      earlier: form.carried,
+      nothing: statements.nothing,
+    });
     setForm({ ...now, ...value, carried });
   };
   const unnamed = rows.some(([id]) => reuses(claim(id)) && !(claim(id).kind && claim(id).name.trim()));
@@ -70,41 +96,37 @@ export function Compose({
     form.agents.some((item) => !item.id.trim() || !item.role.trim()) || form.tools.some((item) => !item.id.trim());
 
   return (
-    <section aria-label="Compose the design">
-      <h2>{previous ? "Make a new design version" : "Compose the design"}</h2>
-      <p>
-        Say for each need how the platform meets it. A need you leave undecided stays unresolved in the capability report;
-        Studio claims nothing for you. Publishing needs at least one existing part, and the new version needs its own
-        approval.
-      </p>
+    <section aria-label={t.composeLabel}>
+      <h2>{previous ? t.composeNew : t.composeLabel}</h2>
+      <p>{t.composeIntro}</p>
       {rows.map(([id, text]) => (
         <fieldset key={id}>
           <legend className="user-text">{text}</legend>
           <SelectField
-            label={`How is it met: ${text}`}
+            label={t.howMet(text)}
             value={claim(id).how}
-            options={[["", "Not decided"], ...HOW]}
+            options={[["", t.notDecided], ...HOWS.map((how) => [how, howWords(language, how)] as const)]}
             onChange={(how) => change(id, { how: how as How })}
           />
           {reuses(claim(id)) ? (
             <>
               <SelectField
-                label={`Kind of part: ${text}`}
+                label={t.kindOf(text)}
                 value={claim(id).kind}
-                options={[["", "Choose"], ...KIND]}
+                options={[["", t.choose], ...KINDS.map((kind) => [kind, t.kind[kind]] as const)]}
                 onChange={(kind) => change(id, { kind: kind as Kind })}
               />
-              <TextField type="text" label={`Name of the part: ${text}`} value={claim(id).name} onChange={(name) => change(id, { name })} />
+              <TextField type="text" label={t.nameOf(text)} value={claim(id).name} onChange={(name) => change(id, { name })} />
               <TextField
                 type="text"
-                label={`Source of the part (only if several offer it): ${text}`}
+                label={t.sourceOf(text)}
                 value={claim(id).source}
                 onChange={(source) => change(id, { source })}
               />
               {claim(id).how === "REUSE_WITH_CONFIGURATION" ? (
                 <TextField
                 type="text"
-                  label={`Settings reference: ${text}`}
+                  label={t.settingsOf(text)}
                   value={claim(id).settings}
                   onChange={(settings) => change(id, { settings })}
                 />
@@ -113,78 +135,75 @@ export function Compose({
           ) : null}
           <Tech>
             <p>
-              Requirement <code>{id}</code>
+              {t.requirement} <code>{id}</code>
             </p>
           </Tech>
         </fieldset>
       ))}
 
-      <h3>Agents</h3>
+      <h3>{t.agentsHeading}</h3>
       {form.agents.map((agent, index) => {
         const set = (next: Partial<Agent>) =>
           setForm({ ...form, agents: form.agents.map((item, at) => (at === index ? { ...item, ...next } : item)) });
         return (
           <fieldset key={index}>
-            <legend>Agent {index + 1}</legend>
-            <TextField type="text" label={`Agent ${index + 1}: ID`} value={agent.id} onChange={(id) => set({ id })} />
-            <TextField type="text" label={`Agent ${index + 1}: what it does`} value={agent.role} onChange={(role) => set({ role })} />
+            <legend>{t.agent(index + 1)}</legend>
+            <TextField type="text" label={t.agentId(index + 1)} value={agent.id} onChange={(id) => set({ id })} />
+            <TextField type="text" label={t.agentRole(index + 1)} value={agent.role} onChange={(role) => set({ role })} />
             <SelectField
-              label={`Agent ${index + 1}: maturity`}
+              label={t.agentMaturity(index + 1)}
               value={agent.stage}
-              options={["experimental", "development", "candidate", "staging"].map((item) => [item, item] as const)}
+              options={STAGES.map((item) => [item, t.stage[item]] as const)}
               onChange={(stage) => set({ stage: stage as Stage })}
             />
             <Button onClick={() => setForm({ ...form, agents: form.agents.filter((_, at) => at !== index) })}>
-              Remove agent {index + 1}
+              {t.removeAgent(index + 1)}
             </Button>
           </fieldset>
         );
       })}
       <Button onClick={() => setForm({ ...form, agents: [...form.agents, { id: "", role: "", stage: "experimental" }] })}>
-        Add an agent
+        {t.addAgent}
       </Button>
 
-      <h3>Tools the design may use</h3>
+      <h3>{t.toolsHeading}</h3>
       {form.tools.map((tool, index) => {
         const set = (next: Partial<Tool>) =>
           setForm({ ...form, tools: form.tools.map((item, at) => (at === index ? { ...item, ...next } : item)) });
         return (
           <fieldset key={index}>
-            <legend>Tool {index + 1}</legend>
-            <TextField type="text" label={`Tool ${index + 1}: ID`} value={tool.id} onChange={(id) => set({ id })} />
+            <legend>{t.tool(index + 1)}</legend>
+            <TextField type="text" label={t.toolId(index + 1)} value={tool.id} onChange={(id) => set({ id })} />
             <SelectField
-              label={`Tool ${index + 1}: effect`}
+              label={t.toolEffect(index + 1)}
               value={tool.effect}
               options={EFFECT}
               onChange={(effect) => set({ effect: effect as Effect })}
             />
             <Button onClick={() => setForm({ ...form, tools: form.tools.filter((_, at) => at !== index) })}>
-              Remove tool {index + 1}
+              {t.removeTool(index + 1)}
             </Button>
           </fieldset>
         );
       })}
-      <Button onClick={() => setForm({ ...form, tools: [...form.tools, { id: "", effect: "NONE" }] })}>Add a tool</Button>
-      <p className="muted">
-        A tool is named by the full ID of a part the design uses, as the Design view lists it under Platform parts used.
-      </p>
+      <Button onClick={() => setForm({ ...form, tools: [...form.tools, { id: "", effect: "NONE" }] })}>{t.addTool}</Button>
+      <p className="muted">{t.toolHint}</p>
 
       <StaleInput
         stale={stale}
         onKeep={keep}
-        discard="Discard my input and start from the current version"
+        discard={t.discard}
         onDiscard={forget}
         carried={form.carried}
       >
-        The summary or the design changed after you started. Your input is kept, but it cannot be published over the newer
-        version.
+        {t.changed}
       </StaleInput>
       <Button
         authority="L1"
         disabledReason={
-          stale ? STALE_REASON
-            : unnamed ? "Give the kind and name of every existing part."
-            : unfinished ? "Complete or remove the empty rows." : undefined
+          stale ? statements.staleReason
+            : unnamed ? t.unnamed
+            : unfinished ? t.unfinished : undefined
         }
         onClick={() =>
           action.run(() => orReload(onPublished, async () => {
@@ -215,11 +234,11 @@ export function Compose({
             );
             formStored(form);
             onPublished();
-            return `Design version ${record.version} is published. It needs approval.`;
+            return t.published(record.version);
           }))
         }
       >
-        Publish the design version
+        {t.publish}
       </Button>
       <ActionFeedback action={action} />
     </section>

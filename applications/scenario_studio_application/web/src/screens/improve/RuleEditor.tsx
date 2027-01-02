@@ -6,14 +6,15 @@ import { Button } from "../../components/Button";
 import { Digest } from "../../components/Digest";
 import { type Schemas, type Scope } from "../shared/api";
 import { carryOver } from "../shared/CarriedOver";
-import { STALE_REASON, StaleInput } from "../shared/StaleInput";
+import { StaleInput } from "../shared/StaleInput";
+import { statementTexts } from "../../language/catalog/statements";
+import { useLanguage, useTexts } from "../../language/context";
+import { improveScreenTexts } from "../../language/catalog/screens/improve";
 import { useDraft, useDraftStored } from "../shared/drafts";
 import { KnownFailures, Preview } from "../shared/Preview";
 import { orReload } from "../shared/reads";
 import {
-  ANSWERS_FIRST,
   InterviewMoved,
-  SAVED_IS_FINAL,
   NewerInterview,
   OriginMark,
   Source,
@@ -22,12 +23,12 @@ import {
   type InterviewState,
   type Sources,
 } from "../shared/statements";
-import { PART, TARGET } from "../shared/summaryParts";
+import { useParts } from "../shared/summaryParts";
 import { useAction } from "../shared/hooks";
 import { ActionFeedback } from "../shared/parts";
 import { OpenRecord } from "../shared/record";
 import { latestBase, type Spec } from "./reads";
-import { draftOf, told, inputIn, inputOf, editsOf, type Draft } from "./draft";
+import { draftOf, toldIn, inputIn, inputOf, editsOf, type Draft } from "./draft";
 
 export function Editor({
   scope,
@@ -42,23 +43,40 @@ export function Editor({
   sources: Sources;
   onSaved: () => void;
 }) {
-  const [stored, setDraft, discard, dirty] = useDraft<Draft>(`rules ${scope.scenarioId}`, draftOf(spec, interview));
+  const t = useTexts(improveScreenTexts);
+  const statements = useTexts(statementTexts);
+  const { language } = useLanguage();
+  const { PART, TARGET } = useParts();
+  const [stored, setDraft, discard, dirty] = useDraft<Draft>(
+    `rules ${scope.scenarioId}`,
+    draftOf(spec, interview, language),
+  );
   const draftStored = useDraftStored<Draft>(`rules ${scope.scenarioId}`);
-  const [saved, setSaved] = useState<{ version: number; digest: string; changes: string[] }>();
+  const [saved, setSaved] = useState<{
+    version: number;
+    digest: string;
+    changes: { id: string; before: string | undefined; after: string }[];
+  }>();
   const action = useAction();
   const stale = dirty && stored.base !== spec.canonical_digest;
   const moved = dirty && !stale && stored.interview?.facts !== interview?.facts;
-  const draft = dirty ? stored : draftOf(spec, interview);
+  const draft = dirty ? stored : draftOf(spec, interview, language);
   const edits = editsOf(spec, draft);
   const changed = dirty && JSON.stringify(inputIn(draft)) !== JSON.stringify(inputOf(spec));
   const numbers = [draft.latency, draft.volume].every((value) => /^\d*$/.test(value.trim()));
 
   function keep() {
     // The interview stays the one the person saw: newer answers are a decision of their own.
-    const now = draftOf(spec, stored.interview);
-    const { value, carried } = carryOver(stored.from, inputIn(stored), now.from, {
-      tell: told,
+    const now = draftOf(spec, stored.interview, language);
+    // Names worded in another language are not a renaming; a decision is named by what the person wrote.
+    const names =
+      stored.language === language
+        ? stored.from.names
+        : { ...now.from.names, decisions: stored.from.names.decisions ?? {} };
+    const { value, carried } = carryOver({ ...stored.from, names }, inputIn(stored), now.from, {
+      tell: toldIn(language),
       earlier: stored.carried,
+      nothing: statements.nothing,
     });
     setDraft({ ...now, ...value, carried });
   }
@@ -69,16 +87,13 @@ export function Editor({
       if (current.digest !== draft.base) {
         onSaved();
         return {
-          blocked:
-            "Not saved: the summary changed elsewhere since you started. Your input is kept above. " +
-              "The current version is listed under Versions.",
+          blocked: t.changedElsewhere,
         };
       }
       if (current.interview?.facts !== draft.interview?.facts) {
         onSaved();
         return {
-          blocked:
-            "Not saved: the interview changed since you started. Your input is kept. Decide above whether to take in the newer answers.",
+          blocked: t.interviewChanged,
         };
       }
       const { record } = await orReload(onSaved, () =>
@@ -95,33 +110,33 @@ export function Editor({
           { workspace: scope.workspace },
         ),
       );
-      const before = draftOf(spec, interview).rules;
+      const before = inputOf(spec).rules;
       setSaved({
         version: record.version,
         digest: record.canonical_digest,
         changes: record.business_rules
           .filter((rule) => before[rule.rule_id] !== rule.statement)
-          .map((rule) => `${rule.rule_id}: "${before[rule.rule_id] ?? "new"}" became "${rule.statement}"`),
+          .map((rule) => ({ id: rule.rule_id, before: before[rule.rule_id], after: rule.statement })),
       });
       draftStored(stored);
       onSaved();
-      return `Saved as summary version ${record.version}.`;
+      return t.savedAs(record.version);
     });
   }
 
   return (
     <div>
-      <h2>Change a rule</h2>
+      <h2>{t.changeRule}</h2>
       <p>
-        You are editing summary version {spec.version} <Digest value={spec.canonical_digest} />.{" "}
-        <OpenRecord scenarioId={scope.scenarioId} target={spec.discovery_record_ref} name="Open the interview it came from" />
+        {t.editing} {spec.version} <Digest value={spec.canonical_digest} />.{" "}
+        <OpenRecord scenarioId={scope.scenarioId} target={spec.discovery_record_ref} name={t.openInterview} />
       </p>
       <NewerInterview from={spec.discovery_record_ref} written={sources.discovery} current={interview} />
       <h3>{PART.business_rules}</h3>
       {spec.business_rules.map((rule) => (
         <div key={rule.rule_id}>
           <TextArea
-            label={`Rule ${rule.rule_id}`}
+            label={t.rule(rule.rule_id)}
             value={draft.rules[rule.rule_id] ?? rule.statement}
             onChange={(statement) => setDraft({ ...draft, rules: { ...draft.rules, [rule.rule_id]: statement } })}
           />
@@ -138,7 +153,7 @@ export function Editor({
             }
           >
             {" "}
-            A person must approve: {item.description}
+            {t.mustApprove(item.description)}
           </Checkbox>{" "}
           <OriginMark statement={sourceOf(sources, "decision_points", item.decision_id)} />
         </p>
@@ -159,17 +174,19 @@ export function Editor({
         onChange={(volume) => setDraft({ ...draft, volume })}
       />
       <Preview door={scope} scenarioId={scope.scenarioId} slug={spec.scenario_slug} edits={edits} />
-      <p>{SAVED_IS_FINAL} An earlier approval does not cover it.</p>
-      <KnownFailures door={scope} scenarioId={scope.scenarioId} slug={spec.scenario_slug} edits={editsOf(spec, draftOf(spec, interview))} />
-      {dirty ? <p className="muted">Not saved. Kept while you are signed in; reloading the page loses it.</p> : null}
+      <p>
+        {statements.savedIsFinal} {t.notCovered}
+      </p>
+      <KnownFailures door={scope} scenarioId={scope.scenarioId} slug={spec.scenario_slug} edits={editsOf(spec, draftOf(spec, interview, language))} />
+      {dirty ? <p className="muted">{t.notSaved}</p> : null}
       <StaleInput
         stale={stale}
         onKeep={keep}
-        discard="Discard my input and show the current version"
+        discard={t.discard}
         onDiscard={discard}
         carried={draft.carried}
       >
-        The summary has a newer version than the one you started from. Saving is blocked.
+        {t.newer}
       </StaleInput>
       {moved ? <InterviewMoved onKeep={() => setDraft({ ...stored, interview })} /> : null}
       <Button
@@ -177,28 +194,27 @@ export function Editor({
         disabledReason={
           stale || moved
             ? stale
-              ? STALE_REASON
-              : ANSWERS_FIRST
+              ? statements.staleReason
+              : statements.answersFirst
             : !changed
-              ? "Nothing is changed."
+              ? t.unchanged
               : numbers
                 ? undefined
-                : "Volume and speed must be whole numbers."
+                : t.wholeNumbers
         }
         onClick={save}
       >
-        Save as a new version
+        {t.save}
       </Button>
       <ActionFeedback action={action} />
       {saved ? (
         <div>
           <p>
-            New version {saved.version}, digest <code>{saved.digest}</code>. The earlier approval does not cover it: a new
-            design and a new approval are needed.
+            {t.newVersion(saved.version)} <code>{saved.digest}</code>. {t.newDesignNeeded}
           </p>
           <ul>
             {saved.changes.map((change) => (
-              <li key={change}>{change}</li>
+              <li key={change.id}>{t.became(change.id, change.before, change.after)}</li>
             ))}
           </ul>
         </div>

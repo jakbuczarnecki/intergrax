@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi, beforeEach } from "vitest";
+
 import {
   blueprint,
   digest,
@@ -706,5 +707,67 @@ describe("the inbox with the values the service writes", () => {
     await waitFor(() => expect(screen.queryByText(/^Loading/)).toBeNull());
 
     expect(shownCodes()).toEqual([]);
+  });
+});
+
+describe("approvals in Polish", () => {
+  beforeEach(() => {
+    vi.spyOn(navigator, "languages", "get").mockReturnValue(["pl-PL"]);
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("lists what waits and what was decided", async () => {
+    host();
+    open("/approvals");
+
+    expect(await screen.findByRole("heading", { name: "Skrzynka zatwierdzeń" })).toBeTruthy();
+    expect(await screen.findByText(/zatwierdzenie: maria/)).toBeTruthy();
+    expect(screen.getByText("Uzasadnienie: Checked")).toBeTruthy();
+    expect(shownCodes()).toEqual([]);
+  });
+
+  it("shows why the waiting versions could not be read", async () => {
+    host({ list_pending_approvals: () => new Refusal(503, "sfx.store.unavailable", "down") });
+    open("/approvals");
+
+    expect(await screen.findByText(/sfx\.store\.unavailable/)).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Czekają na decyzję" })).toBeTruthy();
+  });
+
+  it("shows the package, approves the version and says so", async () => {
+    host({ approve_blueprint: () => ({ ...approval }) });
+    open(detail);
+    await screen.findByRole("region", { name: "Co robi ta wersja" });
+    fireEvent.change(screen.getByLabelText("Uzasadnienie (wymagane)"), { target: { value: "Sprawdzone" } });
+
+    press("Zatwierdź tę wersję");
+    press("Potwierdź zatwierdzenie");
+
+    expect(await screen.findByText("Wersja 1 jest zatwierdzona do sandboxa.")).toBeTruthy();
+  });
+
+  it("shows why the decision was refused", async () => {
+    host({ approve_blueprint: () => new Refusal(403, "sfx.approval.not_permitted", "You may not decide this.") });
+    open(detail);
+    await screen.findByRole("region", { name: "Co robi ta wersja" });
+    fireEvent.change(screen.getByLabelText("Uzasadnienie (wymagane)"), { target: { value: "Sprawdzone" } });
+
+    press("Zatwierdź tę wersję");
+    press("Potwierdź zatwierdzenie");
+
+    expect(await screen.findByText("You may not decide this.")).toBeTruthy();
+  });
+
+  it("says on the Approve step how the version reaches an approver", async () => {
+    host();
+    open("/scenarios/inv/approve");
+
+    expect(await screen.findByRole("heading", { name: "Jak trafia do osoby zatwierdzającej" })).toBeTruthy();
+    cleanup();
+    host({ read_approval_package: () => new Refusal(403, "sfx.approval.not_permitted", "You may not read this.") });
+    open("/scenarios/inv/approve");
+    expect(await screen.findByText("You may not read this.")).toBeTruthy();
   });
 });

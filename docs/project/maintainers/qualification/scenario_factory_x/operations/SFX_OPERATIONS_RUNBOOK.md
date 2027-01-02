@@ -23,12 +23,14 @@ Read this once before your first shift.
 - **Nobody is paged.** No component sends a message, and nothing evaluates the monitoring indicators by
   itself. You learn about a failure from the customer, a colleague or your own check. An alert record does
   not stop anything.
-- **No host runs the start worker.** An accepted start stays `queued start` until a worker takes it.
+- **The LAB host runs no start worker unless its composition supplies scenario hosting.** The delivered one does
+  not, so `/ready` names the worker as missing and an accepted start stays `queued start`.
 - **Production is closed** (decision OD-P-05). Only LAB deployments with a test admission decision exist.
 - **No delivered host supplies a runtime builder, an admission decision source or a package directory.**
   `rollback` needs all three from you (procedure 4, step 6).
-- **There is no backup or restore command** (planned: SFP-S13-05, SFP-S14-04). If stored data is lost or
-  damaged, stop and escalate.
+- **Backup and restore cover the data directory of the Studio host only**, with the host stopped
+  ([installation guide](SFX_INSTALLATION_GUIDE.md), section 7). Nothing makes a copy by itself. If a scenario's
+  own database or storage is lost or damaged, stop and escalate.
 - **The scripts do not verify who you are.** `--person` is recorded as typed. Always type your own
   identity-provider user name.
 

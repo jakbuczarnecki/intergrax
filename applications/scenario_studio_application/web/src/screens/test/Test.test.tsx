@@ -1,6 +1,7 @@
 import { screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi, afterEach, beforeEach } from "vitest";
+import { LanguageProvider } from "../../language/context";
 import { Button } from "../../components/Button";
 import type { Schemas } from "../shared/api";
 import {
@@ -466,5 +467,44 @@ describe("Making the test plan of an approved design", () => {
     await waitFor(() => expect(closed()).not.toBeNull());
     finish();
     expect(await screen.findByText("The test plan is recorded.")).toBeTruthy();
+  });
+});
+
+describe("Sandbox tests in Polish", () => {
+  beforeEach(() => {
+    vi.spyOn(navigator, "languages", "get").mockReturnValue(["pl-PL"]);
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const polish = (handlers: Handlers) =>
+    renderSignedIn(
+      <LanguageProvider>
+        <Test scenarioId="REF-1" />
+      </LanguageProvider>,
+      handlers,
+    );
+
+  it("shows the plan and says nothing was tested", async () => {
+    polish(store(records));
+
+    expect(await screen.findByText("Jeszcze nie przetestowano.")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Uruchomienie testów w sandboxie" })).toBeTruthy();
+    expect(screen.getByText("A changed bank account")).toBeTruthy();
+    expect(screen.getByText(/^Liczba przypadków: 2\./)).toBeTruthy();
+  });
+
+  it("shows why the run was refused", async () => {
+    const calls = polish({
+      ...store(records),
+      run_sandbox: () => refuse("sfx.policy.not_permitted", "You may not run this.", 403),
+    });
+    await screen.findByText(/^Liczba przypadków: 2\./);
+
+    click("Uruchom testy w sandboxie");
+
+    expect(await screen.findByText("You may not run this.")).toBeTruthy();
+    expect(calls.some((call) => call.operation === "run_sandbox")).toBe(true);
   });
 });

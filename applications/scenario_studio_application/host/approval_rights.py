@@ -35,6 +35,8 @@ from intergrax.contracts.policy_action import PolicyAction
 
 from scenario_studio_application.host.resources import collaborative_work_db
 from scenario_studio_application.host.settings import ScenarioStudioApplicationSettings
+from scenario_studio_application.operation.errors import OperationRefused
+from scenario_studio_application.operation.store_access import open_data_dir
 
 
 class ApprovalRightsError(RuntimeError):
@@ -160,9 +162,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         parser.error("SCENARIO_STUDIO_DATA_DIR is not set")
     command = revoke_approval_rights if args.revoke else grant_approval_rights
     try:
+        release = open_data_dir(data_dir)
+    except OperationRefused as refused:
+        parser.error(f"{refused.code}: {refused}")
+    try:
         print(command(data_dir, tenant_id=args.tenant, workspace_id=args.workspace, principal_id=args.principal))
     except ApprovalRightsError as error:
         parser.error(str(error))
+    finally:
+        release()
     return 0
 
 

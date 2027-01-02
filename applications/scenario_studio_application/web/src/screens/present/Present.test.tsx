@@ -1,5 +1,6 @@
 import { screen, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { LanguageProvider } from "../../language/context";
 import type { Schemas } from "../shared/api";
 import { button, click, digest, installDom, notPermitted, refuse, renderSignedIn, store, type, typeRunIds } from "../testHarness";
 import { Present } from "./Present";
@@ -159,5 +160,47 @@ describe("Report and value with the values the service writes", () => {
     await screen.findByText("Estimate, not a measured result");
 
     expect(shownCodes()).toEqual([]);
+  });
+});
+
+describe("Report and value in Polish", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  const openPolish = (overrides: Parameters<typeof renderSignedIn>[1]) => {
+    vi.spyOn(navigator, "languages", "get").mockReturnValue(["pl-PL"]);
+    return renderSignedIn(
+      <LanguageProvider>
+        <Present scenarioId="REF-1" />
+      </LanguageProvider>,
+      { ...reads, ...overrides },
+    );
+  };
+
+  const fillPolish = async () => {
+    await screen.findByRole("heading", { name: "Raport i wartość" });
+    typeRunIds();
+    type("Liczba", "100", 1);
+    type("Skąd wiadomo", "ESTIMATED", 1);
+    type("Źródło liczby", "team-lead", 1);
+    click("Zapisz szacunek wartości");
+  };
+
+  it("records an estimate with the same numbers as in English", async () => {
+    const calls = openPolish({ run_report: runReport, value_estimate: () => value });
+    await fillPolish();
+
+    expect(await screen.findByText("Szacunek, nie wynik pomiaru")).toBeTruthy();
+    expect(screen.getByText("100 cases per month")).toBeTruthy();
+    const sent = calls.find((call) => call.operation === "value_estimate")?.body ?? {};
+    expect(sent["cases_per_month"]).toEqual({ value: 100, source: "ESTIMATED", reference: "team-lead" });
+  });
+
+  it("says in Polish that the request is refused", async () => {
+    openPolish({ run_report: notPermitted });
+    await fillPolish();
+
+    const alerts = await screen.findAllByRole("alert");
+    expect(alerts[0]?.textContent).toContain("To konto nie ma takich uprawnień.");
+    expect(screen.getByText("Nie wczytano raportu o wartości.")).toBeTruthy();
   });
 });

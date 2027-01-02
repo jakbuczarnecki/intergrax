@@ -1,5 +1,6 @@
 import { screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, afterEach, beforeEach, vi } from "vitest";
+import { LanguageProvider } from "../../language/context";
 import type { Schemas } from "../shared/api";
 import { artifact, click, digest, installDom, recordedRun, refuse, renderSignedIn, store, type, typeRunIds } from "../testHarness";
 import { Run } from "./Run";
@@ -239,5 +240,49 @@ describe("Run results with the values the service writes", () => {
     await screen.findByText("1234");
 
     expect(shownCodes()).toEqual([]);
+  });
+});
+
+describe("Run results in Polish", () => {
+  beforeEach(() => {
+    vi.spyOn(navigator, "languages", "get").mockReturnValue(["pl-PL"]);
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const polish = (handlers: Parameters<typeof renderSignedIn>[1]) =>
+    renderSignedIn(
+      <LanguageProvider>
+        <Run scenarioId="REF-1" />
+      </LanguageProvider>,
+      handlers,
+    );
+
+  async function make() {
+    await screen.findByText("Nie wczytano raportu z uruchomienia.");
+    type("Identyfikator misji", "mission-1");
+    type("Identyfikator kandydata", "candidate-1");
+    type("Identyfikator uruchomienia", "run-1");
+    click("Utwórz i pokaż raport z uruchomienia");
+  }
+
+  it("makes the report and shows its measurements", async () => {
+    polish({ ...reads, run_report: () => report(["sandbox-run:run-1"]) });
+
+    await make();
+
+    expect(await screen.findByText("Tokeny modelu")).toBeTruthy();
+    expect(screen.getByText("1234")).toBeTruthy();
+    expect(screen.getAllByText("nie zmierzono").length).toBeGreaterThan(0);
+  });
+
+  it("shows why the report was refused", async () => {
+    polish({ ...reads, run_report: () => refuse("sfx.policy.not_permitted", "You may not report.", 403) });
+
+    await make();
+
+    expect(await screen.findByText("You may not report.")).toBeTruthy();
+    expect(screen.getByText("Nie wczytano raportu z uruchomienia.")).toBeTruthy();
   });
 });

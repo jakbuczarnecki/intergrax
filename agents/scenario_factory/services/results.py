@@ -35,6 +35,7 @@ from ..contracts import (
     SfxSessionState,
 )
 from ..contracts.base import ArrayOf
+from ..customer_map.contracts import DiagnosisDelta, RediagnosisRequest
 from ..customer_model.contracts import CustomerDomainModel
 from ..customer_model.operations import CustomerModelView
 from ..deployment.incident_contracts import IncidentRecord
@@ -46,15 +47,21 @@ from ..handover.operations import ReceiptPageView, WithdrawalView
 from ..intake.manifest import SourceIntakeManifest
 from ..links.contracts import ScenarioLinkDeclaration
 from ..links.operations import LinkDeclarationView, LinkProposalsView
+from ..measurement.contracts import MeasurementPlan
 from ..mission.operations import MissionStatusView
 from ..mission.step_job import MissionStepView
 from ..model_configuration.contracts import ModelConfigurationRecord
+from ..monitoring.contracts import ProductionIndicatorPlan
 from ..persistence.contracts import CandidateIteration, MissionRecord
+from ..portfolio import OpportunityBuildEntry, OpportunityDecision
+from ..proposal.contracts import ProposalApprovalRef, ProposalPackage
 from ..register.contracts import IntegrationUse, IntegrationUseApproval, ScenarioOwnerDeclaration
 from ..register.operations import IntegrationUseView, RegisterPageView
 from ..safety.recorded import SafetyReportRecord
+from ..scheduling.contracts import DiagnosisSchedule
 from ..value.contracts import CommercialHandoff
 from .approval_reads import ApprovalPackageView, PendingApprovalListView, RejectionListView, RejectionSummary
+from .customer_map_doors import CustomerMapPageView, NextStepPageView, RediagnosisView
 from .delivery import DeliveryView
 from .history_reads import (
     CandidateListView,
@@ -69,10 +76,13 @@ from .history_reads import (
 )
 from .interview_reads import InterviewView, SpecificationPreviewView, StatementSourceListView
 from .lifecycle_read import LifecycleStreamView
+from .measurement_doors import MeasurementPlanPageView
 from .model_operations import ModelTestView
 from .model_views import ModelConfigurationView
 from .package_export import PocPackageView
+from .portfolio_doors import OpportunityPageView
 from .product import DiscoveryTurnView
+from .proposal_doors import ProposalExportView
 from .reads import (
     VERSIONED_TYPES,
     ApprovalListView,
@@ -204,4 +214,24 @@ RESULT_TYPES: Final[dict[str, tuple[type[BaseModel], ...]]] = {
     "sfx.read_rule_checks": (RuleCheckListView,),
     "sfx.compare_versions": (VersionComparisonView,),
     "sfx.read_steps": (StepListView,),
+    "sfx.list_opportunities": (OpportunityPageView,),
+    "sfx.decide_opportunity": (OpportunityDecision,),
+    "sfx.open_opportunity_scenario": (OpportunityBuildEntry,),
+    "sfx.compose_proposal": (ProposalPackage,),
+    "sfx.read_proposal": (ProposalPackage,),
+    "sfx.approve_proposal": (ProposalApprovalRef,),
+    "sfx.export_proposal": (ProposalExportView,),
+    "sfx.propose_measurement_plan": (MeasurementPlan,),
+    "sfx.change_measurement_plan": (MeasurementPlan,),
+    "sfx.read_measurement_plans": (MeasurementPlanPageView,),
+    "sfx.approve_measurement_plan": (ScenarioApprovalRef,),
+    "sfx.read_customer_map": (CustomerMapPageView,),
+    "sfx.request_rediagnosis": (RediagnosisRequest,),
+    "sfx.compare_rediagnosis": (DiagnosisDelta,),
+    "sfx.read_rediagnosis": (RediagnosisView,),
+    "sfx.list_next_steps": (NextStepPageView,),
+    "sfx.choose_next_step": (OpportunityDecision,),
+    "sfx.declare_indicator_plan": (ProductionIndicatorPlan,),
+    "sfx.schedule_diagnosis": (DiagnosisSchedule,),
+    "sfx.stop_diagnosis": (IncidentRecord,),
 }

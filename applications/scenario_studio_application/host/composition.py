@@ -59,6 +59,7 @@ from agents.scenario_factory.persistence import (
     SfxArtifactStore,
     SfxScope,
 )
+from agents.scenario_factory.proposal.approval import ProposalApprovalService
 from agents.scenario_factory.register.approval import IntegrationUseApprovalService
 from agents.scenario_factory.reporting import PlatformEventEvidence
 from agents.scenario_factory.resolution.resolver import CatalogSnapshotSource
@@ -90,7 +91,9 @@ from intergrax.collaborative_work.repository import (
     WorkspaceMembershipRepository,
 )
 from intergrax.contracts.execution_evidence.persistence_port import EvidencePersistencePort
-from intergrax.integrations.contracts.document_store import ConditionalDocumentStore
+from intergrax.integrations.contracts.document_store import (
+    ConditionalDocumentStore,
+)
 from intergrax.integrations.contracts.document_store_process_durability import (
     document_store_survives_process_restart,
 )
@@ -102,6 +105,9 @@ from intergrax.runtime.long_running.persistence_contract import TaskCheckpointPe
 from intergrax.runtime.nexus.session.session_manager import SessionManager
 from intergrax.runtime.replay.metrics import ExecutionMetricsEngine
 from intergrax.runtime.replay.replay_engine import ReplayEngine
+from intergrax.runtime.vendor_knowledge.tenant_connection_document_store import (
+    DocumentStoreTenantConnectionRepository,
+)
 from intergrax.runtime.vendor_knowledge.tenant_connections import TenantConnectionRepository
 
 #: The host writes the run record itself; no caller is its author.
@@ -232,6 +238,17 @@ def compose_ports(
         authority=work.enforcement_gate,
         decisions=resources.decisions,
     )
+    proposal_approvals = ProposalApprovalService(
+        bindings=build_collaborative_decision_binding_service(
+            work_item_repository=work.work_items,
+            work_artifact_version_repository=work.versions,
+            binding_repository=work.decision_bindings,
+            enforcement_gate=work.enforcement_gate,
+        ),
+        artifact_versions=work.versions,
+        authority=work.enforcement_gate,
+        decisions=resources.decisions,
+    )
     use_approvals = IntegrationUseApprovalService(
         bindings=build_collaborative_decision_binding_service(
             work_item_repository=work.work_items,
@@ -244,6 +261,10 @@ def compose_ports(
         decisions=resources.decisions,
     )
     approval_source = RecordedBlueprintApprovals(records, approvals)
+    # A stop holds for the scenario worker that reads the same document store.
+    suspensions = None
+    if resources.jobs is not None and document_store_survives_process_restart(resources.jobs.documents):
+        suspensions = SuspensionBoard(resources.jobs.documents)
     recorded_safety = RecordedSafetyGates(records)
     jobs = None
     agentic = None
@@ -330,8 +351,14 @@ def compose_ports(
             drivers=drivers,
         )
 
+    connections = resources.tenant_connections
+    if connections is None and resources.jobs is not None:
+        connections = DocumentStoreTenantConnectionRepository(resources.jobs.documents)
+
     return replace(
         base,
+        connections=connections,
+        suspensions=suspensions,
         records=records,
         work_items=work.work_items,
         decision_bindings=work.decision_bindings,
@@ -339,6 +366,7 @@ def compose_ports(
         if resources.session_manager is None
         else ScenarioSessionStore(resources.session_manager, records),
         approvals=approvals,
+        proposal_approvals=proposal_approvals,
         jobs=jobs,
         mission_steps=mission_steps,
         recorded_safety=recorded_safety,
@@ -351,7 +379,6 @@ def compose_ports(
         delegated=delegated,
         content_store=work.content,
         memberships=work.memberships,
-        connections=resources.tenant_connections,
         use_approvals=use_approvals,
         result_publisher=publisher,
         incidents=_incidents(resources.jobs, records, lambda: datetime.now(UTC)),

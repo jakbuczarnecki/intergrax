@@ -31,6 +31,7 @@ from agents.scenario_factory.dossier.models import DossierRequest
 from agents.scenario_factory.dossier.operations import DossierExportRequest
 from agents.scenario_factory.engineering.delegated.adapter import DelegatedUse
 from agents.scenario_factory.mission.operations import MissionCommand
+from agents.scenario_factory.proposal.contracts import ProposalApprovalRef
 from agents.scenario_factory.services.lifecycle_read import LifecycleQuery
 from agents.scenario_factory.testplan.models import PlanningRequest
 from agents.scenario_factory.tests.blueprint.support import proposal
@@ -242,6 +243,53 @@ _CERTIFICATION: Final = _ref("sfx.scenario_qualification_record.v1", "sfx:ref1:q
 _DOSSIER: Final = _ref("sfx.scenario_dossier.v1", "sfx:ref1:dossier")
 _RUN: Final = {"run_id": "run-1", "mission_id": "mission-1", "candidate_id": "candidate-1"}
 
+
+_DIAGNOSIS_LIMITS: dict[str, Any] = {
+    "max_starts": 10,
+    "window_seconds": 3_600,
+    "cost_per_start_minor_units": 1,
+    "cost_budget_minor_units": 100,
+    "currency": "EUR",
+}
+
+
+def _reference(contract: type[c.SfxRecord]) -> dict[str, Any]:
+    fields = record_data(contract)
+    return {name: fields[name] for name in ("artifact_id", "version", "canonical_digest")} | {
+        "schema_id": fields["schema_version"]
+    }
+
+
+_INDICATORS: list[dict[str, Any]] = [
+    {"indicator_id": name, "kind": kind, "bound": "AT_MOST", "limit": 10, "unit": "count", "max_age_seconds": 60}
+    for name, kind in (("error-rate", "TECHNICAL"), ("open-cases", "BUSINESS"))
+]
+_PLAN_TERMS: dict[str, Any] = {
+    "metric": "manual share",
+    "unit": "percent",
+    "baseline": "40",
+    "period": {"start": "2027-01-01T00:00:00+00:00", "end": "2027-04-01T00:00:00+00:00"},
+    "source": "the ledger",
+    "calculation": "manual over all",
+    "owner": {"principal_id": "user-owner", "actor_kind": "HUMAN"},
+}
+
+
+def _proposal_export(_: Door) -> dict[str, Any]:
+    source = _approval()
+    kept = ("binding_id", "work_artifact_version_ref", "decision_proposal_ref", "approver", "created_at")
+    approval = _sealed(
+        ProposalApprovalRef,
+        tenant_id=TENANT,
+        workspace_id=WORKSPACE,
+        work_item_id="work-1",
+        approval_kind="PROPOSAL_EXPORT",
+        approved_artifact_digest=_DIGEST,
+        **{name: source[name] for name in kept},
+    )
+    return _scenario(approval=approval)
+
+
 SAMPLES: Final[dict[str, Callable[[Door], dict[str, Any]]]] = {
     "sfx.validate": _artifact,
     "sfx.model_configuration": lambda _: {"workspace_id": WORKSPACE},
@@ -447,6 +495,69 @@ SAMPLES: Final[dict[str, Callable[[Door], dict[str, Any]]]] = {
     "sfx.record_iteration": lambda _: _scenario(job_id="job-1", mission_id="mission-1", candidate_id="candidate-1"),
     "sfx.verify_delivery": lambda _: _scenario(
         handoff_request_ref=_ref("sfx.engineering_handoff_request.v1", "sfx:ref1:engineering-handoff")
+    ),
+    "sfx.read_customer_map": lambda _: {"workspace_id": WORKSPACE},
+    "sfx.request_rediagnosis": lambda _: {
+        "workspace_id": WORKSPACE,
+        "effect_ref": _ref("sfx.scenario_value_report.v1", "sfx:ref1:value-report"),
+        "effect_scenario_id": "ref1",
+        "diagnosis_scenario_id": "ref1",
+        "deployment_id": "dep-1",
+    },
+    "sfx.compare_rediagnosis": lambda _: {
+        "workspace_id": WORKSPACE,
+        "effect_ref": _ref("sfx.scenario_value_report.v1", "sfx:ref1:value-report"),
+        "diagnosis_scenario_id": "ref1",
+    },
+    "sfx.read_rediagnosis": lambda _: {
+        "workspace_id": WORKSPACE,
+        "effect_ref": _ref("sfx.scenario_value_report.v1", "sfx:ref1:value-report"),
+        "diagnosis_scenario_id": "ref1",
+    },
+    "sfx.list_next_steps": lambda _: {"workspace_id": WORKSPACE},
+    "sfx.choose_next_step": lambda _: {
+        "workspace_id": WORKSPACE,
+        "proposal_digest": _DIGEST,
+        "opportunity_id": "opportunity-1",
+        "reason": "checked",
+    },
+    "sfx.list_opportunities": lambda _: {"workspace_id": WORKSPACE},
+    "sfx.decide_opportunity": lambda _: {
+        "workspace_id": WORKSPACE,
+        "opportunity_id": "opportunity-1",
+        "choice": "ACCEPTED",
+        "reason": "checked",
+    },
+    "sfx.open_opportunity_scenario": lambda _: {
+        "workspace_id": WORKSPACE,
+        "opportunity_id": "opportunity-1",
+        "language": "en",
+        "domain": "finance",
+        "business_objective": "recover the loss",
+        "data_classification": "INTERNAL",
+    },
+    "sfx.compose_proposal": lambda _: _scenario(work_item_id="work-1"),
+    "sfx.read_proposal": lambda _: _scenario(),
+    "sfx.approve_proposal": lambda _: _scenario(reviewed_digest=_DIGEST, reason="reviewed"),
+    "sfx.export_proposal": _proposal_export,
+    "sfx.propose_measurement_plan": lambda _: _scenario(work_item_id="work-1", terms=_PLAN_TERMS),
+    "sfx.change_measurement_plan": lambda _: _scenario(terms=_PLAN_TERMS, reason="re-read"),
+    "sfx.read_measurement_plans": lambda _: _scenario(),
+    "sfx.approve_measurement_plan": lambda _: _scenario(reviewed_digest=_DIGEST, reason="reviewed"),
+    "sfx.schedule_diagnosis": lambda _: _scenario(
+        deployment_id="deployment-1",
+        qualification_ref=_reference(c.ScenarioQualificationRecord),
+        blueprint_ref=_reference(c.ScenarioBlueprint),
+        approval=_approval(),
+        limits=_DIAGNOSIS_LIMITS,
+    ),
+    "sfx.stop_diagnosis": lambda _: _scenario(deployment_id="deployment-1"),
+    "sfx.declare_indicator_plan": lambda _: _scenario(
+        work_item_id="work-1",
+        deployment_id="deployment-1",
+        indicators=_INDICATORS,
+        detect_within_seconds=300,
+        sampling={"size": 5, "seed": "seed-1", "min_pass": 8_000},
     ),
 }
 

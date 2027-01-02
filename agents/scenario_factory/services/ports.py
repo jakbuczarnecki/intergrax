@@ -23,7 +23,9 @@ from intergrax.runtime.vendor_knowledge.tenant_connections import TenantConnecti
 
 from ..blueprint import SandboxBudgets, ScenarioApprovalService
 from ..contracts import PrincipalRef
+from ..customer_map.rediagnosis import EventStarter
 from ..deployment.incident import IncidentService
+from ..deployment.suspension import SuspensionBoard
 from ..engineering.agentic import AgenticEngineeringAdapter
 from ..engineering.delegated import DelegatedEngineeringAdapter
 from ..evaluation import ScenarioEvaluationService
@@ -35,6 +37,7 @@ from ..mission.step_job import MissionStepService
 from ..model_configuration.platform import AdapterFactory, platform_adapter
 from ..persistence import ScenarioSessionStore, SfxArtifactStore
 from ..persistence.lifecycle import DecisionApprovalReader
+from ..proposal.approval import ProposalApprovalService
 from ..register.approval import IntegrationUseApprovalService
 from ..reporting import EvidenceResolver
 from ..resolution.resolver import CatalogSnapshotSource
@@ -53,6 +56,10 @@ class SfxPorts:
     records: SfxArtifactStore | None = None
     sessions: ScenarioSessionStore | None = None
     approvals: ScenarioApprovalService | None = None
+    #: The decision on one proposal export (SFP-S8-08).
+    proposal_approvals: ProposalApprovalService | None = None
+    #: Unbound where the host has no document store that survives a restart: a stop must not be forgotten.
+    suspensions: SuspensionBoard | None = None
     jobs: EngineeringJobService | None = None
     #: One mission step of one caller as a queued job.
     mission_steps: MissionStepService | None = None
@@ -96,6 +103,8 @@ class SfxPorts:
     sandbox_authority_level: Literal["L1", "L2"] = "L2"
     #: The read side of the platform decision records, for gated lifecycle moves.
     decision_approvals: DecisionApprovalReader | None = None
+    #: Starts the repeated diagnosis; ``None``: it cannot be requested or compared in this host.
+    rediagnosis_starter: EventStarter | None = None
     clock: Callable[[], datetime] = field(default=_now)
     #: The tenant's connections to the customer's systems, and the approvals of their reuse.
     connections: TenantConnectionRepository | None = None

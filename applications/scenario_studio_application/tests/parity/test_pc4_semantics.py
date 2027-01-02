@@ -32,9 +32,12 @@ from scenario_studio_application.tests.parity.doors import (
     via_cli,
     via_mcp,
 )
+from scenario_studio_application.tests.parity.worlds_doors import DOOR_WORLDS
 from scenario_studio_application.tests.support import principal
 
 pytestmark = pytest.mark.unit
+
+ALL_WORLDS = {**worlds.WORLDS, **DOOR_WORLDS}
 
 _OPERATIONS = [item.operation_id for item in SERVICE_CATALOG.operations]
 
@@ -100,7 +103,7 @@ def _run(
 ) -> tuple[dict[str, Any], Any, list[worlds.Transition]]:
     """One operation over ``transport``; ``door`` is the door value of its calls, by default its own."""
     root.mkdir()
-    world = (build or worlds.WORLDS[operation_id])(root, door or transport)
+    world = (build or ALL_WORLDS[operation_id])(root, door or transport)
     layer = world.layer if door is None else with_door(world.layer, door)
     caller = principal(tenant_id=world.tenant_id, user_id=world.user_id)
 
@@ -124,7 +127,7 @@ def _run(
 
 
 def test_every_operation_has_a_world() -> None:
-    listed = [*worlds.WORLDS, *worlds.READ_ONLY]
+    listed = [*ALL_WORLDS, *worlds.READ_ONLY]
 
     assert sorted(listed) == sorted(_OPERATIONS)
 

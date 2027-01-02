@@ -79,20 +79,6 @@ describe("the language of the interface", () => {
   });
 });
 
-/** The screens whose texts are not in the catalog yet. A translated screen is removed; nothing is ever added. */
-const NOT_YET_TRANSLATED = [
-  "screens/approvals",
-  "screens/build-job",
-  "screens/cockpit",
-  "screens/design",
-  "screens/dossier",
-  "screens/improve",
-  "screens/present",
-  "screens/resume",
-  "screens/run",
-  "screens/test",
-  "screens/timeline",
-];
 const SOURCES = join(__dirname, "..");
 /** Not shown to a person: the catalog itself, what tests are made of and the generated contract. */
 const NOT_A_SOURCE = /^language\/catalog\/|(^|\/)testing\/|\.(test|testing|fixtures)\.|testHarness\.tsx$|\.gen\.ts$|\.d\.ts$/;
@@ -100,20 +86,12 @@ const NOT_A_SOURCE = /^language\/catalog\/|(^|\/)testing\/|\.(test|testing|fixtu
 const sources = readdirSync(SOURCES, { recursive: true, encoding: "utf8" })
   .map((path) => path.replaceAll("\\", "/"))
   .filter((path) => /\.tsx?$/.test(path) && !NOT_A_SOURCE.test(path));
-const inFolder = (folder: string) => sources.filter((path) => path.startsWith(`${folder}/`));
 
 describe("no visible text outside the language catalog", () => {
-  it("in any source but the screens still to be translated", () => {
-    const checked = sources.filter((path) => !NOT_YET_TRANSLATED.some((folder) => path.startsWith(`${folder}/`)));
-    expect(checked).toContain("screens/shared/words.ts");
-    const found = checked.map((path) => [path, visibleTexts(path, readFileSync(join(SOURCES, path), "utf8"))] as const);
+  it("in any source of the Studio", () => {
+    expect(sources).toContain("screens/shared/words.ts");
+    const found = sources.map((path) => [path, visibleTexts(path, readFileSync(join(SOURCES, path), "utf8"))] as const);
     expect(found.filter(([, texts]) => texts.length > 0)).toEqual([]);
-  });
-
-  it("lists as not translated only folders that exist", () => {
-    for (const folder of NOT_YET_TRANSLATED) {
-      expect([folder, inFolder(folder).length > 0]).toEqual([folder, true]);
-    }
   });
 
   it.each([

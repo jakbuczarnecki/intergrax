@@ -42,7 +42,9 @@ def _app(**changes: object) -> FastAPI:
 def test_host_boots_in_lab() -> None:
     with TestClient(_app()) as client:
         assert client.get("/health").status_code == 200
-        assert client.get("/ready").status_code == 200
+        not_ready = client.get("/ready")
+        assert client.get("/live").status_code == 200
+        assert not_ready.status_code == 503
 
 
 def test_host_boots_with_mcp_mounted() -> None:
