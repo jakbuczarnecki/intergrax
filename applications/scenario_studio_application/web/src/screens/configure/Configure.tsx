@@ -11,6 +11,8 @@ import { readLatest, readVersion } from "../shared/reads";
 import { useScenario } from "../shared/scenario";
 import type { Blueprint, IntegrationPlan, Specification } from "../shared/types";
 import { Connection, Settings, type Records } from "./Settings";
+import { configureScreenTexts } from "../../language/catalog/screens/configure";
+import { useTexts } from "../../language/context";
 
 export function Configure() {
   const scenario = useScenario();
@@ -28,23 +30,24 @@ export function Configure() {
   }, [door, scenarioId, artifacts]);
   const records = useLatest(artifacts ? load : undefined);
   const [saved, setSaved] = useState<IntegrationPlan>();
+  const t = useTexts(configureScreenTexts);
 
   return (
     <section className="panel">
-      <h1>Configure</h1>
+      <h1>{t.title}</h1>
       {!door.workspace ? (
         <NeedsWorkspace />
       ) : (
-        <Load retry={false} state={scenario} label="the scenario">
+        <Load retry={false} state={scenario} label={t.theScenario}>
           {() => (
-            <Load retry={false} state={records} label="the settings">
+            <Load retry={false} state={records} label={t.theSettings}>
               {(read) => {
                 const plan = saved && (!read.plan || saved.version >= read.plan.version) ? saved : read.plan;
                 const { blueprint, specification } = read;
                 if (!blueprint || !specification) {
                   return (
                     <p>
-                      There is no design to configure yet. <Link to={stepPath(scenarioId, "design")}>See Design</Link>
+                      {t.noDesign} <Link to={stepPath(scenarioId, "design")}>{t.seeDesign}</Link>
                     </p>
                   );
                 }
@@ -54,29 +57,23 @@ export function Configure() {
                 return (
                   <>
                     <p>
-                      <StatusChip tone="info" label="Sandbox (LAB)" /> Profile and budgets: the service does not give
-                      them to Studio.
+                      <StatusChip tone="info" label={t.sandboxChip} /> {t.noProfile}
                     </p>
-                    <p>
-                      Studio never asks for or holds a secret value, only a reference name. The value stays outside
-                      Studio; the service does not report which secret store keeps it or who owns it. It also does not
-                      report where a model runs or what data reaches it.
-                    </p>
-                    <VersionLine name="Design" record={blueprint} />
-                    {plan ? <VersionLine name="Connection settings" record={plan} /> : null}
+                    <p>{t.secrets}</p>
+                    <VersionLine name={t.designName} record={blueprint} />
+                    {plan ? <VersionLine name={t.settingsName} record={plan} /> : null}
                     {outdated ? (
                       <Banner tone="warning">
-                        These settings were saved for design version {plan.blueprint_ref.version}, not for version{" "}
-                        {blueprint.version}. Save them again for the current design.
+                        {t.outdated(plan.blueprint_ref.version, blueprint.version)}
                       </Banner>
                     ) : null}
-                    <h2>Connections</h2>
+                    <h2>{t.connections}</h2>
                     {required.length === 0 ? (
-                      <p>The design connects to no system. Nothing needs to be set up.</p>
+                      <p>{t.noSystem}</p>
                     ) : (
                       <>
                         {required.every((item) => find(item.integration_id)) ? (
-                          <p>Every system already has a test connection. Nothing is left open here.</p>
+                          <p>{t.allConnected}</p>
                         ) : null}
                         <ul>
                           {required.map((item) => (

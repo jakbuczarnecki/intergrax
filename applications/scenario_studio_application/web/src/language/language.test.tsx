@@ -84,7 +84,6 @@ const NOT_YET_TRANSLATED = [
   "screens/approvals",
   "screens/build-job",
   "screens/cockpit",
-  "screens/configure",
   "screens/design",
   "screens/dossier",
   "screens/improve",
