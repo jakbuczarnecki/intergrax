@@ -43,6 +43,8 @@ from ..mission.operations import MissionStatusView
 from ..mission.step_job import MissionStepView
 from ..model_configuration.contracts import ModelConfigurationRecord
 from ..persistence.contracts import CandidateIteration, MissionRecord
+from ..register.contracts import IntegrationUse, IntegrationUseApproval, ScenarioOwnerDeclaration
+from ..register.operations import IntegrationUseView, RegisterPageView
 from ..safety.recorded import SafetyReportRecord
 from ..value.contracts import CommercialHandoff
 from .approval_reads import ApprovalPackageView, PendingApprovalListView, RejectionListView, RejectionSummary
@@ -153,6 +155,12 @@ RESULT_TYPES: Final[dict[str, tuple[type[BaseModel], ...]]] = {
     "sfx.model_configuration": (ModelConfigurationView,),
     "sfx.model_configure": (ModelConfigurationRecord,),
     "sfx.model_test": (ModelTestView,),
+    # The scenario register and integration reuse.
+    "sfx.register_read": (RegisterPageView,),
+    "sfx.register_declare_owner": (ScenarioOwnerDeclaration,),
+    "sfx.register_declare_use": (IntegrationUse,),
+    "sfx.register_read_use": (IntegrationUseView,),
+    "sfx.register_approve_use": (IntegrationUseApproval,),
     "sfx.store_specification": (BusinessScenarioSpecification,),
     "sfx.store_blueprint": (ScenarioBlueprint,),
     "sfx.store_mission": (MissionRecord,),

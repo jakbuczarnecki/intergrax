@@ -40,6 +40,16 @@ _NO_SCREEN = "no screen of the web offers it"
 #: Operations of the service the web never sends, each with its reason.
 NOT_SENT: dict[str, str] = {
     **{
+        f"sfx.{name}": "customer register and integration reuse: no Studio screen yet; API, MCP and CLI carry it"
+        for name in (
+            "register_read",
+            "register_read_use",
+            "register_approve_use",
+            "register_declare_use",
+            "register_declare_owner",
+        )
+    },
+    **{
         f"sfx.{name}": "a check of one artifact, used by the command line and IDEs on files"
         for name in ("validate", "show")
     },

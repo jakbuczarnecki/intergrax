@@ -79,6 +79,9 @@ from intergrax.runtime.execution.in_memory_decision_finalization_persistence imp
 )
 from intergrax.runtime.human.persistence_contract import InMemoryHumanDecisionPersistence
 from intergrax.runtime.long_running.store import SQLiteTaskCheckpointStore
+from intergrax.runtime.vendor_knowledge.tenant_connection_document_store import (
+    DocumentStoreTenantConnectionRepository,
+)
 
 from scenario_studio_application.host.composition import (
     CollaborativeWorkResources,
@@ -214,6 +217,7 @@ class Studio:
         self.human_records = InMemoryHumanDecisionPersistence()
         self._content = DictObjectStorage()
         resources = StudioResources(
+            tenant_connections=DocumentStoreTenantConnectionRepository(InMemoryDocumentStore()),
             decisions=PlatformApprovalDecisions(
                 human_records=self.human_records,
                 finalizations=InMemoryDecisionFinalizationPersistence(),

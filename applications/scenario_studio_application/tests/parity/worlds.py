@@ -97,6 +97,7 @@ from intergrax.runtime.long_running.store import SQLiteTaskCheckpointStore
 from pydantic import BaseModel
 
 from scenario_studio_application.host import composition
+from scenario_studio_application.tests.parity import register_worlds
 from scenario_studio_application.tests.serving import lifecycle_support as studio_support
 from scenario_studio_application.tests.serving.test_delivery_operations import (
     _Agentic,  # pyright: ignore[reportPrivateUsage]
@@ -1035,6 +1036,11 @@ def _model_world(operation_id: str, body: dict[str, Any]) -> Build:
 
 #: operation -> world seeded on fresh stores.
 WORLDS: dict[str, Build] = {
+    "sfx.register_read": _studio_world(register_worlds.seed_register),
+    "sfx.register_declare_owner": _studio_world(register_worlds.seed_owner),
+    "sfx.register_declare_use": _studio_world(register_worlds.seed_declaration),
+    "sfx.register_read_use": _studio_world(register_worlds.seed_read_use),
+    "sfx.register_approve_use": _studio_world(register_worlds.seed_use_approval, user_id=studio_support.APPROVER),
     "sfx.model_configuration": _model_world("sfx.model_configuration", {}),
     "sfx.model_configure": _model_world(
         "sfx.model_configure", {"action": "SET_CONNECTION", "expected_version": 0, "connection": _CONNECTION}

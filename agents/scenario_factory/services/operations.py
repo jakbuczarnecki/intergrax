@@ -51,6 +51,8 @@ from ..persistence import (
     SfxScope,
     SfxTransitionRejected,
 )
+from ..register.errors import RegisterRefused
+from ..register.operations import REGISTER_OPERATIONS
 from ..reporting import ReportingError
 from ..resolution.errors import ResolutionError
 from ..resolution.strategy_decision import require_strategy_decision
@@ -105,6 +107,7 @@ _OWNER_REFUSALS = (
     IntakeRefused,
     LinkRefused,
     ModelConfigurationError,
+    RegisterRefused,
     ReportingError,
     ResolutionError,
     ScenarioPlanError,
@@ -549,6 +552,7 @@ _OPERATIONS: tuple[Operation, ...] = (
     *STEP_OPERATIONS,
     *APPROVAL_READ_OPERATIONS,
     *MODEL_OPERATIONS,
+    *REGISTER_OPERATIONS,
 )
 
 #: Input model of every operation added here, for door schemas.

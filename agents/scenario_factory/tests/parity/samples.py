@@ -251,6 +251,21 @@ SAMPLES: Final[dict[str, Callable[[Door], dict[str, Any]]]] = {
         "expected_version": 0,
         "connection": {"connection_id": "local", "provider": "ollama", "data_classes": ["INTERNAL"]},
     },
+    "sfx.register_read": lambda _: {"workspace_id": WORKSPACE},
+    "sfx.register_declare_owner": lambda _: _scenario(work_item_id="wi-1", customer_owner_id="user-2"),
+    "sfx.register_declare_use": lambda _: _scenario(
+        work_item_id="wi-1",
+        inventory_ref=_ref("sfx.system_inventory.v1", "ref1:inventory"),
+        source_scenario_id="ref0",
+        qualification_ref=_ref("sfx.connection_qualification.v1", "ref0:connection"),
+        system_id="erp",
+        operation_ids=["invoices.list"],
+        data_origin="SYNTHETIC",
+    ),
+    "sfx.register_read_use": lambda _: _scenario(system_id="erp", source_scenario_id="ref0"),
+    "sfx.register_approve_use": lambda _: _scenario(
+        use_ref=_ref("sfx.integration_use.v1", "ref1:integration_use:1"), reviewed_digest=_DIGEST, reason="reviewed"
+    ),
     "sfx.model_test": lambda _: {"workspace_id": WORKSPACE, "connection_id": "local", "model": "llama3.1:8b"},
     "sfx.show": _artifact,
     "sfx.canonicalize": _artifact,

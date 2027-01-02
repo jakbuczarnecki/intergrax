@@ -57,6 +57,7 @@ from agents.scenario_factory.persistence import (
     SfxArtifactStore,
     SfxScope,
 )
+from agents.scenario_factory.register.approval import IntegrationUseApprovalService
 from agents.scenario_factory.reporting import PlatformEventEvidence
 from agents.scenario_factory.resolution.resolver import CatalogSnapshotSource
 from agents.scenario_factory.safety import (
@@ -96,6 +97,7 @@ from intergrax.runtime.long_running.persistence_contract import TaskCheckpointPe
 from intergrax.runtime.nexus.session.session_manager import SessionManager
 from intergrax.runtime.replay.metrics import ExecutionMetricsEngine
 from intergrax.runtime.replay.replay_engine import ReplayEngine
+from intergrax.runtime.vendor_knowledge.tenant_connections import TenantConnectionRepository
 
 #: The host writes the run record itself; no caller is its author.
 RUN_RECORDER_PRINCIPAL_ID = "scenario-studio-sandbox-runner"
@@ -150,6 +152,8 @@ class StudioResources:
     decisions: PlatformApprovalDecisions | None = None
     #: Used when no collaborative work (which carries its own) is composed.
     memberships: WorkspaceMembershipRepository | None = None
+    #: The tenant's connection records of the platform; without them the register refuses as unbound.
+    tenant_connections: TenantConnectionRepository | None = None
 
 
 class CheckoutMeasurementSha:
@@ -212,6 +216,17 @@ def compose_ports(
         decision_bindings=work.decision_bindings,
     )
     approvals = ScenarioApprovalService(
+        bindings=build_collaborative_decision_binding_service(
+            work_item_repository=work.work_items,
+            work_artifact_version_repository=work.versions,
+            binding_repository=work.decision_bindings,
+            enforcement_gate=work.enforcement_gate,
+        ),
+        artifact_versions=work.versions,
+        authority=work.enforcement_gate,
+        decisions=resources.decisions,
+    )
+    use_approvals = IntegrationUseApprovalService(
         bindings=build_collaborative_decision_binding_service(
             work_item_repository=work.work_items,
             work_artifact_version_repository=work.versions,
@@ -330,6 +345,8 @@ def compose_ports(
         delegated=delegated,
         content_store=work.content,
         memberships=work.memberships,
+        connections=resources.tenant_connections,
+        use_approvals=use_approvals,
     )
 
 

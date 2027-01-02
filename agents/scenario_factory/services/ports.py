@@ -19,6 +19,7 @@ from intergrax.collaborative_work.repository import (
 )
 from intergrax.integrations.contracts.secrets_store import SecretsStore
 from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
+from intergrax.runtime.vendor_knowledge.tenant_connections import TenantConnectionRepository
 
 from ..blueprint import SandboxBudgets, ScenarioApprovalService
 from ..contracts import PrincipalRef
@@ -32,6 +33,7 @@ from ..mission.step_job import MissionStepService
 from ..model_configuration.platform import AdapterFactory, platform_adapter
 from ..persistence import ScenarioSessionStore, SfxArtifactStore
 from ..persistence.lifecycle import DecisionApprovalReader
+from ..register.approval import IntegrationUseApprovalService
 from ..reporting import EvidenceResolver
 from ..resolution.resolver import CatalogSnapshotSource
 from ..safety import RecordedSafetyGates, SafetyGateService
@@ -93,6 +95,9 @@ class SfxPorts:
     #: The read side of the platform decision records, for gated lifecycle moves.
     decision_approvals: DecisionApprovalReader | None = None
     clock: Callable[[], datetime] = field(default=_now)
+    #: The tenant's connections to the customer's systems, and the approvals of their reuse.
+    connections: TenantConnectionRepository | None = None
+    use_approvals: IntegrationUseApprovalService | None = None
 
 
 def bound[PortT](port: PortT | None, name: str) -> PortT:
