@@ -68,6 +68,7 @@ from ..mission.step_job import MissionStepView
 from ..model_configuration.contracts import ModelConfigurationRecord
 from ..monitoring.contracts import ProductionAlert, ProductionEvaluationRecord, ProductionIndicatorPlan
 from ..persistence.contracts import CandidateIteration, MissionRecord
+from ..proposal.contracts import ProposalApprovalRef, ProposalPackage
 from ..regeneration.records import RegenerationComparisonRecord
 from ..register.contracts import (
     CustomerScenarioRegister,
@@ -169,6 +170,8 @@ OWNER_CONTRACTS: Final[tuple[type[SfxRecord], ...]] = (
     ProductionAlert,
     ProductionEvaluationRecord,
     ProductionIndicatorPlan,
+    ProposalApprovalRef,
+    ProposalPackage,
     ValueRequest,
 )
 SCHEMA_CONTRACTS: Final = CONTRACTS + OWNER_CONTRACTS
