@@ -48,6 +48,7 @@ DATA_STORES: tuple[DataStore, ...] = (
             "discovery/root_cause.py",
             "dossier/assembler.py",
             "evaluation/service.py",
+            "execution/connection_qualification.py",
             "execution/recorded.py",
             "execution/write_path.py",
             "intake/dataplane.py",

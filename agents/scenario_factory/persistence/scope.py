@@ -65,8 +65,11 @@ PRODUCTION_ALERT_KIND = "production-alert"
 MEASUREMENT_PLAN_KIND = "measurement-plan"
 #: One back-test run (SFP-S10-01); written only by the harness.
 BACK_TEST_RUN_KIND = "back-test"
+#: A passed qualification of a connection (SFP-S9-03); written only by its service, which runs it.
+CONNECTION_QUALIFICATION_KIND = "connection-qualification"
 RESERVED_KINDS = frozenset(
     {
+        CONNECTION_QUALIFICATION_KIND,
         LIFECYCLE_KIND,
         SESSION_STATE_KIND,
         MISSION_KIND,
