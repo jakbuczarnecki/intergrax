@@ -36,6 +36,7 @@ Historical map of the dossier. From activation, what binds is fixed only by the 
 | Operator decisions | [`operator_decisions/`](./operator_decisions/) |
 | Drafts of open Operator decisions (unsigned) | [`decision_drafts/`](./decision_drafts/README.md) |
 | Operations runbook (incident, recovery, customer data requests) | [`operations/SFX_OPERATIONS_RUNBOOK.md`](./operations/SFX_OPERATIONS_RUNBOOK.md) |
+| Installation and operation guide of the LAB host | [`operations/SFX_INSTALLATION_GUIDE.md`](./operations/SFX_INSTALLATION_GUIDE.md) |
 | Rehearsals of the runbook (SIMULATED) | [`operations/rehearsals/`](./operations/rehearsals/) |
 | Measurement of the reconciliation rules (SIMULATED) | [`SFX_R2_RECONCILIATION_MEASUREMENT.md`](./SFX_R2_RECONCILIATION_MEASUREMENT.md) |
 | Report and record templates | [`report_templates/`](./report_templates/README.md) |

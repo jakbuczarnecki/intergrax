@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from dataclasses import replace
 from pathlib import Path
 
@@ -41,7 +42,7 @@ class Idle:
 
 
 @pytest.fixture
-def complete(tmp_path: Path) -> Readiness:
+def complete(tmp_path: Path) -> Iterator[Readiness]:
     loop = SupervisedLoop(Idle(), interval_seconds=0.01, state=WorkerState())  # type: ignore[arg-type]
     loop.start()
     yield Readiness(

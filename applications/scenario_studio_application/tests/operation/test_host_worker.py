@@ -99,7 +99,7 @@ def host(world: World, plan: c.ScenarioTestPlan) -> ScheduleWorker:
         workspaces=(SCOPE.workspace_id,),
         records=world.backend.records,
         approvals=CoveringApprovals(),  # type: ignore[arg-type]
-        content=world.backend.content,
+        content=world.backend.content,  # type: ignore[arg-type]
         documents=world.documents,
         measurement=Measured(),
         data_dir=world.tmp_path,

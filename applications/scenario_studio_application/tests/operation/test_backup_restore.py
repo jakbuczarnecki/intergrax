@@ -207,10 +207,12 @@ def _close_customer(records: SfxArtifactStore, removed: str) -> None:
             ),
             removed_without_export=(),
             deletion_proofs=(),
+            neutral_work_items=0,
             memberships_revoked=0,
             authority_grants_revoked=0,
             stores=(StoreEntry(store_id="artifact-content", treatment="ERASED_VERIFIED", reason="removed"),),
             kept=(KeptClass(name="sfx.customer_closure_proof.v1", reason="the proof", count=1),),
+            kept_fields=(),
             not_proven=(NotProvenItem(name="provider-logs", reason="not held here"),),
         ),
     )
