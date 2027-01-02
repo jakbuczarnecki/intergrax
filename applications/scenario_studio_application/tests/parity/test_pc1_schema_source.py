@@ -29,7 +29,7 @@ pytestmark = pytest.mark.unit
 
 _CONTEXT = {"mode", "level", "workspace"}
 #: The exposed MCP tool set. A change here is a change of the API version's operation map (PC-6).
-_EXPOSURE_FINGERPRINT = "sha256:d13b2c3ec7c2763ddadd0da09cc1e35e2b62b007d03be8712825d59dd68990b6"
+_EXPOSURE_FINGERPRINT = "sha256:c1b21bd8356213f266626931a9d1ffa96c8e9fe2a622f8edf83b6ae2eb0e59b9"
 _ARTIFACT_OPERATIONS = sorted({item.operation_id for item in SERVICE_CATALOG.operations} - set(COMMAND_TYPES))
 
 

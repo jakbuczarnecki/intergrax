@@ -32,6 +32,7 @@ from ..mission.step_job import MissionStepService
 from ..model_configuration.platform import AdapterFactory, platform_adapter
 from ..persistence import ScenarioSessionStore, SfxArtifactStore
 from ..persistence.lifecycle import DecisionApprovalReader
+from ..proposal.approval import ProposalApprovalService
 from ..reporting import EvidenceResolver
 from ..resolution.resolver import CatalogSnapshotSource
 from ..safety import RecordedSafetyGates, SafetyGateService
@@ -49,6 +50,8 @@ class SfxPorts:
     records: SfxArtifactStore | None = None
     sessions: ScenarioSessionStore | None = None
     approvals: ScenarioApprovalService | None = None
+    #: The decision on one proposal export (SFP-S8-08).
+    proposal_approvals: ProposalApprovalService | None = None
     jobs: EngineeringJobService | None = None
     #: One mission step of one caller as a queued job.
     mission_steps: MissionStepService | None = None

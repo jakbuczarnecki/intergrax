@@ -111,6 +111,11 @@ def _proposal_package(document: Mapping[str, object]) -> Iterator[Claim]:
     yield from ()
 
 
+def _proposal_export_view(document: Mapping[str, object]) -> Iterator[Claim]:
+    """The exported proposal carries the package it was made from."""
+    yield from _proposal_package(_object(document["package"], "package"))
+
+
 def _package_record(files: Mapping[str, bytes], name: str) -> Mapping[str, object]:
     content = files.get(f"records/{name}.json")
     if content is None:
@@ -155,6 +160,7 @@ DOCUMENT_RULES: Final[Mapping[str, Callable[[Mapping[str, object]], Iterator[Cla
     "sfx.poc_package_view.v1": _package_view,
     "sfx.next_step_proposal.v1": _next_step,
     "sfx.proposal_package.v1": _proposal_package,
+    "sfx.proposal_export_view.v1": _proposal_export_view,
     "sfx.scenario_admission_dossier.v1": _dossier,
     "sfx.scenario_run_report.v1": _run_report,
     "sfx.scenario_value_report.v1": _value_report,
@@ -166,6 +172,8 @@ LEVEL_FREE_SCHEMAS: Final[frozenset[str]] = frozenset(
         "sfx.action_approval_ref.v1",
         "sfx.action_outcome.v1",
         "sfx.action_proposal.v1",
+        "sfx.opportunity_page.v1",
+        "sfx.measurement_plan_page.v1",
         "sfx.approval_list_view.v1",
         "sfx.approval_package_view.v1",
         "sfx.artifact_list_view.v1",
