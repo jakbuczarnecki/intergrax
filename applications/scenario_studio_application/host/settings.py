@@ -45,6 +45,10 @@ class ScenarioStudioApplicationSettings(ApplicationSettingsEnvHost, IntergraxApp
     malware_scanner: str | None = None
     #: Directory of the built web client; unset means ``web/dist``. No build there: no web client.
     web_dist_dir: str | None = None
+    #: Workspaces whose diagnosis schedules the host runs; empty runs no schedule.
+    schedule_workspaces: frozenset[str] = field(default_factory=frozenset)
+    #: Seconds between two cycles of the worker.
+    worker_interval_seconds: int = 5
 
     def require_host_tenant(self) -> str:
         """The host tenant; there is no default and a blank one is refused."""
@@ -68,4 +72,6 @@ class ScenarioStudioApplicationSettings(ApplicationSettingsEnvHost, IntergraxApp
             "measurement_repo_root": env.optional_str("MEASUREMENT_REPO_ROOT"),
             "malware_scanner": env.optional_str("MALWARE_SCANNER"),
             "web_dist_dir": env.optional_str("WEB_DIST_DIR"),
+            "schedule_workspaces": env.csv_set("SCHEDULE_WORKSPACES"),
+            "worker_interval_seconds": env.int("WORKER_INTERVAL_SECONDS", default=5),
         }

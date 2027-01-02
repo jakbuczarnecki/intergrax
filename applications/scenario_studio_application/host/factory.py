@@ -37,6 +37,7 @@ from scenario_studio_application.host.resources import build_host_resources
 from scenario_studio_application.host.settings import ScenarioStudioApplicationSettings
 from scenario_studio_application.host.spa_mount import DEFAULT_WEB_DIST_DIR, mount_studio_spa
 from scenario_studio_application.manifest import build_scenario_studio_manifest
+from scenario_studio_application.operation.config import checked_settings
 from scenario_studio_application.serving.api_v1 import register_sfx_routes
 
 _LOGGER = logging.getLogger(__name__)
@@ -68,7 +69,8 @@ def create_scenario_studio_application(
     Refused: a non-DEV (LAB) environment, ``*`` CORS, no identity provider, no host tenant, and an
     API key that names another tenant or several.
     """
-    settings = settings or ScenarioStudioApplicationSettings.from_env()
+    # Settings of the environment are checked as a whole; a settings object is the caller's statement.
+    settings = settings or checked_settings()
     if settings.environment is not ApiEnvironment.DEV:
         raise RuntimeError("scenario_studio_application runs in LAB only")
     if any("*" in origin for origin in settings.cors_allow_origins):
