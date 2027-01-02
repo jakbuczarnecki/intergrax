@@ -193,6 +193,19 @@ test("a new scenario goes from the description to the certification and the doss
     await said(page, "The dossier is assembled.");
   });
 
+  await test.step("path", async () => {
+    await step(page, "Path");
+    const row = (name: string) => page.getByRole("row").filter({ has: page.getByRole("cell", { name, exact: true }) });
+    for (const done of ["Describe", "Design", "Approve", "Build", "Run", "Present"]) {
+      await expect(row(done).getByText("Done", { exact: true })).toBeVisible();
+    }
+    await expect(row("Links to other scenarios").getByText("Done", { exact: true })).toBeVisible();
+    await expect(row("Proposal").getByText("Waiting", { exact: true })).toBeVisible();
+    await expect(row("Realized value").getByText("Not reached", { exact: true })).toBeVisible();
+    await row("Proposal").getByRole("link", { name: /^Open / }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  });
+
   await test.step("improve", async () => {
     // Last: a new version supersedes the specification the certification and the dossier rest on.
     await authorSignedInAt(page, `/scenarios/${id}/improve`);
