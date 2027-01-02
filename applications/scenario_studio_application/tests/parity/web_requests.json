@@ -806,6 +806,7 @@
           },
           "environment_profile": "LAB",
           "integration_plan_ref": null,
+          "link_declaration_ref": null,
           "resolution_report_ref": {
             "artifact_id": "sfx:inv:capability-resolution",
             "canonical_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
