@@ -1,5 +1,5 @@
 // Shows the content of a stored record, and opens the exact version a reference names.
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { DescriptionList, Term } from "../../components/DescriptionList";
 import { Disclosure } from "../../components/Disclosure";
 import { StatusChip } from "../../components/StatusChip";
@@ -8,16 +8,14 @@ import { Dialog } from "../../components/Dialog";
 import { Digest } from "../../components/Digest";
 import { recordTexts } from "../../language/catalog/record";
 import { useLanguage, useTexts } from "../../language/context";
-import type { Language } from "../../language/language";
-import { perLanguage } from "../../language/perLanguage";
 import { listArtifacts, listVersions, notFound, readVersion, type Scope, type VersionRef } from "./api";
 import { useLoad, useScope } from "./hooks";
 import { Load, NotAvailable, Tech } from "./parts";
-import { designWordsIn } from "./designWords";
 import { ServerCode } from "./ServerCode";
-import { codesIn, openQuestionText } from "./serverCodes";
+import { SAY } from "./recordSay";
 import { partsIn } from "./summaryParts";
-import { label, wordsIn } from "./words";
+import { label } from "./words";
+import { ServiceSentence } from "./ServiceSentence";
 
 /** The kinds `sfx.read_version` answers for. */
 const READABLE = new Set([
@@ -41,59 +39,6 @@ const READABLE = new Set([
 const fieldName = (name: string, partName: (member: string) => string) =>
   partName(name) === name ? label(name) : partName(name);
 
-const asWritten = (text: string) => text;
-
-/** Members that hold what a person or a document says: shown as written, also when the text equals a code. */
-const WRITTEN = [
-  "answer_text_untrusted",
-  "business_objective",
-  "concern",
-  "constraints",
-  "description",
-  "domain",
-  "evaluation_goal",
-  "expected_outcome",
-  "measured_by",
-  "model",
-  "name",
-  "objective",
-  "problem_text_untrusted",
-  "provider",
-  "purpose",
-  "question_text",
-  "role",
-  "scenario_slug",
-  "settings",
-  "statement",
-  "tags",
-  "text_untrusted",
-  "title",
-];
-
-type Say = (text: string) => string;
-
-/** How the text of a member is said, where that depends on the member; every other member holds a code or an ID. */
-function sayIn(language: Language): (member: string) => Say {
-  const { codeText, limitationText, serverText } = codesIn(language);
-  const { effectWords } = designWordsIn(language);
-  const { words } = wordsIn(language);
-  /** A reason is typed by a person or is a code of the service, which has a separator in it and no space. */
-  const reasonText = (reason: string) => (/^[a-z]+[_.:]\S+$/.test(reason) ? codeText(reason) : reason);
-  const said = new Map<string, Say>([
-    ...WRITTEN.map((name) => [name, asWritten] as const),
-    ["side_effect", effectWords],
-    ["limitations", limitationText],
-    ["known_limitations", limitationText],
-    ["open_questions", openQuestionText],
-    ["reason", reasonText],
-    ["rationale", serverText],
-    ["message", serverText],
-  ]);
-  return (member) => said.get(member) ?? words;
-}
-
-const SAY = perLanguage(sayIn);
-
 /** Members that hold a code of the service and nothing else. */
 const SERVICE_CODES = new Set(["code", "detail_code", "failure_class"]);
 
@@ -101,7 +46,7 @@ const SERVICE_CODES = new Set(["code", "detail_code", "failure_class"]);
 const MAPS = new Set(["field_provenance", "settings"]);
 
 /** `name` is the member the value stands in: it decides whether a text is a code or what a person wrote. */
-export function Fields({ value, name = "" }: { value: unknown; name?: string }) {
+export function Fields({ value, name = "", code }: { value: unknown; name?: string; code?: string | undefined }) {
   const { language } = useLanguage();
   const t = useTexts(recordTexts);
   if (Array.isArray(value)) {
@@ -111,19 +56,21 @@ export function Fields({ value, name = "" }: { value: unknown; name?: string }) 
       <ul>
         {value.map((item, index) => (
           <li key={index}>
-            <Fields value={item} name={name} />
+            <Fields value={item} name={name} code={code} />
           </li>
         ))}
       </ul>
     );
   }
   if (typeof value === "object" && value !== null) {
+    const held = value as { code?: unknown; detail_code?: unknown };
+    const beside = [held.code, held.detail_code].find((item): item is string => typeof item === "string");
     return (
       <DescriptionList>
         {Object.entries(value).map(([member, item]) => (
           <div key={member}>
             <Term name={fieldName(member, partsIn(language).partName)}>
-              <Fields value={item} name={MAPS.has(name) ? name : member} />
+              <Fields value={item} name={MAPS.has(name) ? name : member} code={beside} />
             </Term>
           </div>
         ))}
@@ -137,7 +84,7 @@ export function Fields({ value, name = "" }: { value: unknown; name?: string }) 
     return <ServerCode value={value} codeOnly />;
   }
   if (typeof value === "string") {
-    return <>{SAY[language](name)(value)}</>;
+    return <>{SAY[language](name)(value, code)}</>;
   }
   return <>{typeof value === "boolean" ? (value ? t.yes : t.no) : String(value)}</>;
 }
@@ -145,7 +92,7 @@ export function Fields({ value, name = "" }: { value: unknown; name?: string }) 
 type Target = VersionRef | string;
 
 /** Why there is no content, worded when it is shown. */
-type Why = (texts: (typeof recordTexts)["en"]) => string;
+type Why = (texts: (typeof recordTexts)["en"]) => ReactNode;
 
 type Opened =
   | { found: true; record: Record<string, unknown>; version: number }
@@ -192,7 +139,12 @@ async function open(scope: Scope, target: Target): Promise<Opened> {
       };
     } catch (error) {
       if (notFound(error)) {
-        return { found: false, why: (t) => t.serviceAnswered((error as Error).message) };
+        return { found: false, why: (t) => (
+          <>
+            {t.serviceAnswered("")}
+            <ServiceSentence message={(error as Error).message} source={(error as Error).message} />
+          </>
+        ) };
       }
       throw error;
     }

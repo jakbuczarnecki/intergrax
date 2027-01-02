@@ -14,7 +14,7 @@ import { PreviousRun, RuleGaps } from "./rules";
 import { Origin, readDiscovery } from "./statements";
 import { ENTRY_ID, useParts } from "./summaryParts";
 import type { Discovery } from "./types";
-import { useCodes } from "./serverCodes";
+import { ServiceSentence } from "./ServiceSentence";
 import { sharedTexts } from "../../language/catalog/shared";
 import { statementTexts } from "../../language/catalog/statements";
 import { useTexts } from "../../language/context";
@@ -44,7 +44,6 @@ async function readPreview({ door, scenarioId, slug, edits }: Input): Promise<Vi
 
 function Shown({ view, discovery }: { view: View; discovery: Discovery | null }) {
   const t = useTexts(statementTexts);
-  const { serverText } = useCodes();
   const { partName } = useParts();
   const { issues, statements } = view;
   return (
@@ -59,7 +58,7 @@ function Shown({ view, discovery }: { view: View; discovery: Discovery | null })
             {view.pending_question_id ? <li>{t.questionOpen}</li> : null}
             {issues.map((issue) => (
               <li key={`${issue.pointer} ${issue.code}`} className="user-text">
-                {serverText(issue.message)} <span className="muted">{t.at(issue.pointer || t.wholeSummary)}</span>
+                <ServiceSentence message={issue.message} code={issue.code} /> <span className="muted">{t.at(issue.pointer || t.wholeSummary)}</span>
               </li>
             ))}
           </ul>

@@ -48,6 +48,8 @@ export const sharedTexts = defineCatalog(
     code: "Code",
     field: "field",
     serviceWrote: "The service wrote:",
+    serviceText: "Text of the service",
+    serviceNoWords: "The Studio has no words for this message of the service.",
     /** What these screens themselves say when a request cannot be made or read, by the code of the error. */
     client: {
       "client.unexpected_response": "The server gave an answer this client cannot read.",
@@ -109,6 +111,8 @@ export const sharedTexts = defineCatalog(
     code: "Kod",
     field: "pole",
     serviceWrote: "Komunikat usługi:",
+    serviceText: "Tekst usługi",
+    serviceNoWords: "Studio nie ma po polsku słów dla tego komunikatu usługi.",
     client: {
       "client.unexpected_response": "Serwer zwrócił odpowiedź, której ta aplikacja nie potrafi odczytać.",
       "client.not_signed_in": "Przed użyciem tej funkcji zaloguj się.",

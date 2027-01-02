@@ -15,6 +15,7 @@ import { namedByUse, readRegister, sourcesFor, type Register, type Source } from
 import { Reuse } from "./Reuse";
 import { ScenarioEntry } from "./ScenarioEntry";
 import { UseApproval } from "./UseApproval";
+import { ServiceSentence } from "../shared/ServiceSentence";
 
 export function RegisterScreen() {
   const t = useTexts(registerTexts);
@@ -149,7 +150,9 @@ function Entries({ door, found, action, reload }: Props) {
                     <li key={`${gap.source}|${gap.code}|${gap.detail}`}>
                       {words(gap.source)}: {t.gap}
                       <Disclosure summary={t.gapDetail}>
-                        <p>{gap.detail}</p>
+                        <p>
+                          <ServiceSentence message={gap.detail} code={gap.code} source={gap.detail} />
+                        </p>
                       </Disclosure>
                     </li>
                   ))}

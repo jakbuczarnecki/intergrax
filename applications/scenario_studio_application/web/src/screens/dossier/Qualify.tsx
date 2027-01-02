@@ -16,7 +16,7 @@ import { CHECK_IDS, useWords, type CheckId } from "../shared/words";
 import { useTexts } from "../../language/context";
 import { dossierScreenTexts } from "../../language/catalog/screens/dossier";
 import { listRuns, type RunIds } from "../shared/runIds";
-import { useCodes } from "../shared/serverCodes";
+import { Limitation } from "../shared/Limitation";
 
 type Status = Schemas["QualificationCheck"]["status"];
 type Qualification = Schemas["ScenarioQualificationRecord"];
@@ -169,7 +169,6 @@ export function Certify({ scope, record, onCertified }: { scope: Scope; record: 
   const action = useAction();
   const t = useTexts(dossierScreenTexts);
   const { words } = useWords();
-  const { limitationText } = useCodes();
 
   function certify() {
     setAsking(false);
@@ -217,7 +216,7 @@ export function Certify({ scope, record, onCertified }: { scope: Scope; record: 
             <ul>
               {record.limitations.map((text) => (
                 <li key={text} className="user-text">
-                  {limitationText(text)}
+                  <Limitation line={text} />
                 </li>
               ))}
             </ul>

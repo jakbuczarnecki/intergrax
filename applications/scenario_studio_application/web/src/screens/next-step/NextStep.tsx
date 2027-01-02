@@ -15,6 +15,7 @@ import { ActionFeedback, Load, NeedsWorkspace } from "../shared/parts";
 import { ScreenIntro } from "../shared/ScreenIntro";
 import { useWords } from "../shared/words";
 import { useNextStep, type Candidate, type NextStepModel, type Proposal } from "./useNextStep";
+import { ServiceSentence } from "../shared/ServiceSentence";
 
 export function NextStep() {
   const t = useTexts(nextStepTexts);
@@ -64,7 +65,8 @@ function Content({ proposal, model }: { proposal: Proposal; model: NextStepModel
   return (
     <>
       <p>
-        {t.order} {proposal.ordering_rule} {proposal.statement}
+        {t.order} {proposal.ordering_rule}{" "}
+        <ServiceSentence message={proposal.statement} source={proposal.statement} />
       </p>
       {proposal.candidates.length ? (
         proposal.candidates.map((candidate) => (

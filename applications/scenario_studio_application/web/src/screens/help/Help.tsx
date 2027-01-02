@@ -13,7 +13,7 @@ import { NeedsWorkspace } from "../shared/parts";
 import { useLatest } from "../shared/hooks";
 import type { Schemas } from "../shared/api";
 import { OldContent } from "../shared/parts";
-import { useStepSentence } from "../shared/stepSentences";
+import { ServiceSentence } from "../shared/ServiceSentence";
 import { shellTexts } from "../../language/catalog/shell";
 
 const MEANING: StepStatus[] = ["not_started", "in_progress", "done", "blocked", "invalidated"];
@@ -21,7 +21,6 @@ const MEANING: StepStatus[] = ["not_started", "in_progress", "done", "blocked", 
 export function Help() {
   const t = useTexts(helpTexts);
   const { step: stepNames } = useTexts(shellTexts);
-  const said = useStepSentence();
   const { client, workspace } = useSession();
   const load = useCallback(async (): Promise<Schemas["StepListView"]> => {
     const { record } = await client.call("read_steps", { workspace_id: workspace, scenario_id: null }, { workspace });
@@ -48,8 +47,13 @@ export function Help() {
           {data.steps.map((step) => (
             <li key={step.step_id}>
               <h3>{stepNames[step.step_id]}</h3>
-              <p>{said(step.purpose)}</p>
-              <p>{t.needed(said(step.needed))}</p>
+              <p>
+                <ServiceSentence message={step.purpose} />
+              </p>
+              <p>
+                {t.needed("")}
+                <ServiceSentence message={step.needed} />
+              </p>
             </li>
           ))}
         </ol>

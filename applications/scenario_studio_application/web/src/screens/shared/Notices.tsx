@@ -5,6 +5,7 @@ import { useTexts } from "../../language/context";
 import { useParts } from "./summaryParts";
 import type { Notice } from "./types";
 import { ServerCode } from "./ServerCode";
+import { ServiceSentence } from "./ServiceSentence";
 
 export function Notices({ notices }: { notices: Notice[] | null }) {
   const t = useTexts(statementTexts);
@@ -30,7 +31,8 @@ export function Notices({ notices }: { notices: Notice[] | null }) {
       <ul aria-label={t.differences}>
         {notices.map((notice) => (
           <li key={`${notice.pointer} ${notice.code}`} className="user-text">
-            {fields[notice.code] ?? <ServerCode value={notice.code} />}: {notice.message}{" "}
+            {fields[notice.code] ?? <ServerCode value={notice.code} />}:{" "}
+            <ServiceSentence message={notice.message} code={notice.code} source={notice.message} />{" "}
             <span className="muted">{t.at(notice.pointer || t.wholeSummary)}</span>
           </li>
         ))}

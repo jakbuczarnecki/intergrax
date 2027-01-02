@@ -9,7 +9,7 @@ import { formatMoment } from "../../language/format";
 import { Load, NeedsWorkspace, ScreenFrame } from "../shared/parts";
 import { useScenario } from "../shared/scenario";
 import { ScreenIntro } from "../shared/ScreenIntro";
-import { useStepSentence } from "../shared/stepSentences";
+import { ServiceSentence } from "../shared/ServiceSentence";
 import type { ArtifactSummary, ScenarioSummary } from "../shared/types";
 import { useWords } from "../shared/words";
 import { durations, pathRows, type PathState } from "./rows";
@@ -22,6 +22,8 @@ const TONES: Record<PathState, Tone> = {
   notReached: "neutral",
   unknown: "neutral",
 };
+
+const sentence = (message: string) => <ServiceSentence message={message} />;
 
 export function Path({ scenarioId }: { scenarioId: string }) {
   const t = useTexts(pathTexts);
@@ -49,7 +51,6 @@ function Steps({ summary, artifacts }: { summary: ScenarioSummary; artifacts: Ar
   const { step: steps } = useTexts(shellTexts);
   const { language } = useLanguage();
   const { who } = useWords();
-  const sentence = useStepSentence();
   const moment = (timestamp: string) => formatMoment(language, timestamp);
   const lasted = (milliseconds: number) => {
     const minutes = Math.max(0, Math.floor(milliseconds / 60_000));

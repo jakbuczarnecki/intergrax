@@ -21,6 +21,8 @@ import type { Language } from "../../language/language";
 import { Export } from "./ExportDossier";
 import { versionRef } from "../shared/authoring";
 import { type Admission, type Qualification } from "./records";
+import { Limitation } from "../shared/Limitation";
+import { ServiceSentence } from "../shared/ServiceSentence";
 
 type Missing = Schemas["MissingPart"];
 
@@ -73,7 +75,6 @@ async function assemble(
 function DossierView({ scope, dossier }: { scope: Scope; dossier: Admission }) {
   const t = useTexts(dossierScreenTexts);
   const { words, kindWords } = useWords();
-  const { limitationText } = useCodes();
   return (
     <div>
       <p>
@@ -142,7 +143,9 @@ function DossierView({ scope, dossier }: { scope: Scope; dossier: Admission }) {
       <h3>{t.limitations}</h3>
       <ul>
         {dossier.known_limitations.map((text) => (
-          <li key={text}>{limitationText(text)}</li>
+          <li key={text}>
+            <Limitation line={text} />
+          </li>
         ))}
       </ul>
       <h3>{t.beforeProduction}</h3>
@@ -259,7 +262,7 @@ export function Dossier({ scenarioId }: { scenarioId: string }) {
                 emptyText={t.nothingMissing}
                 columns={[
                   { header: t.part, cell: (row) => partWords(row.part) },
-                  { header: t.why, cell: (row) => missingReason(row.reason) },
+                  { header: t.why, cell: (row) => <ServiceSentence message={row.reason} source={missingReason(row.reason)} /> },
                 ]}
               />
             ) : null}

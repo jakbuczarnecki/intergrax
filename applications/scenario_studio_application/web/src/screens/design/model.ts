@@ -11,6 +11,8 @@ export interface Node {
   id: string;
   text: string;
   note?: string;
+  /** A sentence of the service that belongs to the note. */
+  service?: string;
 }
 
 export interface Group {
@@ -106,7 +108,8 @@ export function buildModel(
       nodes: open.map((row) => ({
         id: row.requirement_id,
         text: meaning(row.requirement_id),
-        note: `${REUSE[row.resolution] ?? row.resolution}: ${row.rationale}`,
+        note: REUSE[row.resolution] ?? row.resolution,
+        service: row.rationale,
       })),
     },
     {

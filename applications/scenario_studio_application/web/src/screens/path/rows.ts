@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 // The rows of the path, from the records read. The state of a lifecycle step is the service's; the one thing
 // added is that the first step in order that is not done is the one a person waits on.
 import type { pathTexts } from "../../language/catalog/screens/path";
@@ -18,14 +19,14 @@ export interface Row {
   moment?: string | undefined;
   /** Who made the record of that moment. */
   by?: Schemas["PrincipalRef"] | undefined;
-  note: string;
+  note: ReactNode;
   to?: string | undefined;
 }
 
 export interface RowTexts {
   path: typeof pathTexts.en;
   steps: typeof shellTexts.en.step;
-  sentence: (sentence: string) => string;
+  sentence: (sentence: string) => ReactNode;
   who: (principal: Schemas["PrincipalRef"]) => string;
   moment: (timestamp: string) => string;
 }

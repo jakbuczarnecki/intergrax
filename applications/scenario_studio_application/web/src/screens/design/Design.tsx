@@ -18,6 +18,7 @@ import { useLanguage, useTexts } from "../../language/context";
 import { Compose } from "./Compose";
 import { buildModel, type Group } from "./model";
 import { useDesignWords } from "../shared/designWords";
+import { ServiceSentence } from "../shared/ServiceSentence";
 
 const LANES = ["in", "work", "out", "person"] as const;
 
@@ -29,7 +30,18 @@ function Nodes({ group }: { group: Group }) {
       {group.nodes.map((node) => (
         <li key={node.id} className="node">
           <span className="user-text">{node.text}</span>
-          {node.note ? <span className="muted"> ({node.note})</span> : null}
+          {node.note ? (
+            <span className="muted">
+              {" "}
+              ({node.note}
+              {node.service ? (
+                <>
+                  : <ServiceSentence message={node.service} />
+                </>
+              ) : null}
+              )
+            </span>
+          ) : null}
         </li>
       ))}
     </ul>

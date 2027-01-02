@@ -4,9 +4,10 @@ import type { SfxError } from "../../api/errors";
 import type { Translation } from "../../language/catalog";
 import { Banner } from "../../components/Banner";
 import { Disclosure } from "../../components/Disclosure";
-import type { Language } from "../../language/language";
+import { SOURCE_LANGUAGE, type Language } from "../../language/language";
 import { ScreenError } from "./screenError";
 import { codesIn } from "./serverCodes";
+import { ServiceSentence } from "./ServiceSentence";
 
 /** What the user can do, by UX section 6.11; the server message says what happened. */
 function advice(error: SfxError, t: Translation<(typeof sharedTexts)["en"]>): string {
@@ -43,11 +44,14 @@ function headline(error: SfxError, language: Language): { said: string; own: boo
 
 export function ErrorPanel({ error }: { error: SfxError }) {
   const t = useTexts(sharedTexts);
-  const { said, own } = headline(error, useLanguage().language);
+  const { language } = useLanguage();
+  const { said, own } = headline(error, language);
   return (
     <Banner tone="danger">
       <p>
-        <strong>{said}</strong>
+        <strong>
+          {own ? said : <ServiceSentence message={error.message} code={error.code} source={said} />}
+        </strong>
       </p>
       <p>{advice(error, t)}</p>
       {error.status === 401 ? <a href="#sign-in-again">{t.toSignIn}</a> : null}
@@ -60,9 +64,9 @@ export function ErrorPanel({ error }: { error: SfxError }) {
             </>
           ) : null}
         </p>
-        {own || said === error.message ? null : (
+        {own || language !== SOURCE_LANGUAGE || said === error.message ? null : (
           <p>
-            {t.serviceWrote} <code>{error.message}</code>
+            {t.serviceWrote} <code lang={SOURCE_LANGUAGE}>{error.message}</code>
           </p>
         )}
       </Disclosure>

@@ -22,6 +22,8 @@ const SERVICE_LIMITATION = [
   /^gap\[[a-z_]+\]: /,
 ];
 
+export const isServiceLimitation = (line: string) => SERVICE_LIMITATION.some((written) => written.test(line));
+
 /** For a field that holds either a code or what a person wrote: one token without a space is a code. */
 export const looksLikeCode = (value: string) => !/\s/.test(value);
 
@@ -112,7 +114,7 @@ function codesOf(language: Language) {
 
     /** One known limitation: in words when the service wrote it, otherwise exactly as a person typed it. */
     limitationText: (line: string) =>
-      SERVICE_LIMITATION.some((written) => written.test(line)) ? serverText(line) : line,
+      isServiceLimitation(line) ? serverText(line) : line,
 
     /** An issue of a step. A question may be a person's own, so it is never said in other words. */
     issueText: (message: string) =>

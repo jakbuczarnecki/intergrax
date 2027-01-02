@@ -12,6 +12,7 @@ import { useAction, useLoad } from "../shared/hooks";
 import { ActionFeedback, Load } from "../shared/parts";
 import { ScreenIntro } from "../shared/ScreenIntro";
 import { amountsText, type Result, type Scenario } from "./useCustomerMap";
+import { ServiceSentence } from "../shared/ServiceSentence";
 
 type View = Schemas["RediagnosisView"];
 
@@ -142,7 +143,9 @@ function Comparison({ delta }: { delta: NonNullable<View["comparison"]> }) {
   return (
     <>
       <Banner tone={delta.nothing_new ? "ok" : "warning"}>{delta.nothing_new ? t.nothingNew : t.somethingNew}</Banner>
-      <p>{delta.statement}</p>
+      <p>
+        <ServiceSentence message={delta.statement} source={delta.statement} />
+      </p>
       {delta.same_rules ? null : <p>{t.otherRules}</p>}
       <Table
         caption={t.items}

@@ -5,6 +5,7 @@ import { useLanguage, useTexts } from "../../language/context";
 import { formatMoment } from "../../language/format";
 import { Tech } from "../shared/parts";
 import type { Package } from "./useProposal";
+import { ServiceSentence } from "../shared/ServiceSentence";
 
 type Statement = Package["statements"][number];
 
@@ -41,7 +42,10 @@ export function Content({ item }: { item: Package }) {
           {part.note ? (
             <Tech>
               <p>
-                {t.serviceNote}: <span className="user-text">{part.note}</span>
+                {t.serviceNote}:{" "}
+                <span className="user-text">
+                  <ServiceSentence message={part.note} source={part.note} />
+                </span>
               </p>
             </Tech>
           ) : null}

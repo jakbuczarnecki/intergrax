@@ -13,6 +13,7 @@ import { Load, Tech } from "../shared/parts";
 import { EvidenceLinks } from "../shared/record";
 import { useParts } from "../shared/summaryParts";
 import { useCodes } from "../shared/serverCodes";
+import { ServiceSentence } from "../shared/ServiceSentence";
 
 /** The criteria in the words of the summary the run was made from; none when the run records no design version. */
 export async function criteriaOfRun(scope: Scope, runId: string): Promise<ReadonlyMap<string, string> | null> {
@@ -167,8 +168,12 @@ export function RuleChecks({ scope, runId }: { scope: Scope; runId: string }) {
                   <ul>
                     {unchecked.map(({ rule, run_note }) => (
                       <li key={`${rule.kind} ${rule.requirement_id}`} className="user-text">
-                        {rule.text} - {run_note}
-                        {rule.test_note ? `, ${serverText(rule.test_note)}` : ""}
+                        {rule.text} - <ServiceSentence message={run_note ?? ""} source={run_note} />
+                        {rule.test_note ? (
+                          <>
+                            , <ServiceSentence message={rule.test_note} />
+                          </>
+                        ) : null}
                       </li>
                     ))}
                   </ul>
@@ -199,7 +204,7 @@ export function RuleChecks({ scope, runId }: { scope: Scope; runId: string }) {
                             </p>
                           )),
                   },
-                  { header: t.thisRun, cell: (row) => (row.run_note ? serverText(row.run_note) : t.ranLinked) },
+                  { header: t.thisRun, cell: (row) => (row.run_note ? <ServiceSentence message={row.run_note} /> : t.ranLinked) },
                 ]}
               />
             </>

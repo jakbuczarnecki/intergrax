@@ -108,11 +108,12 @@ export function Code({ value, text }: { value: string; text?: string }) {
   );
 }
 
-export function NotAvailable({ what, why }: { what: string; why: string }) {
+export function NotAvailable({ what, why }: { what: string; why: ReactNode }) {
   const t = useTexts(sharedTexts);
   return (
     <p className="muted">
-      {t.notAvailable(what, why)}
+      {t.notAvailable(what, "")}
+      {why}
     </p>
   );
 }

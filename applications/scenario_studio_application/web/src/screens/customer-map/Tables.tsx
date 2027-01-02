@@ -4,6 +4,7 @@ import { mapTexts } from "../../language/catalog/screens/customerMap";
 import { useTexts } from "../../language/context";
 import { useWords } from "../shared/words";
 import type { CustomerMap } from "./useCustomerMap";
+import { ServiceSentence } from "../shared/ServiceSentence";
 
 export function Tables({ map }: { map: CustomerMap }) {
   const t = useTexts(mapTexts);
@@ -95,7 +96,7 @@ export function Tables({ map }: { map: CustomerMap }) {
         columns={[
           { header: t.gaps.scenario, cell: (row) => row.scenario_id },
           { header: t.gaps.source, cell: (row) => words(row.source) },
-          { header: t.gaps.detail, cell: (row) => row.detail },
+          { header: t.gaps.detail, cell: (row) => <ServiceSentence message={row.detail} code={row.code} source={row.detail} /> },
         ]}
       />
     </>

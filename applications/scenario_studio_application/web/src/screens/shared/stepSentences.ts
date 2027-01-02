@@ -11,8 +11,11 @@ const KEY_BY_SENTENCE = new Map(
   ]),
 );
 
+export const stepSentenceKey = (sentence: string) => KEY_BY_SENTENCE.get(sentence);
+
+/** Where only a string fits: the name of a button. */
 export function stepSentence(language: Language, sentence: string): string {
-  const key = language === "en" ? undefined : KEY_BY_SENTENCE.get(sentence);
+  const key = language === "en" ? undefined : stepSentenceKey(sentence);
   return key ? stepSentenceTexts[language][key] : codesIn(language).serverText(sentence);
 }
 

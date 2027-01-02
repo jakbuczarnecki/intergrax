@@ -14,6 +14,8 @@ import { useSteps, type StepView } from "./useSteps";
 import { useCodes } from "../screens/shared/serverCodes";
 import { useStepSentence } from "../screens/shared/stepSentences";
 import { OldContent } from "../screens/shared/parts";
+import { ServiceSentence } from "../screens/shared/ServiceSentence";
+import { OPEN_QUESTION } from "../language/catalog/codes/phrases";
 
 const ISSUES_IN_VIEW = 5;
 
@@ -62,14 +64,14 @@ function Context({ step }: { step: StepView }) {
   return (
     <>
       <h2>{t.whyHeading}</h2>
-      <p>{said(step.purpose)}</p>
+      <p><ServiceSentence message={step.purpose} /></p>
       <p>
         {step.status ? <StepStatusChip status={step.status} /> : <StatusChip tone="neutral" label={t.statusUnknown} />}
       </p>
-      {step.reason ? <p>{said(step.reason)}</p> : null}
+      {step.reason ? <p><ServiceSentence message={step.reason} /></p> : null}
       {step.since ? <p>{t.since(formatMoment(language, step.since))}</p> : null}
       <h3>{t.needed}</h3>
-      <p>{said(step.needed)}</p>
+      <p><ServiceSentence message={step.needed} /></p>
       <h2>{t.issuesHeading}</h2>
       <Issues issues={step.issues} />
       <h2>{t.evidenceHeading}</h2>
@@ -94,7 +96,6 @@ function Context({ step }: { step: StepView }) {
 function Issues({ issues }: { issues: StepView["issues"] }) {
   const t = useTexts(shellTexts);
   const { issueText } = useCodes();
-  const said = useStepSentence();
   if (issues.length === 0) {
     return <p className="muted">{t.noIssue}</p>;
   }
@@ -102,7 +103,11 @@ function Issues({ issues }: { issues: StepView["issues"] }) {
     <ul>
       {issues.map((issue, index) => (
         <li key={index} className="user-text">
-          {said(issueText(issue.message))}
+          {issue.message.startsWith(OPEN_QUESTION) ? (
+            issueText(issue.message)
+          ) : (
+            <ServiceSentence message={issue.message} code={issue.code ?? undefined} source={issueText(issue.message)} />
+          )}
         </li>
       ))}
     </ul>
