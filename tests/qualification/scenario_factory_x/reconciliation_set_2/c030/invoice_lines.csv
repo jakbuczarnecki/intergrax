@@ -1,0 +1,6 @@
+invoice_id,line_no,project_id,role,period_from,period_to,hours,hourly_rate,currency,document_type,corrects_invoice_id
+G,1,PR-1,dev,2026-03-01,2026-03-31,8,180.00,PLN,INVOICE,
+G,2,PR-1,lead,2026-03-01,2026-03-31,2,260.00,PLN,INVOICE,
+H,1,PR-10,dev,2026-03-01,2026-03-31,8,230.00,PLN,INVOICE,
+H,2,PR-10,qa,2026-03-01,2026-03-31,7,140.00,PLN,INVOICE,
+I,1,PR-11,dev,2026-03-01,2026-03-31,8,200.00,PLN,INVOICE,

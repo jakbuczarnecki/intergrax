@@ -1,0 +1,6 @@
+invoice_id,line_no,project_id,role,period_from,period_to,hours,hourly_rate,currency,document_type,corrects_invoice_id
+Z1,1,J1,eng,2026-02-01,2026-02-28,150,11760.00,JPY,INVOICE,
+Z1,2,J1,mgr,2026-02-01,2026-02-28,16,17000.00,JPY,INVOICE,
+Z2,1,J2,eng,2026-02-01,2026-02-28,18,12500.00,JPY,INVOICE,
+Z3,1,J3,eng,2026-02-10,2026-02-28,8,11000.00,JPY,INVOICE,
+Z3,2,J3,mgr,2026-02-01,2026-02-28,3,16000.00,JPY,INVOICE,

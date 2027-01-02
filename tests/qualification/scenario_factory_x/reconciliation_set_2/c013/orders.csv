@@ -1,0 +1,6 @@
+order_id,line_no,supplier_id,item_id,quantity,unit_price,currency,ordered_on
+F1,1,G,DIESEL,5000,1.05,USD,2026-02-25
+F1,2,G,ADDITIVE,25.5,16.00,USD,2026-02-25
+F1,3,G,OIL,200,4.40,USD,2026-02-25
+F1,4,G,GREASE,40,6.00,USD,2026-02-25
+F1,5,G,COOLANT,100,3.00,USD,2026-02-25

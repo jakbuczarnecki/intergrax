@@ -1,0 +1,33 @@
+{
+ "losses": [
+  {
+   "kind": "OVERPRICED",
+   "records": [
+    "invoices.csv:G1:1"
+   ],
+   "amount": "30.00"
+  },
+  {
+   "kind": "DUPLICATE_BILLING",
+   "records": [
+    "invoices.csv:G3:1"
+   ],
+   "amount": "270.00"
+  },
+  {
+   "kind": "NO_ORDER",
+   "records": [
+    "invoices.csv:G2:3"
+   ],
+   "amount": "25.00"
+  }
+ ],
+ "undecided": [
+  {
+   "records": [
+    "invoices.csv:G1:2"
+   ],
+   "why": "no order reference and two order lines of this supplier and item at different prices"
+  }
+ ]
+}

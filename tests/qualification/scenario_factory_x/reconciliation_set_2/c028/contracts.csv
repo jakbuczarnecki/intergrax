@@ -1,0 +1,6 @@
+contract_id,project_id,role,hourly_rate,currency,valid_from,valid_to,monthly_hours_cap
+K1,I,dev,88.00,EUR,2026-01-01,2026-12-31,160
+K2,I,qa,66.00,EUR,2026-01-01,2026-12-31,160
+K3,I,pm,105.00,EUR,2026-01-01,2026-12-31,160
+K4,I,ux,92.00,EUR,2026-01-01,2026-12-31,160
+K5,I,ops,72.00,EUR,2026-01-01,2026-12-31,160

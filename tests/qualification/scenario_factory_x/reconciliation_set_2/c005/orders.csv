@@ -1,0 +1,6 @@
+order_id,line_no,supplier_id,item_id,quantity,unit_price,currency,ordered_on
+M1,1,H,VALVE,50,120.00,CHF,2026-02-16
+M1,2,H,GASKET,500,0.90,CHF,2026-02-16
+M1,3,H,FLANGE,50,45.00,CHF,2026-02-16
+M2,1,H,VALVE,20,120.00,CHF,2026-03-02
+M2,2,H,BOLTSET,100,8.00,CHF,2026-03-02

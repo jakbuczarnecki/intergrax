@@ -1,0 +1,32 @@
+{
+ "losses": [
+  {
+   "kind": "UNBILLED_WORK",
+   "records": [
+    "time_entries.csv:b"
+   ],
+   "amount": "600.00"
+  },
+  {
+   "kind": "UNDERBILLED_RATE",
+   "records": [
+    "invoice_lines.csv:Y:1"
+   ],
+   "amount": "160.00"
+  }
+ ],
+ "undecided": [
+  {
+   "records": [
+    "time_entries.csv:c"
+   ],
+   "why": "two contracts fit S dev on this day at different rates"
+  },
+  {
+   "records": [
+    "time_entries.csv:d"
+   ],
+   "why": "two contracts fit S dev on this day at different rates"
+  }
+ ]
+}

@@ -1,0 +1,38 @@
+{
+ "losses": [
+  {
+   "kind": "UNBILLED_WORK",
+   "records": [
+    "time_entries.csv:d"
+   ],
+   "amount": "420.00"
+  },
+  {
+   "kind": "UNDERBILLED_RATE",
+   "records": [
+    "invoice_lines.csv:Q:2"
+   ],
+   "amount": "25.00"
+  }
+ ],
+ "undecided": [
+  {
+   "records": [
+    "invoice_lines.csv:P:1"
+   ],
+   "why": "billed in USD against a EUR contract"
+  },
+  {
+   "records": [
+    "invoice_lines.csv:Q:1"
+   ],
+   "why": "billed in EUR against a USD contract"
+  },
+  {
+   "records": [
+    "time_entries.csv:f"
+   ],
+   "why": "not billed and the contract is in USD"
+  }
+ ]
+}

@@ -1,0 +1,15 @@
+entry_id,project_id,person_id,role,worked_on,hours,billable
+t01,A,kim,eng,2026-04-06,10,yes
+t02,A,kim,eng,2026-04-07,10,yes
+t03,A,lou,eng,2026-04-13,10,yes
+t04,A,kim,eng,2026-04-14,10,yes
+t05,A,lou,eng,2026-04-20,10,yes
+t06,A,kim,eng,2026-05-04,12,yes
+t07,A,lou,eng,2026-05-11,12,yes
+t08,A,kim,eng,2026-05-18,12,yes
+t09,A,mia,ux,2026-04-08,6,yes
+t10,A,mia,ux,2026-05-06,9,yes
+t11,B,ned,eng,2026-04-02,8,yes
+t12,B,ned,eng,2026-04-03,8,yes
+t13,B,ola,ops,2026-05-20,4,yes
+t14,A,ola,ops,2026-04-10,3,no

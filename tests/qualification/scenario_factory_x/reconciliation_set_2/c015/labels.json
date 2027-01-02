@@ -1,0 +1,33 @@
+{
+ "losses": [
+  {
+   "kind": "NO_ORDER",
+   "records": [
+    "invoices.csv:z1:3"
+   ],
+   "amount": "150.00"
+  },
+  {
+   "kind": "OVERPRICED",
+   "records": [
+    "invoices.csv:z2:1"
+   ],
+   "amount": "600.00"
+  },
+  {
+   "kind": "NO_ORDER",
+   "records": [
+    "invoices.csv:z3:1"
+   ],
+   "amount": "1780.00"
+  },
+  {
+   "kind": "NO_ORDER",
+   "records": [
+    "invoices.csv:z4:1"
+   ],
+   "amount": "630.00"
+  }
+ ],
+ "undecided": []
+}

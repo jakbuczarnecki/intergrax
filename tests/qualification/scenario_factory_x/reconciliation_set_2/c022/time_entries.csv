@@ -1,0 +1,11 @@
+entry_id,project_id,person_id,role,worked_on,hours,billable
+a,S,eli,dev,2026-07-03,8,yes
+b,S,eli,dev,2026-07-08,8,yes
+c,S,eli,dev,2026-07-20,8,yes
+d,S,eli,dev,2026-07-24,8,yes
+e,S,fay,qa,2026-07-09,6,yes
+f,T,gus,dev,2026-07-02,8,yes
+g,T,gus,dev,2026-07-21,8,yes
+h,T,hal,ops,2026-07-06,5,yes
+i,T,hal,ops,2026-07-30,5,yes
+j,T,ivy,qa,2026-07-16,4,yes

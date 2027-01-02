@@ -1,0 +1,33 @@
+{
+ "losses": [
+  {
+   "kind": "UNDERBILLED_RATE",
+   "records": [
+    "invoice_lines.csv:Z1:2"
+   ],
+   "amount": "16000.00"
+  },
+  {
+   "kind": "UNBILLED_WORK",
+   "records": [
+    "time_entries.csv:f3"
+   ],
+   "amount": "112500.00"
+  },
+  {
+   "kind": "UNBILLED_WORK",
+   "records": [
+    "time_entries.csv:g1"
+   ],
+   "amount": "74000.00"
+  },
+  {
+   "kind": "UNBILLED_WORK",
+   "records": [
+    "time_entries.csv:h3"
+   ],
+   "amount": "88000.00"
+  }
+ ],
+ "undecided": []
+}

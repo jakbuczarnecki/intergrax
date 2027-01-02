@@ -1,0 +1,6 @@
+receipt_id,order_id,line_no,quantity,received_on
+G1,PO10,1,80,2026-03-02
+G2,PO10,2,12,2026-03-02
+G3,PO10,3,50,2026-03-02
+G4,PO11,1,80,2026-03-18
+G5,PO11,2,12,2026-03-18

@@ -1,0 +1,6 @@
+order_id,line_no,supplier_id,item_id,quantity,unit_price,currency,ordered_on
+L1,1,X,OAK,100,210.00,SEK,2026-02-12
+L1,2,X,PINE,100,95.00,SEK,2026-02-12
+L1,3,X,PINE,100,95.00,SEK,2026-02-12
+L1,4,Y,OAK,50,225.00,SEK,2026-02-12
+L1,5,X,BIRCH,60,150.00,SEK,2026-02-12

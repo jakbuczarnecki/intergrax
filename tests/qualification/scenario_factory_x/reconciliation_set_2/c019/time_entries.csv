@@ -1,0 +1,13 @@
+entry_id,project_id,person_id,role,worked_on,hours,billable
+a1,M1,pat,analyst,2026-06-02,8,yes
+a2,M1,pat,analyst,2026-06-03,8,yes
+a3,M1,pat,analyst,2026-06-04,8,yes
+a4,M1,pat,analyst,2026-06-09,5,yes
+b1,M1,quinn,lead,2026-06-05,6,yes
+b2,M1,quinn,lead,2026-06-16,7,yes
+c1,M2,rae,analyst,2026-06-10,7,yes
+c2,M2,rae,analyst,2026-06-22,8,yes
+d1,M2,sol,dev,2026-06-11,6,yes
+d2,M2,sol,dev,2026-06-12,6,no
+e1,M3,tess,dev,2026-06-18,10,yes
+e2,M3,tess,dev,2026-06-19,4,yes

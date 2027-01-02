@@ -1,0 +1,26 @@
+{
+ "losses": [
+  {
+   "kind": "OVERPRICED",
+   "records": [
+    "invoices.csv:W1:1"
+   ],
+   "amount": "200.00"
+  },
+  {
+   "kind": "OVERBILLED_QUANTITY",
+   "records": [
+    "invoices.csv:W1:1"
+   ],
+   "amount": "13.23"
+  },
+  {
+   "kind": "OVERBILLED_QUANTITY",
+   "records": [
+    "invoices.csv:W2:2"
+   ],
+   "amount": "2.40"
+  }
+ ],
+ "undecided": []
+}

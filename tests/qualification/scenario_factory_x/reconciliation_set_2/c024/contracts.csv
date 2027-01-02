@@ -1,0 +1,6 @@
+contract_id,project_id,role,hourly_rate,currency,valid_from,valid_to,monthly_hours_cap
+K1,W,dev,900.00,SEK,2026-01-01,2026-12-31,160
+K2,W,qa,700.00,SEK,2026-01-01,2026-12-31,160
+K3,W,pm,1100.00,SEK,2026-01-01,2026-12-31,160
+K4,X,dev,950.00,SEK,2026-01-01,2026-12-31,20
+K5,X,ops,600.00,SEK,2026-01-01,2026-12-31,160

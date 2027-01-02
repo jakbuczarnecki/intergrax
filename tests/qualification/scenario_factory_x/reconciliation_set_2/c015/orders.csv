@@ -1,0 +1,6 @@
+order_id,line_no,supplier_id,item_id,quantity,unit_price,currency,ordered_on
+R1,1,S1,CHAIR,20,340.00,PLN,2026-02-13
+R1,2,S1,DESK,10,890.00,PLN,2026-02-13
+R2,1,S2,CHAIR,20,310.00,PLN,2026-02-16
+R2,2,S2,SHELF,15,120.00,PLN,2026-02-16
+R3,1,S1,LAMP,30,65.00,PLN,2026-02-19
