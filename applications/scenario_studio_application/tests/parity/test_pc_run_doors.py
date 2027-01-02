@@ -137,6 +137,9 @@ def test_the_deployment_read_says_who_suspended_it_when_and_why(world: World, do
     after = _call(world, door, "sfx.read_deployment", body)["record"]
 
     assert (before["state"], before["suspension"]) == ("ACTIVE", None)
+    assert (before["resume_possible"], after["resume_possible"]) == (False, True)
+    assert before["deployment"]["package"]["package_version"] == "1.1.0"
+    assert before["deployment"]["environment_class"] == "LAB"
     assert after["state"] == "SUSPENDED"
     assert after["suspension"]["incident_id"] == incident_id
     assert after["suspension"]["suspended_by"]["principal_id"] == PERSON.principal_id

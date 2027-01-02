@@ -106,6 +106,8 @@ class DeploymentView(SfxContractModel):
     #: ``NOT_RECORDED``: no state is recorded, so nothing starts; it is not reported as active.
     state: Literal["ACTIVE", "SUSPENDED", "NOT_RECORDED"]
     suspension: Suspension | None
+    #: ``sfx.deployment_resume`` has something to lift: suspended, and its incident record is there.
+    resume_possible: bool
 
 
 def _read_deployment(ports: SfxPorts, command: ReadDeploymentCommand, context: SfxRequestContext) -> SfxResult:
@@ -114,7 +116,12 @@ def _read_deployment(ports: SfxPorts, command: ReadDeploymentCommand, context: S
     board = bound(ports.suspensions, "suspension board")
     record = read_deployment(records, scope, command.scenario_id, command.deployment_id)
     state, suspension = _state(records, board, scope, record)
-    view = DeploymentView(deployment=record, state=state, suspension=suspension)
+    view = DeploymentView(
+        deployment=record,
+        state=state,
+        suspension=suspension,
+        resume_possible=suspension is not None and suspension.suspended_by is not None,
+    )
     return view_result("sfx.read_deployment", view.schema_version, view)
 
 
