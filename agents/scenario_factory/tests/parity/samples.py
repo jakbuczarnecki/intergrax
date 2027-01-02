@@ -67,6 +67,10 @@ def _ref(schema_id: str, artifact_id: str) -> dict[str, Any]:
     return {"schema_id": schema_id, "artifact_id": artifact_id, "version": 1, "canonical_digest": _DIGEST}
 
 
+def _deployed(version: str) -> dict[str, str]:
+    return {"package_id": "echo-scenario", "package_version": version, "package_checksum": "sha256:" + "0" * 64}
+
+
 def _scenario(**extra: Any) -> dict[str, Any]:
     return {"workspace_id": WORKSPACE, "scenario_id": "ref1", **extra}
 
@@ -329,6 +333,14 @@ SAMPLES: Final[dict[str, Callable[[Door], dict[str, Any]]]] = {
         offers=[],
         uses=[],
         states_no_links=True,
+    ),
+    "sfx.deploy": lambda _: _scenario(
+        deployment_id="dep-1",
+        environment_class="LAB",
+        package=_deployed("1.1.0"),
+        decision_id="decision-new",
+        rollback={"package": _deployed("1.0.0"), "decision_id": "decision-old"},
+        start={"schedule": None, "event_types": [], "person": True},
     ),
     "sfx.deployment_suspend": lambda _: _scenario(deployment_id="dep-1", cause_code="wrong-results"),
     "sfx.incident_assess": lambda _: _scenario(incident_id="inc-1", evidence=[]),
