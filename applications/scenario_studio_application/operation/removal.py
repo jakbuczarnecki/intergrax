@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from scenario_studio_application.host.resources import long_path
-from scenario_studio_application.operation.backup import is_store_entry, is_transient
+from scenario_studio_application.operation.backup import is_store_entry, is_transient, lies_within
 from scenario_studio_application.operation.deletions import read_deletions
 from scenario_studio_application.operation.errors import OperationRefused
 from scenario_studio_application.operation.ledger import export_deletions
@@ -66,24 +66,35 @@ def _delete(path: Path) -> None:
         path.unlink(missing_ok=True)
 
 
-def remove(plan: RemovalPlan, *, confirm: str, deletions_out: Path | None = None) -> None:
-    """``confirm`` names the installation; refused while a host runs."""
-    if confirm != plan.installation_id:
-        raise OperationRefused("sfx.remove.not_confirmed", "--confirm does not name this installation")
-    with maintenance_lock(plan.data):
-        if read_deletions(plan.data):
-            if deletions_out is None or deletions_out.resolve().is_relative_to(plan.data.resolve()):
-                raise OperationRefused(
-                    "sfx.remove.keep_deletions",
-                    "customer data was deleted here: name --deletions-out outside the data directory",
-                )
-            export_deletions(plan.data, deletions_out)
-        # The marker goes last, so an interrupted removal can be repeated.
+def _remove_stores(plan: RemovalPlan) -> None:
+    """The marker goes last, so an interrupted removal can be repeated."""
+    try:
         stores = [path for path in sorted(plan.data.iterdir()) if not is_transient(path.name) and is_store_entry(path)]
         for path in sorted(stores, key=lambda item: item.name == MARKER):
             _delete(path)
         if plan.workspace is not None and plan.workspace.is_dir():
             for path in sorted(plan.workspace.iterdir()):
                 _delete(path)
+    except OSError as error:
+        raise OperationRefused(
+            "sfx.remove.incomplete",
+            f"a file is in use or cannot be removed ({type(error).__name__}); close the program holding it and "
+            "repeat the command",
+        ) from None
+
+
+def remove(plan: RemovalPlan, *, confirm: str, deletions_out: Path | None = None) -> None:
+    """``confirm`` names the installation; refused while a host runs."""
+    if confirm != plan.installation_id:
+        raise OperationRefused("sfx.remove.not_confirmed", "--confirm does not name this installation")
+    with maintenance_lock(plan.data):
+        if read_deletions(plan.data):
+            if deletions_out is None or lies_within(deletions_out, plan.data):
+                raise OperationRefused(
+                    "sfx.remove.keep_deletions",
+                    "customer data was deleted here: name --deletions-out outside the data directory",
+                )
+            export_deletions(plan.data, deletions_out)
+        _remove_stores(plan)
     shutil.rmtree(plan.data / HOSTS_DIR, ignore_errors=True)
     (plan.data / MAINTENANCE_LOCK).unlink(missing_ok=True)

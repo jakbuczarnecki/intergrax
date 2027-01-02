@@ -81,6 +81,11 @@ def is_store_entry(path: Path) -> bool:
     return path.is_file() and (path.name in (MARKER, RESTORE_RECORD) or _is_database(path))
 
 
+def lies_within(path: Path, directory: Path) -> bool:
+    """Both sides resolved the same way: a long-path prefix on one of them must not hide it."""
+    return long_path(path).resolve().is_relative_to(long_path(directory).resolve())
+
+
 def is_transient(name: str) -> bool:
     return name in (HOSTS_DIR, MAINTENANCE_LOCK) or name.endswith(_SKIPPED_SUFFIXES)
 
@@ -117,7 +122,7 @@ def back_up(data_dir: Path, out_dir: Path, workspace_root: Path | None = None) -
     workspace = None if workspace_root is None else long_path(workspace_root)
     if not data.is_dir():
         raise OperationRefused("sfx.backup.no_data", "the data directory does not exist")
-    if out.is_relative_to(data) or (workspace is not None and out.is_relative_to(workspace)):
+    if lies_within(out, data) or (workspace is not None and lies_within(out, workspace)):
         raise OperationRefused("sfx.backup.inside", "the backup directory lies inside what it would copy")
     if out.exists() and (not out.is_dir() or any(out.iterdir())):
         raise OperationRefused("sfx.backup.not_empty", "the backup directory must be new or empty")

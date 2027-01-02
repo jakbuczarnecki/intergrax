@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import gc
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -112,6 +113,8 @@ def installation(data: Path) -> Iterator[Installation]:
     finally:
         host.close()
         release()
+        # A platform store leaves its connection to the collector; a real host's ends with its process.
+        gc.collect()
 
 
 def holds_marker(data: Path) -> int:
