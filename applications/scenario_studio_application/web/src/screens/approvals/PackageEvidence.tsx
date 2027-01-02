@@ -134,10 +134,10 @@ export function Changes({ reviewed }: { reviewed: Reviewed }) {
                 </p>
                 <DescriptionList>
                   <Term name="Before">
-                    <Side text={change.before} />
+                    <Side text={change.before} name={change.key} />
                   </Term>
                   <Term name="After">
-                    <Side text={change.after} />
+                    <Side text={change.after} name={change.key} />
                   </Term>
                 </DescriptionList>
               </li>

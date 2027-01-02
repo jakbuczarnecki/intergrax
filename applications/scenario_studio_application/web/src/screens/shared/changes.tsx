@@ -49,7 +49,7 @@ export function ChangedPart({ change }: { change: Change }) {
 }
 
 /** One side of a change. The service sends it as JSON text; text that is no JSON is shown as it is. */
-export function Side({ text }: { text: string | null }) {
+export function Side({ text, name }: { text: string | null; name?: string }) {
   if (text === null) {
     return <>not there</>;
   }
@@ -62,7 +62,7 @@ export function Side({ text }: { text: string | null }) {
   const structured = typeof value === "object" && value !== null;
   return (
     <div className="user-text">
-      <Fields value={value} />
+      <Fields value={value} {...(name === undefined ? {} : { name })} />
       {structured ? (
         <Tech>
           <code>{text}</code>

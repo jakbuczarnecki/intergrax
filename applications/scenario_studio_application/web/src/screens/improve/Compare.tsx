@@ -76,8 +76,8 @@ export function Compare({
             columns={[
               { header: "Part", cell: (row) => <ChangedPart change={row} /> },
               { header: "Change", cell: (row) => words(row.change) },
-              { header: "Before", cell: (row) => <Side text={row.before} /> },
-              { header: "After", cell: (row) => <Side text={row.after} /> },
+              { header: "Before", cell: (row) => <Side text={row.before} name={row.key} /> },
+              { header: "After", cell: (row) => <Side text={row.after} name={row.key} /> },
               {
                 header: "Test cases affected",
                 cell: (row) =>

@@ -175,6 +175,7 @@ const PHRASES: ReadonlyArray<[RegExp, string]> = [
   [/\bpassing SANDBOX_CERTIFIED record\b/g, "passing record of certification in the sandbox"],
   [/\bSANDBOX_CERTIFIED\b/g, "certified in the sandbox"],
   [/\bPASS or FAIL\b/g, "passed or failed"],
+  [/\ba PASS\b/g, "a passing result"],
   [/\bPASS\b/g, "passing"],
 ];
 
@@ -243,9 +244,20 @@ const SERVICE_LIMITATION = [
 export const limitationText = (line: string) =>
   SERVICE_LIMITATION.some((written) => written.test(line)) ? serverText(line) : line;
 
+/** An open question: without the mark of the service in front, and otherwise exactly as it was written. */
+export const openQuestionText = (question: string) => question.replace(/^\[gap:[^\]]+\] /, "");
+
+const OPEN_QUESTION = "Open question: ";
+
+/** An issue of a step. A question may be a person's own, so it is never said in other words. */
+export const issueText = (message: string) =>
+  message.startsWith(OPEN_QUESTION)
+    ? OPEN_QUESTION + openQuestionText(message.slice(OPEN_QUESTION.length))
+    : serverText(message);
+
 /** The headline of a refusal: without the code in front and with the names of the service said in words. */
 export function errorText(message: string): string {
-  const said = serverText(message.replace(/^sfx(?:\.[a-z_]+)+: /, "")).replace(
+  const said = serverText(message.replace(/^sfx(?:\.[a-z_]+)+: /, "").replace(/\bsfx\.([a-z_]+)\.v\d+\b/g, "$1")).replace(
     /\b[a-z]+(?:_[a-z0-9]+)+\b/g,
     (name) => own(PART_NAMES, name)?.toLowerCase() ?? name.replaceAll("_", " "),
   );

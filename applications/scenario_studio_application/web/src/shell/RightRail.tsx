@@ -9,7 +9,7 @@ import { OpenRecord } from "../screens/shared/record";
 import { StepStatusChip } from "../screens/shared/ScenarioState";
 import type { StepSlug } from "../screens/shared/steps";
 import { useSteps, type StepView } from "./useSteps";
-import { serverText } from "../screens/shared/serverCodes";
+import { issueText, serverText } from "../screens/shared/serverCodes";
 import { OldContent } from "../screens/shared/parts";
 
 const ISSUES_IN_VIEW = 5;
@@ -92,7 +92,7 @@ function Issues({ issues }: { issues: StepView["issues"] }) {
     <ul>
       {issues.map((issue, index) => (
         <li key={index} className="user-text">
-          {serverText(issue.message)}
+          {issueText(issue.message)}
         </li>
       ))}
     </ul>

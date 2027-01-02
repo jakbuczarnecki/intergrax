@@ -10,6 +10,7 @@ import { listArtifacts, listVersions, notFound, readVersion, type Scope, type Ve
 import { useLoad, useScope } from "./hooks";
 import { Load, NotAvailable, Tech } from "./parts";
 import { effectWords } from "./designWords";
+import { codeText, limitationText, openQuestionText, serverText } from "./serverCodes";
 import { partName } from "./summaryParts";
 import { label, words } from "./words";
 
@@ -34,8 +35,31 @@ const READABLE = new Set([
 /** A member of a record by its name on the other screens. */
 const fieldName = (name: string) => (partName(name) === name ? label(name) : partName(name));
 
-/** `say` gives the words of a code whose meaning depends on the member it stands in. */
-export function Fields({ value, say = words }: { value: unknown; say?: (code: string) => string }) {
+const asWritten = (text: string) => text;
+
+/** Members that hold what a person or a document says: shown as written, also when the text equals a code. */
+const WRITTEN =
+  "answer_text_untrusted business_objective concern constraints description domain evaluation_goal expected_outcome measured_by model name objective problem_text_untrusted provider purpose question_text role statement tags text_untrusted title".split(
+    " ",
+  );
+
+/** A reason is typed by a person or is a code of the service, which has a separator in it and no space. */
+const reasonText = (reason: string) => (/^[a-z]+[_.:]\S+$/.test(reason) ? codeText(reason) : reason);
+
+/** How the text of a member is said, where that depends on the member; every other member holds a code or an ID. */
+const SAY = new Map<string, (text: string) => string>([
+  ...WRITTEN.map((name) => [name, asWritten] as const),
+  ["side_effect", effectWords],
+  ["limitations", limitationText],
+  ["known_limitations", limitationText],
+  ["open_questions", openQuestionText],
+  ["reason", reasonText],
+  ["rationale", serverText],
+  ["message", serverText],
+]);
+
+/** `name` is the member the value stands in: it decides whether a text is a code or what a person wrote. */
+export function Fields({ value, name = "" }: { value: unknown; name?: string }) {
   if (Array.isArray(value)) {
     return value.length === 0 ? (
       <span className="muted">none</span>
@@ -43,7 +67,7 @@ export function Fields({ value, say = words }: { value: unknown; say?: (code: st
       <ul>
         {value.map((item, index) => (
           <li key={index}>
-            <Fields value={item} />
+            <Fields value={item} name={name} />
           </li>
         ))}
       </ul>
@@ -52,10 +76,10 @@ export function Fields({ value, say = words }: { value: unknown; say?: (code: st
   if (typeof value === "object" && value !== null) {
     return (
       <DescriptionList>
-        {Object.entries(value).map(([name, item]) => (
-          <div key={name}>
-            <Term name={fieldName(name)}>
-              <Fields value={item} say={name === "side_effect" ? effectWords : words} />
+        {Object.entries(value).map(([member, item]) => (
+          <div key={member}>
+            <Term name={fieldName(member)}>
+              <Fields value={item} name={member} />
             </Term>
           </div>
         ))}
@@ -65,6 +89,7 @@ export function Fields({ value, say = words }: { value: unknown; say?: (code: st
   if (value === null || value === undefined) {
     return <span className="muted">not recorded</span>;
   }
+  const say = SAY.get(name) ?? words;
   return <>{typeof value === "string" ? say(value) : typeof value === "boolean" ? (value ? "yes" : "no") : String(value)}</>;
 }
 

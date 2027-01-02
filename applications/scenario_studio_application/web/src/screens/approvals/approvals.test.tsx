@@ -143,6 +143,27 @@ describe("approval inbox (SCR-08)", () => {
     expect(screen.getByText("Reason: Checked")).toBeTruthy();
   });
 
+  it("shows the IDs and says so when the titles cannot be read, and reads them again", async () => {
+    let down = true;
+    host({
+      list_scenarios: () =>
+        down
+          ? new Refusal(503, "sfx.store.unavailable", "down")
+          : {
+              workspace_id: "ws-1",
+              scenarios: [{ ...summary, title: "Invoice matching" }],
+              next_after_scenario_id: null,
+            },
+    });
+    open("/approvals");
+    expect(await screen.findAllByRole("link", { name: "inv, design version 1" })).toHaveLength(2);
+    expect(await screen.findByText(/sfx\.store\.unavailable/)).toBeTruthy();
+    down = false;
+    press("Try again");
+    expect(await screen.findAllByRole("link", { name: "Invoice matching, design version 1" })).toHaveLength(2);
+    expect(screen.queryByText(/sfx\.store\.unavailable/)).toBeNull();
+  });
+
   it("says when nothing waits, shows loading and a refusal", async () => {
     host({
       list_pending_approvals: () => ({ workspace_id: "ws-1", pending: [], next_after_scenario_id: null }),

@@ -1,6 +1,6 @@
 // The codes the Python writers put into plain string fields; the contract does not list them, so they are listed here.
 import { describe, expect, it } from "vitest";
-import { codeText, codeWords, errorText, limitationText, missingReason, partWords, serverText, UNKNOWN_CODE } from "./serverCodes";
+import { codeText, codeWords, errorText, issueText, limitationText, missingReason, partWords, serverText, UNKNOWN_CODE } from "./serverCodes";
 import { CHECK_IDS } from "./words";
 
 const WRITTEN = [
@@ -33,10 +33,23 @@ describe("the headline of a refusal", () => {
     ["sfx.spec.goal_without_acceptance_truth: stated goal 1 has no acceptance truth", "stated goal 1 has no acceptance truth"],
     ["certification is of the current SANDBOX_TESTED record", 'certification is of the current "Tested in the sandbox" record'],
     ["the sandbox_certification of the blueprint is missing", "the certification in the sandbox of the design is missing"],
+    ["a PASS needs a passing evaluation", "a passing result needs a passing evaluation"],
+    ["not a valid sfx.mission_command.v1", "not a valid mission command"],
     ["The API refused the token", "The API refused the token"],
     ["A result exists already.", "A result exists already."],
   ])("%s", (written, said) => {
     expect(errorText(written)).toBe(said);
+  });
+});
+
+describe("an issue of a step", () => {
+  it.each([
+    ["Open question: [gap:goals] No measurable goal is stated.", "Open question: No measurable goal is stated."],
+    ["Open question: [gap:truth:goal-1] Goal goal-1 has no truth.", "Open question: Goal goal-1 has no truth."],
+    ["Open question: Which CLIENT data may be used?", "Open question: Which CLIENT data may be used?"],
+    ["The record is SANDBOX_TESTED", 'The record is "Tested in the sandbox"'],
+  ])("%s", (written, said) => {
+    expect(issueText(written)).toBe(said);
   });
 });
 
