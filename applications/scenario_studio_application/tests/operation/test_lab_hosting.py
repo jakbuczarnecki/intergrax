@@ -303,7 +303,11 @@ def _seed(ports: SfxPorts, documents: DurableStore, installation: Path, outside:
             plan_approval=approval_of(measurement_plan),
             rollback=RollbackTarget(package=earlier, decision_id=_EARLIER_DECISION),
             start=StartPlan.model_validate(
-                {"schedule": {**schedule, "start_at": start_at.isoformat()}, "event_types": (), "person": True}
+                {
+                    "schedule": {**schedule, "start_at": start_at.isoformat()},
+                    "event_types": ("effect.measured",),
+                    "person": True,
+                }
             ),
         ),
         deployed_by=author,
@@ -501,9 +505,9 @@ def test_a_package_that_is_not_the_scaffold_is_not_loaded(
 
     _with_ports(installed.data, None, rebuilt)
 
-    _serve(installed.settings(), lambda _app, _seen: "sfx.deployment.package_not_scaffold" in caplog.text)
+    _refusal(installed, "sfx.deployment.package_not_scaffold")
 
-    assert _artifacts(installed, "sandbox-run") == []
+    assert "sfx.deployment.package_not_scaffold" in caplog.text
 
 
 @pytest.mark.parametrize(

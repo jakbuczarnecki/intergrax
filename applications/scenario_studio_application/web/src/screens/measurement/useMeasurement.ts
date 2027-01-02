@@ -11,7 +11,7 @@ type Approval = Schemas["ScenarioApprovalRef"];
 export function useMeasurement(scenarioId: string) {
   const { client, workspace } = useSession();
   const target = { workspace_id: workspace, scenario_id: scenarioId };
-  // The service lists no approval of a plan: those given here are held and shown against their version.
+  // The service shows the approvals it recorded; those just given are also sent, so both appear at their version.
   const [held, setHeld] = useDraft<Approval[]>(`plan-approvals:${scenarioId}`, [], { unsaved: false });
   const plans = useLoad(
     `plans ${workspace} ${scenarioId}`,

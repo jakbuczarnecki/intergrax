@@ -29,7 +29,7 @@ from intergrax.fastapi_core.auth.providers.jwt.provider import JwtAuthProvider
 from intergrax.fastapi_core.config import ApiConfig
 from intergrax.integrations.contracts.identity_provider import IdentityProviderBackend
 
-from scenario_studio_application.host.composition import StudioResources, compose_ports
+from scenario_studio_application.host.composition import StudioResources, compose_ports, with_rediagnosis_starter
 from scenario_studio_application.host.identity import IdentityProviderJwtVerifier, build_harness_auth
 from scenario_studio_application.host.language_model import NOT_CONFIGURED, resolve_discovery_model
 from scenario_studio_application.host.malware import MICROSOFT_DEFENDER, build_malware_scanner
@@ -188,9 +188,10 @@ def create_scenario_studio_application(
         malware_scanner=malware_scanner,
         discovery_model=discovery_model,
     )
+    worker_state, loop = compose_host_worker(settings, resources, ports, hosting, tenant_id=tenant_id)
+    ports = with_rediagnosis_starter(ports, worker_state.starter)
     layer = build_service_layer(ports)
     register_sfx_routes(app, layer, harness_auth, host_tenant_id=tenant_id)
-    worker_state, loop = compose_host_worker(settings, resources, ports, hosting, tenant_id=tenant_id)
     app.state.scenario_studio_worker = worker_state
     register_readiness(
         app,

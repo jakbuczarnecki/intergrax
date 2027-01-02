@@ -74,7 +74,7 @@ const handlers = (more: Handlers = {}): Handlers => ({
     hypotheses_not_listed: 0,
     next_after_id: null,
   }),
-  read_proposal: () => pack,
+  read_proposal: () => ({ package: pack, approval: null }),
   ...more,
 });
 
@@ -98,6 +98,13 @@ describe("Proposal", () => {
     expect(screen.getByText("Standing: Fact")).toBeTruthy();
     expect(screen.getByText("Recomputed amount: 900")).toBeTruthy();
     expect(shownCodes()).toEqual([]);
+  });
+
+  it("still shows the recorded approval after the page is loaded again", async () => {
+    show({ read_proposal: () => ({ package: pack, approval }) });
+
+    expect(await screen.findByText("Version 2 is approved by boss.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Export the approved version/ })).toBeTruthy();
   });
 
   it("composes from the run of this scenario only", async () => {

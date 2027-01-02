@@ -879,7 +879,7 @@ describe.each([
     visit("/scenarios/inv/proposal", {
       ...scenarioHost(),
       list_opportunities: () => ({ entries: [], hypotheses_not_listed: 0, next_after_id: null }),
-      read_proposal: () => pack,
+      read_proposal: () => ({ package: pack, approval: null }),
       compose_proposal: () => pack,
       approve_proposal: () => approval,
       export_proposal: () => ({ package: pack, approval, files: [] }),

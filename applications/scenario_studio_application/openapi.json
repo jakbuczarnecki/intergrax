@@ -926,6 +926,47 @@
         "title": "ArtifactVersionRef",
         "type": "object"
       },
+      "AssessIncidentCommand": {
+        "additionalProperties": false,
+        "properties": {
+          "evidence": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/IncidentEvidence"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "incident_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Incident Id",
+            "type": "string"
+          },
+          "scenario_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Scenario Id",
+            "type": "string"
+          },
+          "workspace_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workspace_id",
+          "scenario_id",
+          "incident_id"
+        ],
+        "title": "AssessIncidentCommand",
+        "type": "object"
+      },
       "AssessedAs": {
         "additionalProperties": false,
         "properties": {
@@ -14236,6 +14277,35 @@
         "title": "ProposalStatement",
         "type": "object"
       },
+      "ProposalView": {
+        "additionalProperties": false,
+        "properties": {
+          "approval": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProposalApprovalRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "package": {
+            "$ref": "#/components/schemas/ProposalPackage"
+          },
+          "schema_version": {
+            "default": "sfx.proposal_view.v1",
+            "title": "Schema Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "package",
+          "approval"
+        ],
+        "title": "ProposalView",
+        "type": "object"
+      },
       "ProposeMeasurementPlanCommand": {
         "additionalProperties": false,
         "properties": {
@@ -16184,6 +16254,47 @@
           "effects"
         ],
         "title": "ResultReceipt",
+        "type": "object"
+      },
+      "ResumeCommand": {
+        "additionalProperties": false,
+        "properties": {
+          "deployment_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Deployment Id",
+            "type": "string"
+          },
+          "reason_code": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Reason Code",
+            "type": "string"
+          },
+          "scenario_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Scenario Id",
+            "type": "string"
+          },
+          "workspace_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workspace_id",
+          "scenario_id",
+          "deployment_id",
+          "reason_code"
+        ],
+        "title": "ResumeCommand",
         "type": "object"
       },
       "Resumption": {
@@ -28661,6 +28772,174 @@
         "x-sfx-authority-level": "L1"
       }
     },
+    "/v1/sfx/deployment_resume": {
+      "post": {
+        "operationId": "sfx.deployment_resume",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "mode",
+            "required": false,
+            "schema": {
+              "default": "MANUAL",
+              "title": "Mode",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "level",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Level"
+            }
+          },
+          {
+            "in": "query",
+            "name": "workspace",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Workspace"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResumeCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "canonical_digest": {
+                      "type": "string"
+                    },
+                    "operation_id": {
+                      "const": "sfx.deployment_resume",
+                      "type": "string"
+                    },
+                    "record": {
+                      "$ref": "#/components/schemas/IncidentRecord"
+                    },
+                    "schema_id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "operation_id",
+                    "schema_id",
+                    "canonical_digest",
+                    "record"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The operation succeeded"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          }
+        },
+        "summary": "sfx.deployment_resume (L2)",
+        "tags": [
+          "sfx"
+        ],
+        "x-sfx-authority-level": "L2"
+      }
+    },
     "/v1/sfx/deployment_suspend": {
       "post": {
         "operationId": "sfx.deployment_suspend",
@@ -31027,6 +31306,174 @@
           "sfx"
         ],
         "x-sfx-authority-level": "L2"
+      }
+    },
+    "/v1/sfx/incident_assess": {
+      "post": {
+        "operationId": "sfx.incident_assess",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "mode",
+            "required": false,
+            "schema": {
+              "default": "MANUAL",
+              "title": "Mode",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "level",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Level"
+            }
+          },
+          {
+            "in": "query",
+            "name": "workspace",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Workspace"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssessIncidentCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "canonical_digest": {
+                      "type": "string"
+                    },
+                    "operation_id": {
+                      "const": "sfx.incident_assess",
+                      "type": "string"
+                    },
+                    "record": {
+                      "$ref": "#/components/schemas/IncidentRecord"
+                    },
+                    "schema_id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "operation_id",
+                    "schema_id",
+                    "canonical_digest",
+                    "record"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The operation succeeded"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          }
+        },
+        "summary": "sfx.incident_assess (L1)",
+        "tags": [
+          "sfx"
+        ],
+        "x-sfx-authority-level": "L1"
       }
     },
     "/v1/sfx/intake_sources": {
@@ -37973,7 +38420,7 @@
                       "type": "string"
                     },
                     "record": {
-                      "$ref": "#/components/schemas/ProposalPackage"
+                      "$ref": "#/components/schemas/ProposalView"
                     },
                     "schema_id": {
                       "type": "string"

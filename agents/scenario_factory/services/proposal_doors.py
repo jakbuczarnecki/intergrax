@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from ..blueprint.errors import ApprovalError
 from ..contracts import Identifier, SfxContractModel
 from ..contracts.base import ArrayOf, Digest
 from ..discovery.finding_service import DiagnosticFindingService
@@ -14,11 +15,13 @@ from ..proposal.contracts import ProposalApprovalRef, ProposalPackage
 from ..proposal.export import ProposalExportService
 from ..proposal.service import ProposalPackageService
 from . import commands as c
+from .approvals import recorded_approval_refs
 from .case_inputs import ReleasedFixtures
 from .errors import SfxError
 from .layer import SfxResult
 from .policy import SfxRequestContext
 from .ports import SfxPorts, bound
+from .reads import bindings_of
 from .support import Operation, actor_of, command_operation, human_approver, record_result, scope_of, view_result
 
 
@@ -41,6 +44,13 @@ class ExportProposalCommand(c.ScenarioCommand):
 class ExportedFile(SfxContractModel):
     name: str
     content: str
+
+
+class ProposalView(SfxContractModel):
+    schema_version: str = "sfx.proposal_view.v1"
+    package: ProposalPackage
+    #: The recorded approval of exactly this package; ``None``: none verifies in this host.
+    approval: ProposalApprovalRef | None
 
 
 class ProposalExportView(SfxContractModel):
@@ -84,7 +94,24 @@ def _compose(ports: SfxPorts, command: ComposeProposalCommand, context: SfxReque
 
 def _read(ports: SfxPorts, command: c.ScenarioCommand, context: SfxRequestContext) -> SfxResult:
     scope = scope_of(context, command.workspace_id)
-    return record_result("sfx.read_proposal", _current(ports, scope, command.scenario_id))
+    package = _current(ports, scope, command.scenario_id)
+    view = ProposalView(package=package, approval=_recorded_approval(ports, scope, package))
+    return view_result("sfx.read_proposal", view.schema_version, view)
+
+
+def _recorded_approval(ports: SfxPorts, scope: SfxScope, package: ProposalPackage) -> ProposalApprovalRef | None:
+    """Export checks the authors of the sources again; the binding exists only if they were checked."""
+    approvals = ports.proposal_approvals
+    if approvals is None or ports.decision_bindings is None:
+        return None
+    bindings = bindings_of(ports, scope, package.work_item_id)
+    for approval in recorded_approval_refs(ProposalApprovalRef, "PROPOSAL_EXPORT", package, bindings):
+        try:
+            approvals.require_proposal_approval(approval, package, ())
+        except ApprovalError:
+            continue
+        return approval
+    return None
 
 
 def _approve(ports: SfxPorts, command: ApproveProposalCommand, context: SfxRequestContext) -> SfxResult:

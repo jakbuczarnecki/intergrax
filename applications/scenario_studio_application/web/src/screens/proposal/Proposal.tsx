@@ -121,7 +121,6 @@ function Current({ item, model }: { item: Package; model: Proposals }) {
           }}
         />
       )}
-      <p className="muted">{t.approval.lost}</p>
     </>
   );
 }

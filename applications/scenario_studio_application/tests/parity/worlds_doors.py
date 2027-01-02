@@ -201,6 +201,16 @@ def _scheduling(operation_id: str) -> worlds.Build:
             "scenario_id": DEPLOYED_SCENARIO,
             "deployment_id": DEPLOYMENT,
         }
+        incidents = IncidentService(records=backend.records, board=deployed.board, clock=deployed.clock)
+        if operation_id in ("sfx.incident_assess", "sfx.deployment_resume"):
+            stopped = incidents.suspend(
+                DEPLOYED_SCOPE, DEPLOYED_SCENARIO, DEPLOYMENT, cause_code="wrong-results", suspended_by=PERSON
+            )
+            if operation_id == "sfx.incident_assess":
+                command.pop("deployment_id")
+                command |= {"incident_id": stopped.incident_id}
+        if operation_id == "sfx.deployment_resume":
+            command |= {"reason_code": "cause-removed"}
         if operation_id == "sfx.schedule_diagnosis":
             blueprint, qualification = qualify(deployed, deployed.new)
             command |= {
@@ -219,6 +229,7 @@ def _scheduling(operation_id: str) -> worlds.Build:
             "records": backend.records,
             "approvals": CoveringApprovals(),
             "suspensions": deployed.board,
+            "incidents": incidents,
             "clock": deployed.clock,
         }
         return _assemble(
@@ -236,7 +247,13 @@ def _scheduling(operation_id: str) -> worlds.Build:
 DOOR_WORLDS: dict[str, worlds.Build] = {
     **{
         f"sfx.{name}": _scheduling(f"sfx.{name}")
-        for name in ("schedule_diagnosis", "stop_diagnosis", "declare_indicator_plan")
+        for name in (
+            "schedule_diagnosis",
+            "stop_diagnosis",
+            "declare_indicator_plan",
+            "incident_assess",
+            "deployment_resume",
+        )
     },
     **{
         f"sfx.{name}": _portfolio(f"sfx.{name}")

@@ -162,6 +162,7 @@ DOCUMENT_RULES: Final[Mapping[str, Callable[[Mapping[str, object]], Iterator[Cla
     "sfx.next_step_page.v1": _next_step,
     "sfx.proposal_package.v1": _proposal_package,
     "sfx.proposal_export_view.v1": _proposal_export_view,
+    "sfx.proposal_view.v1": _proposal_export_view,
     "sfx.scenario_admission_dossier.v1": _dossier,
     "sfx.scenario_run_report.v1": _run_report,
     "sfx.scenario_value_report.v1": _value_report,

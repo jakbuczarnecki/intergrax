@@ -7,20 +7,25 @@ The launch gate stays internal: a launch calls it, no caller asks for it.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Annotated
 
 from intergrax.contracts.collaborative_work import WorkArtifactVersionRef
 from pydantic import Field
 
+from ..blueprint.errors import ApprovalError
 from ..contracts import Identifier, ScenarioApprovalRef, SfxContractModel
 from ..contracts.base import ArrayOf, Digest
 from ..measurement.contracts import MeasurementPlan, PlanTerms
-from ..measurement.service import PLAN_APPROVAL_KIND, MeasurementPlanService, current_plan
+from ..measurement.service import PLAN_APPROVAL_KIND, MeasurementPlanService, PlanVersionView, current_plan
+from ..persistence import SfxScope
 from ..persistence.artifacts import version_id
 from . import commands as c
+from .approvals import recorded_approval_refs
 from .layer import SfxResult
 from .policy import SfxRequestContext
 from .ports import SfxPorts, bound
+from .reads import bindings_of
 from .support import Operation, actor_of, command_operation, human_approver, record_result, scope_of, view_result
 
 
@@ -84,9 +89,31 @@ def _change(ports: SfxPorts, command: ChangeMeasurementPlanCommand, context: Sfx
     return record_result("sfx.change_measurement_plan", plan)
 
 
+def _recorded_approvals(
+    ports: SfxPorts, scope: SfxScope, versions: Sequence[PlanVersionView]
+) -> tuple[ScenarioApprovalRef, ...]:
+    approvals = ports.approvals
+    if approvals is None or ports.decision_bindings is None or not versions:
+        return ()
+    bindings = bindings_of(ports, scope, versions[0].plan.work_item_id)
+    found: list[ScenarioApprovalRef] = []
+    for item in versions:
+        for approval in recorded_approval_refs(ScenarioApprovalRef, PLAN_APPROVAL_KIND, item.plan, bindings):
+            try:
+                approvals.require_valid(approval, item.plan, approval_kind=PLAN_APPROVAL_KIND, contributors=())
+            except ApprovalError:
+                continue
+            found.append(approval)
+            break
+    return tuple(found)
+
+
 def _read(ports: SfxPorts, command: ReadMeasurementPlansCommand, context: SfxRequestContext) -> SfxResult:
     scope = scope_of(context, command.workspace_id)
-    versions = _plans(ports).history(scope, command.scenario_id, command.approvals)
+    plans = _plans(ports)
+    recorded = _recorded_approvals(ports, scope, plans.history(scope, command.scenario_id, ()))
+    # A recorded approval wins over one the caller holds for the same version.
+    versions = plans.history(scope, command.scenario_id, (*command.approvals, *recorded))
     later = [item for item in versions if item.plan.version > command.after_version]
     page = later[: command.limit]
     view = MeasurementPlanPageView(

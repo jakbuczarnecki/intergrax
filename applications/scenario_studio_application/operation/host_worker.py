@@ -70,7 +70,7 @@ def compose_host_worker(
         measurement=measurement,
         data_dir=Path(data_dir).resolve(),
     )
-    state = WorkerState()
+    state = WorkerState(starter=worker.starter)
     return state, SupervisedLoop(worker, interval_seconds=settings.worker_interval_seconds, state=state)
 
 

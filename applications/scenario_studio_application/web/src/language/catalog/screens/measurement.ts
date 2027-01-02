@@ -45,9 +45,6 @@ export const measurementTexts = defineCatalog(
     approval: {
       title: "Approval",
       done: (version: number) => `Version ${version} is approved.`,
-      lost:
-        "The service gives no list of approvals of plans. After the page is reloaded an approval is not shown " +
-        "here.",
     },
   },
   {
@@ -99,8 +96,6 @@ export const measurementTexts = defineCatalog(
     approval: {
       title: "Zatwierdzenie",
       done: (version: number) => `Wersja ${version} jest zatwierdzona.`,
-      lost:
-        "Usługa nie udostępnia listy zatwierdzeń planów. Po przeładowaniu strony zatwierdzenie nie jest tu widoczne.",
     },
   },
 );

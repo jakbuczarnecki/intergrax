@@ -91,7 +91,6 @@ function Plans({ entries, workItemId, model }: { entries: VersionEntry[]; workIt
           }}
         />
       )}
-      <p className="muted">{t.approval.lost}</p>
       <History entries={entries} />
       <TermsForm
         key={plan.version}

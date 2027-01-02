@@ -89,9 +89,6 @@ export const proposalTexts = defineCatalog(
       title: "Approval",
       approved: (version: number, who: string) => `Version ${version} is approved by ${who}.`,
       done: (version: number) => `Version ${version} is approved.`,
-      lost:
-        "The service gives no list of approvals of proposals. After the page is reloaded an approval is not " +
-        "shown here, and it has to be given again.",
     },
     exporting: {
       button: "Export the approved version",
@@ -187,9 +184,6 @@ export const proposalTexts = defineCatalog(
       title: "Zatwierdzenie",
       approved: (version: number, who: string) => `Wersję ${version} zatwierdził(a): ${who}.`,
       done: (version: number) => `Wersja ${version} jest zatwierdzona.`,
-      lost:
-        "Usługa nie udostępnia listy zatwierdzeń propozycji. Po przeładowaniu strony zatwierdzenie nie jest tu " +
-        "widoczne i trzeba je udzielić ponownie.",
     },
     exporting: {
       button: "Eksportuj zatwierdzoną wersję",

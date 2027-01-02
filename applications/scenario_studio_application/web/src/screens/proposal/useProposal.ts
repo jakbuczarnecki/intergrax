@@ -14,11 +14,14 @@ export type Exported = Schemas["ProposalExportView"];
 export function useProposal(scenarioId: string) {
   const { client, workspace } = useSession();
   const target = { workspace_id: workspace, scenario_id: scenarioId };
+  // The approval the service recorded for the package just read, so that a reload still shows it.
+  const [recorded, setRecorded] = useState<Approval | null>(null);
   // `null`: nothing was composed yet, which is a state of the screen and not a failure.
   const current = useLoad(`proposal ${workspace} ${scenarioId}`, async (): Promise<Package | null> => {
     try {
       const { record } = await client.call("read_proposal", target, { workspace });
-      return record;
+      setRecorded(record.approval);
+      return record.package;
     } catch (error) {
       if (error instanceof SfxError && error.code === "sfx.persistence.not_found") {
         return null;
@@ -31,7 +34,7 @@ export function useProposal(scenarioId: string) {
     const found = entries.flatMap((entry) => entry.findings.filter((item) => item.scenario_id === scenarioId));
     return [...new Set(found.map((item) => item.run_id))].sort();
   });
-  // The service lists no approval of a proposal, so the one just given is held while the page lives.
+  // The one just given is shown without reading the package again.
   const [held, setHeld] = useDraft<Approval | null>(`proposal-approval:${scenarioId}`, null, { unsaved: false });
   const [exported, setExported] = useState<Exported>();
   const action = useAction();
@@ -41,7 +44,8 @@ export function useProposal(scenarioId: string) {
     runs,
     action,
     exported,
-    approvalOf: (item: Package) => (held?.approved_artifact_digest === item.canonical_digest ? held : null),
+    approvalOf: (item: Package) =>
+      [held, recorded].find((approval) => approval?.approved_artifact_digest === item.canonical_digest) ?? null,
     compose: (workItemId: string, runId: string | null, done: (version: number) => string) =>
       action.run(async () => {
         const { record } = await client.call(

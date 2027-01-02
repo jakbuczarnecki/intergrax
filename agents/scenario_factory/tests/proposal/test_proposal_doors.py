@@ -70,6 +70,7 @@ def _invoke(proposal: Proposal, operation_id: str, user: str, body: dict[str, An
     ports = SfxPorts(
         records=records,
         proposal_approvals=proposal.approvals,
+        decision_bindings=proposal.harness.bindings,
         content_store=ObjectStorageArtifactContentStore(proposal.world.backend.content),
         memberships=memberships,
     )
@@ -94,7 +95,7 @@ def _invoke(proposal: Proposal, operation_id: str, user: str, body: dict[str, An
 def _composed(proposal: Proposal) -> dict[str, Any]:
     record = _invoke(proposal, "sfx.compose_proposal", _AUTHOR, {"work_item_id": WORK_ITEM})
     stored = _invoke(proposal, "sfx.read_proposal", _AUTHOR, {})
-    assert stored == record
+    assert stored["package"] == record and stored["approval"] is None
     return record
 
 
@@ -120,7 +121,10 @@ def test_a_composed_package_is_approved_by_another_person_and_exported(proposal:
         {"reviewed_digest": record["canonical_digest"], "reason": "read it"},
     )
 
-    exported = _invoke(proposal, "sfx.export_proposal", _AUTHOR, {"approval": approval})
+    # Read again, as a reloaded page does: the recorded approval is shown and is enough to export.
+    reread = _invoke(proposal, "sfx.read_proposal", _AUTHOR, {})
+    assert reread["approval"] == approval
+    exported = _invoke(proposal, "sfx.export_proposal", _AUTHOR, {"approval": reread["approval"]})
 
     files = {item["name"]: item["content"] for item in exported["files"]}
     assert sorted(files) == ["approval.json", "package.json", "proposal.txt"]

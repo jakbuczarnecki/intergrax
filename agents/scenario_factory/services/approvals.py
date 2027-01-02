@@ -8,15 +8,60 @@ artifact version it names, then ``require_valid`` decides. ``approval_ref`` is t
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Iterator
+from typing import Literal
+
+from intergrax.contracts.collaborative_decision_binding import CollaborativeDecisionBinding
+
 from ..blueprint import ScenarioApprovalService, blueprint_contributors
 from ..contracts import (
+    ApprovalKind,
     DecisionProposalLocator,
     HumanApprover,
     ScenarioApprovalRef,
     ScenarioBlueprint,
+    SfxArtifactRecord,
+    SfxRecord,
     WorkArtifactVersionLocator,
 )
 from ..persistence import SfxArtifactStore, SfxPersistenceError, SfxScope, version_id
+
+
+def recorded_approval_refs[RefT: SfxRecord](
+    ref_type: type[RefT],
+    approval_kind: ApprovalKind | Literal["PROPOSAL_EXPORT"],
+    artifact: SfxArtifactRecord,
+    bindings: Iterable[CollaborativeDecisionBinding],
+) -> Iterator[RefT]:
+    """The approval views of one exact version, oldest first, rebuilt from the decision bindings.
+
+    A view is not proof: the caller has the service that owns the kind verify each one.
+    """
+    wanted = version_id(artifact.artifact_id, artifact.version)
+    for binding in sorted(bindings, key=lambda item: (item.created_at, item.binding_id)):
+        version = binding.work_artifact_version
+        if version is None or version.work_artifact_version_id != wanted:
+            continue
+        proposal = binding.decision_proposal
+        yield ref_type.sealed(
+            tenant_id=artifact.tenant_id,
+            workspace_id=artifact.workspace_id,
+            work_item_id=binding.work_item_id,
+            binding_id=binding.binding_id,
+            approval_kind=approval_kind,
+            work_artifact_version_ref=WorkArtifactVersionLocator(
+                work_artifact_id=version.work_artifact_id,
+                work_artifact_version_id=version.work_artifact_version_id,
+            ),
+            approved_artifact_digest=artifact.canonical_digest,
+            decision_proposal_ref=DecisionProposalLocator(
+                decision_id=str(proposal.identity.decision_id),
+                lineage_version=str(proposal.lineage_ref.version.value),
+                branch_id=str(proposal.lineage_ref.branch_id),
+            ),
+            approver=HumanApprover(principal_id=binding.created_by_principal_id, actor_kind="HUMAN"),
+            created_at=binding.created_at,
+        )
 
 
 class RecordedBlueprintApprovals:

@@ -331,6 +331,8 @@ SAMPLES: Final[dict[str, Callable[[Door], dict[str, Any]]]] = {
         states_no_links=True,
     ),
     "sfx.deployment_suspend": lambda _: _scenario(deployment_id="dep-1", cause_code="wrong-results"),
+    "sfx.incident_assess": lambda _: _scenario(incident_id="inc-1", evidence=[]),
+    "sfx.deployment_resume": lambda _: _scenario(deployment_id="deployment-1", reason_code="cause-removed"),
     "sfx.handover_publish": lambda _: _scenario(
         output_id="invoice",
         result_key="2027-01",

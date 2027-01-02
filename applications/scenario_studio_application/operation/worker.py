@@ -100,6 +100,8 @@ class ScheduleWorker:
     handler: StartJobHandler
     queue: DocumentStoreTaskQueue
     consumer: DocumentStoreTaskWorker
+    #: Filled by the handler while a job runs; taken by the cycle that ran it.
+    job_refusals: list[str] = field(default_factory=list)
 
     def cycle(self, stopping: Callable[[], bool] = lambda: False) -> CycleReport:
         for handle, request in self.queue.recover_interrupted_running():
@@ -124,12 +126,14 @@ class ScheduleWorker:
                 if result.clock_went_back:
                     refused.append("sfx.deployment.clock_went_back")
         handled = 0
+        self.job_refusals.clear()
         # One job at a time, so a stop waits for the run in progress only.
         while not stopping():
             taken = self.consumer.drain_once()
             if not taken:
                 break
             handled += taken
+        refused.extend(self.job_refusals)
         if refused:
             _LOGGER.warning("scenario studio worker: starts refused: %s", ", ".join(sorted(set(refused))))
         return CycleReport(started, handled, tuple(refused))
@@ -195,6 +199,7 @@ def build_schedule_worker(
         admitted_by=principal,
         clock=clock,
     )
+    job_refusals: list[str] = []
     handler = StartJobHandler(
         records=records,
         gate=gate,
@@ -213,9 +218,12 @@ def build_schedule_worker(
         ),
         clock=clock,
         follow_up=completion,
+        on_refused=job_refusals.append,
     )
     consumer = build_start_worker(queue, handler, document_store=documents)
-    return ScheduleWorker(tenant_id, tuple(sorted(workspaces)), records, starter, handler, queue, consumer)
+    return ScheduleWorker(
+        tenant_id, tuple(sorted(workspaces)), records, starter, handler, queue, consumer, job_refusals
+    )
 
 
 @dataclass
@@ -228,6 +236,8 @@ class WorkerState:
     #: Class name of the fault of the last cycle; ``None`` when it completed.
     fault: str | None = None
     refused: tuple[str, ...] = field(default_factory=tuple)
+    #: The event start of the scheduled diagnoses the loop runs; ``None`` while no loop runs them.
+    starter: DeploymentStarter | None = None
 
 
 class SupervisedLoop:
