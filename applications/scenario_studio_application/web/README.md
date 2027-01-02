@@ -6,4 +6,4 @@
 2. A text with a value or a count is a function; count with `counted` and write moments with `formatMoment` (`src/language/format.ts`).
 3. In the screen, read it with `const t = useTexts(homeTexts)`; a base component receives its text from the caller.
 4. Use the terms of `src/language/TERMS.md`; what a person wrote, codes, identifiers and service texts are shown as they are.
-5. Add a new folder of screens to `COVERED` in `src/language/language.test.tsx`, which refuses visible text outside the catalog.
+5. Remove a translated screen folder from `NOT_YET_TRANSLATED` in `src/language/language.test.tsx`; all else is checked for text outside the catalog.

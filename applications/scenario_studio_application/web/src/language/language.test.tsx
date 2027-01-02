@@ -79,16 +79,45 @@ describe("the language of the interface", () => {
   });
 });
 
-/** The folders whose every text is in the catalog. The other screens are not moved yet. */
-const COVERED = ["components", "auth", "shell", "screens/home", "screens/help", "screens/catalog"];
+/** The screens whose texts are not in the catalog yet. A translated screen is removed; nothing is ever added. */
+const NOT_YET_TRANSLATED = [
+  "screens/approvals",
+  "screens/build-job",
+  "screens/cockpit",
+  "screens/configure",
+  "screens/describe",
+  "screens/design",
+  "screens/discover",
+  "screens/dossier",
+  "screens/improve",
+  "screens/models",
+  "screens/present",
+  "screens/resume",
+  "screens/run",
+  "screens/test",
+  "screens/timeline",
+  "screens/understand",
+];
 const SOURCES = join(__dirname, "..");
+/** Not shown to a person: the catalog itself, what tests are made of and the generated contract. */
+const NOT_A_SOURCE = /^language\/catalog\/|(^|\/)testing\/|\.(test|testing|fixtures)\.|testHarness\.tsx$|\.gen\.ts$|\.d\.ts$/;
+
+const sources = readdirSync(SOURCES, { recursive: true, encoding: "utf8" })
+  .map((path) => path.replaceAll("\\", "/"))
+  .filter((path) => /\.tsx?$/.test(path) && !NOT_A_SOURCE.test(path));
+const inFolder = (folder: string) => sources.filter((path) => path.startsWith(`${folder}/`));
 
 describe("no visible text outside the language catalog", () => {
-  it.each(COVERED)("in %s", (folder) => {
-    const files = readdirSync(join(SOURCES, folder)).filter((name) => /\.tsx?$/.test(name) && !name.includes(".test."));
-    expect(files.length).toBeGreaterThan(0);
-    for (const name of files) {
-      expect([name, visibleTexts(name, readFileSync(join(SOURCES, folder, name), "utf8"))]).toEqual([name, []]);
+  it("in any source but the screens still to be translated", () => {
+    const checked = sources.filter((path) => !NOT_YET_TRANSLATED.some((folder) => path.startsWith(`${folder}/`)));
+    expect(checked).toContain("screens/shared/words.ts");
+    const found = checked.map((path) => [path, visibleTexts(path, readFileSync(join(SOURCES, path), "utf8"))] as const);
+    expect(found.filter(([, texts]) => texts.length > 0)).toEqual([]);
+  });
+
+  it("lists as not translated only folders that exist", () => {
+    for (const folder of NOT_YET_TRANSLATED) {
+      expect([folder, inFolder(folder).length > 0]).toEqual([folder, true]);
     }
   });
 
@@ -103,6 +132,7 @@ describe("no visible text outside the language catalog", () => {
     ["a sentence", 'const why = "the run failed";'],
     ["a template", "const a = (n: number) => `${n} runs done`;"],
     ["a template shown in an element", "const a = <p>{`v ${n}`}</p>;"],
+    ["a client message that is not the catalog's", 'new SfxError("client.network", "Something else broke.", 0);'],
   ])("refuses %s", (_, source) => {
     expect(visibleTexts("sample.tsx", source)).not.toEqual([]);
   });

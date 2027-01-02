@@ -1,5 +1,7 @@
 // `sfx.run_report` returns the report of one evaluated run and the reference other requests need.
 import { SfxError } from "../../api/errors";
+import { runTexts } from "../../language/catalog/runs";
+import type { Language } from "../../language/language";
 import { versionRef } from "./authoring";
 import { listArtifacts, ofKind, readVersion, type Schemas, type Scope, type VersionRef } from "./api";
 import { listRuns, type RunIds } from "./runIds";
@@ -11,7 +13,11 @@ export interface RunReport {
   ref: VersionRef;
 }
 
-export async function makeRunReport(scope: Scope, ids: RunIds): Promise<RunReport | { blocked: string }> {
+export async function makeRunReport(
+  scope: Scope,
+  ids: RunIds,
+  language: Language = "en",
+): Promise<RunReport | { blocked: string }> {
   const artifacts = await listArtifacts(scope);
   // The design the run executed; the newest one only when the server recorded no version for the run.
   const [design] = ofKind(artifacts, "blueprint");
@@ -23,7 +29,7 @@ export async function makeRunReport(scope: Scope, ids: RunIds): Promise<RunRepor
       ids.blueprintVersion ?? design.latest_version,
     ));
   if (!blueprint) {
-    return { blocked: "The scenario has no design, so no run report can be made." };
+    return { blocked: runTexts[language].noDesignForReport };
   }
   const answer = await scope.client.call(
     "run_report",

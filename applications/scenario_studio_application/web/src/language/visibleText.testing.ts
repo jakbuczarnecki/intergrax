@@ -1,5 +1,6 @@
 // Finds text a person would see that is written into a source file instead of the language catalog.
 import ts from "typescript";
+import { sharedTexts } from "./catalog/shared";
 
 /** Attributes and object properties whose value is read by a person. */
 const SHOWN = new Set(
@@ -35,6 +36,18 @@ function rendered(node: ts.Node): boolean {
     : ts.isJsxAttribute(holder.parent) && SHOWN.has(holder.parent.name.getText()));
 }
 
+const CLIENT_MESSAGES: Readonly<Record<string, string>> = sharedTexts.en.client;
+
+/**
+ * The layers below the catalog write the English message of a `client.*` error themselves; the screen says it from the
+ * catalog by its code. Allowed only while both say the same.
+ */
+function isCatalogMessage(error: ts.NewExpression, argument: ts.Node): boolean {
+  const [code, message] = error.arguments ?? [];
+  return message === argument && code !== undefined && ts.isStringLiteral(code) && ts.isStringLiteral(message)
+    && CLIENT_MESSAGES[code.text] === message.text;
+}
+
 function codeOnly(node: ts.Node): boolean {
   for (let at = node; at.parent; at = at.parent) {
     const parent = at.parent;
@@ -42,6 +55,21 @@ function codeOnly(node: ts.Node): boolean {
       return true;
     }
     if (ts.isJsxAttribute(parent) && NOT_SHOWN.has(parent.name.getText())) {
+      return true;
+    }
+    // What stands in `<code>` is a code, shown as it is stored.
+    if (ts.isJsxElement(parent) && parent.openingElement.tagName.getText() === "code") {
+      return true;
+    }
+    // The name of an error class.
+    if (ts.isBinaryExpression(parent) && parent.left.getText() === "this.name") {
+      return true;
+    }
+    if (ts.isNewExpression(parent) && parent.expression.getText() === "SfxError" && isCatalogMessage(parent, at)) {
+      return true;
+    }
+    // The headers of a request are read by the server.
+    if (ts.isPropertyAssignment(parent) && parent.name.getText() === "headers") {
       return true;
     }
     // The message of a programming error is read by a developer.

@@ -42,6 +42,16 @@ export const sharedTexts = defineCatalog(
     code: "Code",
     field: "field",
     serviceWrote: "The service wrote:",
+    /** What these screens themselves say when a request cannot be made or read, by the code of the error. */
+    client: {
+      "client.unexpected_response": "The server gave an answer this client cannot read.",
+      "client.not_signed_in": "Sign in before using this function.",
+      "client.network": "The server could not be reached.",
+      "client.failure": "The screen could not do that.",
+    },
+    noVersion: "The artifact has no version.",
+    changedSinceLoad: (kind: string) =>
+      `The ${kind} changed after this page was loaded. This attempt saved nothing. The newest version is shown now: check it, then try again.`,
   },
   {
     oldExpired: (label: string) =>
@@ -87,5 +97,14 @@ export const sharedTexts = defineCatalog(
     code: "Kod",
     field: "pole",
     serviceWrote: "Komunikat usługi:",
+    client: {
+      "client.unexpected_response": "Serwer zwrócił odpowiedź, której ta aplikacja nie potrafi odczytać.",
+      "client.not_signed_in": "Przed użyciem tej funkcji zaloguj się.",
+      "client.network": "Brak połączenia z serwerem.",
+      "client.failure": "Ekran nie mógł tego wykonać.",
+    },
+    noVersion: "Dokument nie ma żadnej wersji.",
+    changedSinceLoad: (kind: string) =>
+      `Od wczytania strony zmienił się dokument: ${kind}. Ta próba niczego nie zapisała. Widać teraz najnowszą wersję: sprawdź ją i spróbuj ponownie.`,
   },
 );

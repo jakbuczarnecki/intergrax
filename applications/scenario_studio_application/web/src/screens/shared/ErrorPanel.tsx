@@ -1,10 +1,12 @@
 import { sharedTexts } from "../../language/catalog/shared";
-import { useTexts } from "../../language/context";
+import { useLanguage, useTexts } from "../../language/context";
 import type { SfxError } from "../../api/errors";
 import type { Translation } from "../../language/catalog";
 import { Banner } from "../../components/Banner";
 import { Disclosure } from "../../components/Disclosure";
-import { errorText } from "./serverCodes";
+import type { Language } from "../../language/language";
+import { ScreenError } from "./screenError";
+import { codesIn } from "./serverCodes";
 
 /** What the user can do, by UX section 6.11; the server message says what happened. */
 function advice(error: SfxError, t: Translation<(typeof sharedTexts)["en"]>): string {
@@ -26,9 +28,22 @@ function advice(error: SfxError, t: Translation<(typeof sharedTexts)["en"]>): st
   return t.adviceCorrect;
 }
 
+/** The headline, and whether these screens worded it; then there is nothing of the service to quote. */
+function headline(error: SfxError, language: Language): { said: string; own: boolean } {
+  if (error instanceof ScreenError) {
+    return { said: error.say(language), own: true };
+  }
+  const english: Readonly<Record<string, string>> = sharedTexts.en.client;
+  const chosen: Readonly<Record<string, string>> = sharedTexts[language].client;
+  const known = Object.hasOwn(english, error.code) && english[error.code] === error.message;
+  return known
+    ? { said: chosen[error.code] ?? error.message, own: true }
+    : { said: codesIn(language).errorText(error.message), own: false };
+}
+
 export function ErrorPanel({ error }: { error: SfxError }) {
   const t = useTexts(sharedTexts);
-  const said = errorText(error.message);
+  const { said, own } = headline(error, useLanguage().language);
   return (
     <Banner tone="danger">
       <p>
@@ -45,7 +60,7 @@ export function ErrorPanel({ error }: { error: SfxError }) {
             </>
           ) : null}
         </p>
-        {said === error.message ? null : (
+        {own || said === error.message ? null : (
           <p>
             {t.serviceWrote} <code>{error.message}</code>
           </p>

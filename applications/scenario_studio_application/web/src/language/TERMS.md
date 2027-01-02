@@ -25,6 +25,18 @@ One term for one thing. Write for business users: short sentences, no calques, n
 | sign in / sign out | zaloguj / wyloguj |
 | token | token |
 | service | usługa |
+| grant | upoważnienie |
+| success check | kryterium sukcesu |
+| design | projekt |
+| summary | podsumowanie |
+| interview | wywiad |
+| build / build request | budowa / zlecenie budowy |
+| candidate / best candidate | kandydat / najlepszy kandydat |
+| mission | misja |
+| test case | przypadek testowy |
+| round | runda |
+| provider | dostawca |
+| host | serwer |
 
 Steps: Opis, Rozpoznanie, Zrozumienie, Projekt, Konfiguracja, Zatwierdzenie, Budowa, Testy, Uruchomienie,
 Prezentacja, Ulepszanie.

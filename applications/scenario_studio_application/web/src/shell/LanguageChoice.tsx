@@ -1,7 +1,8 @@
 import { SelectField } from "../components/SelectField";
 import { shellTexts } from "../language/catalog/shell";
 import { useLanguage, useTexts } from "../language/context";
-import { isLanguage, LANGUAGE_NAMES, LANGUAGES } from "../language/language";
+import { LANGUAGE_NAMES } from "../language/catalog/languages";
+import { isLanguage, LANGUAGES } from "../language/language";
 
 /** The person chooses the language of the interface; records and requests do not depend on it. */
 export function LanguageChoice() {
