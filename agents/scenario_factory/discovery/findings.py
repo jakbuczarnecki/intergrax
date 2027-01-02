@@ -47,6 +47,8 @@ class SourceLayout(SfxContractModel):
     source: Identifier
     format: SourceFormat
     key_column: Name
+    #: Further columns of a key made of several (for example a line number); the values are joined with ":".
+    extra_key_columns: ArrayOf[Name] = ()
     #: The business identity of a record, the same in every system (for example the invoice number).
     identity_columns: NonEmptyArrayOf[Name]
     #: Column stating the currency of each row; ``None`` when a column header states the unit.
@@ -61,17 +63,28 @@ class RecordRef(SfxContractModel):
     content_digest: Digest
 
 
+class FactorRef(SfxContractModel):
+    """One column of another referenced record, multiplied into a term."""
+
+    source: Identifier
+    record_key: RecordKey
+    column: Name
+
+
 class LossTerm(SfxContractModel):
-    """``sign`` times the product of the factor columns of one referenced record."""
+    """``sign`` times the factor columns of one referenced record, times columns of other records."""
 
     source: Identifier
     record_key: RecordKey
     sign: Sign
     factors: Annotated[NonEmptyArrayOf[Name], sorted_set()]
+    times: ArrayOf[FactorRef] = ()
+    #: The record takes part in the calculation and is not itself part of the loss.
+    context: bool = False
 
     @model_validator(mode="after")
     def _bounded_product(self) -> Self:
-        if len(self.factors) > MAX_FACTORS:
+        if len(self.factors) + len(self.times) > MAX_FACTORS:
             raise ValueError(f"a term multiplies at most {MAX_FACTORS} columns")
         return self
 
@@ -81,10 +94,12 @@ class LossLine(SfxContractModel):
 
     line_id: Identifier
     terms: NonEmptyArrayOf[LossTerm]
+    #: The added terms count at most this much (for example a monthly cap of hours times the rate).
+    ceiling: LossTerm | None = None
 
     @model_validator(mode="after")
     def _something_is_lost(self) -> Self:
-        if not any(term.sign == "PLUS" for term in self.terms):
+        if not any(term.sign == "PLUS" and not term.context for term in self.terms):
             raise ValueError("a loss line adds at least one record; a line of subtractions states no loss")
         return self
 
@@ -128,7 +143,8 @@ class DiagnosticFinding(SfxArtifactRecord):
             raise ValueError(f"source {missing[0]} is referenced without a layout")
         if self.loss is not None:
             for line in self.loss.lines:
-                for term in line.terms:
-                    if (term.source, term.record_key) not in refs:
+                for term in (*line.terms, *((line.ceiling,) if line.ceiling else ())):
+                    used = {(term.source, term.record_key), *((f.source, f.record_key) for f in term.times)}
+                    if used - refs:
                         raise ValueError(f"line {line.line_id} counts a record that is not among the record references")
         return self
