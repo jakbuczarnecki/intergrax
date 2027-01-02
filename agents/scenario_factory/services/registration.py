@@ -46,6 +46,7 @@ from ..persistence import MissionStore
 from ..value.operations import VALUE_INPUTS, VALUE_OPERATIONS, value_handlers, value_loader
 from ..value.service import ScenarioValueService
 from .catalog import SfxOperation
+from .customer_map_doors import CUSTOMER_MAP_OPERATIONS
 from .layer import OperationHandler, SfxResult
 from .lifecycle_read import LIFECYCLE_READ, LifecycleQuery, read_lifecycle
 from .measurement_doors import MEASUREMENT_OPERATIONS
@@ -179,4 +180,5 @@ PACKAGE_OPERATIONS: tuple[Operation, ...] = (
     *PORTFOLIO_OPERATIONS,
     *PROPOSAL_OPERATIONS,
     *MEASUREMENT_OPERATIONS,
+    *CUSTOMER_MAP_OPERATIONS,
 )

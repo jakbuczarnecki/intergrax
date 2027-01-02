@@ -97,6 +97,7 @@ from intergrax.runtime.long_running.store import SQLiteTaskCheckpointStore
 from pydantic import BaseModel
 
 from scenario_studio_application.host import composition
+from scenario_studio_application.tests.parity import customer_map_worlds
 from scenario_studio_application.tests.serving import lifecycle_support as studio_support
 from scenario_studio_application.tests.serving.test_delivery_operations import (
     _Agentic,  # pyright: ignore[reportPrivateUsage]
@@ -701,6 +702,22 @@ def _value_world(operation_id: str) -> Build:
     return build
 
 
+def _customer_map_world(operation_id: str) -> Build:
+    def build(root: Path, _door: str) -> World:
+        parts = customer_map_worlds.Parts(root)
+        return _world(
+            SCOPE,
+            parts.ports(),
+            lambda invoke, _: customer_map_worlds.PREPARED[operation_id](parts, invoke),
+            lambda: _record_bodies(parts.records),
+            objects=lambda: _objects(parts.records),
+            user_id=customer_map_worlds.APPROVER,
+            close=parts.close,
+        )
+
+    return build
+
+
 # Operations seeded by the walk of one composed Studio (``serving.lifecycle_support``).
 
 
@@ -1135,6 +1152,7 @@ WORLDS: dict[str, Build] = {
     "sfx.export_package": _studio_world(_seed_package_export),
     "sfx.value_estimate": _value_world("sfx.value_estimate"),
     "sfx.value_handoff": _value_world("sfx.value_handoff"),
+    **{name: _customer_map_world(name) for name in customer_map_worlds.PREPARED},
 }
 
 #: Operations this composition only refuses: the refusal and the untouched store are compared.

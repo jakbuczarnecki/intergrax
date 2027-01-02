@@ -35,6 +35,7 @@ from ..contracts import (
     SfxSessionState,
 )
 from ..contracts.base import ArrayOf
+from ..customer_map.contracts import DiagnosisDelta, RediagnosisRequest
 from ..dossier.models import DossierAssembly
 from ..evaluation.contracts import ScenarioEvaluationVerdict
 from ..execution.models import SandboxRunResult
@@ -49,6 +50,7 @@ from ..proposal.contracts import ProposalApprovalRef, ProposalPackage
 from ..safety.recorded import SafetyReportRecord
 from ..value.contracts import CommercialHandoff
 from .approval_reads import ApprovalPackageView, PendingApprovalListView, RejectionListView, RejectionSummary
+from .customer_map_doors import CustomerMapPageView, NextStepPageView, RediagnosisView
 from .delivery import DeliveryView
 from .history_reads import (
     CandidateListView,
@@ -196,4 +198,10 @@ RESULT_TYPES: Final[dict[str, tuple[type[BaseModel], ...]]] = {
     "sfx.change_measurement_plan": (MeasurementPlan,),
     "sfx.read_measurement_plans": (MeasurementPlanPageView,),
     "sfx.approve_measurement_plan": (ScenarioApprovalRef,),
+    "sfx.read_customer_map": (CustomerMapPageView,),
+    "sfx.request_rediagnosis": (RediagnosisRequest,),
+    "sfx.compare_rediagnosis": (DiagnosisDelta,),
+    "sfx.read_rediagnosis": (RediagnosisView,),
+    "sfx.list_next_steps": (NextStepPageView,),
+    "sfx.choose_next_step": (OpportunityDecision,),
 }
