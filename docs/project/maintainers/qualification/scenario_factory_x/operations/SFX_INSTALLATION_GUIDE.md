@@ -86,6 +86,29 @@ Needed to run one scenario:
 
 Write it on one line in `.env`, inside single quotes. The values are examples; choose your own limits.
 
+Needed to run scheduled diagnoses in LAB, with synthetic data only:
+
+| Setting | Value |
+|---------|-------|
+| `SCENARIO_STUDIO_TEST_ADMISSION_DECISIONS` | a file, or a folder of `*.json` files, with TEST admission decisions; outside the data and workspace folders |
+| `SCENARIO_STUDIO_SCHEDULE_WORKSPACES` | the workspaces whose schedules the host runs, comma separated |
+
+The operator writes the decisions; the Studio only reads them and never issues, renews or widens one. A TEST
+decision is not a production admission. A file holds one decision or a list:
+
+```json
+{"decision_id": "decision-lab-1", "kind": "TEST",
+ "issued_by": {"principal_id": "lab-owner", "actor_kind": "HUMAN"},
+ "tenant_id": "<host tenant>", "environment_class": "LAB",
+ "package": {"package_id": "<id>", "package_version": "<version>", "package_checksum": "sha256:<digest>"},
+ "issued_at": "2027-01-02T00:00:00+00:00", "expires_at": "2027-02-02T00:00:00+00:00", "revoked": false}
+```
+
+The package values are those of the delivered package in its engineering job record. The file is read again at
+every start, so setting `revoked` to `true` stops the next one. A file that cannot be read or is not a decision
+refuses every start until it is corrected. Only a package generated from the deterministic scaffold starts;
+other code needs an attested sandbox and is refused (`sfx.deployment.package_not_scaffold`).
+
 Optional: `SCENARIO_STUDIO_MALWARE_SCANNER=microsoft-defender`, `INTERGRAX_LLM_PROVIDER` with that provider's
 settings, `SCENARIO_STUDIO_BACKEND_PORT` (default 8097), `SCENARIO_STUDIO_CORS_ALLOW_ORIGINS` (exact origins).
 
@@ -122,9 +145,10 @@ The host listens on this machine only. Do not expose it to a network without you
 
 - `GET /live` answers 200 while the process serves.
 - `GET /ready` answers 200 only when nothing is missing, else 503 with the name and reason of each missing part
-  (`storage`, `model`, `sandbox`, `scanner`, `worker`). This release always answers 503, because the background
-  worker is not part of it (section 10). Read the list: `worker`, and without a container or cloud sandbox also
-  `sandbox`, do not stop a scenario whose package is generated from the scaffold.
+  (`storage`, `model`, `sandbox`, `scanner`, `worker`). Read the list: without the two LAB settings of section 4
+  `worker` is missing, and without a container or cloud sandbox `sandbox` is; neither stops a scenario run by
+  hand whose package is generated from the scaffold. With the LAB settings the answer also carries `admission`,
+  which says the decisions are TEST decisions, and `refused_starts` with the codes of the last worker cycle.
 
 To run one scenario open `http://127.0.0.1:8097/`, sign in with the author's token and walk the steps: describe,
 discover, understand, design, configure, then let the approver sign in and approve, then build, test and run.
@@ -201,8 +225,10 @@ the clone and the backups you no longer need.
 
 Nothing below is built; do not rely on it.
 
-- No background worker: queued starts and diagnosis schedules are not run. The host needs scenario hosting
-  (admission decisions, delivered packages and a loader) that this release does not provide.
+- No production hosting: the background worker runs only with TEST decisions, in LAB, for packages generated
+  from the scaffold. Production admission and composition are not built (OD-P-05). The host offers no operation
+  to deploy a scenario or to schedule a diagnosis; those records are written by the deployment and scheduling
+  services.
 - No installer, service unit, automatic start, log rotation or monitoring.
 - No backup of PostgreSQL or of the workspace folder, and no scheduled or online backup.
 - No network exposure, TLS, user administration or role screen.

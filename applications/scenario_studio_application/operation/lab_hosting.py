@@ -81,6 +81,7 @@ class ScaffoldPackages:
             )
             return application
         if other_mode is not None:
+            _LOGGER.warning("scenario studio LAB start refused: sfx.deployment.package_not_scaffold")
             raise DeploymentRefused(
                 "sfx.deployment.package_not_scaffold",
                 f"the package was built by {other_mode}; only a deterministic scaffold starts here, because "
@@ -179,6 +180,7 @@ class ScaffoldScenarioRunner:
         opened = self.recording.open(job, tenant_id=tenant_id, plan_ref=work.test_plan_ref)
         completed = asyncio.run(_case(runtime.sandbox, work.message))
         run_id, digest = self.recording.record(opened, job, composed, completed=completed, inputs=work.inputs)
+        _LOGGER.info("scenario studio LAB run recorded: %s completed=%s (TEST decision)", run_id, completed)
         return RunResult(completed=completed, run_id=run_id, run_digest=digest)
 
 
