@@ -17,15 +17,18 @@ from intergrax.contracts.human_approver import HumanApproverEvidence
 from pydantic import ValidationError
 
 from agents.scenario_factory.blueprint.approval import ScenarioApprovalService, require_human_approver
+from agents.scenario_factory.blueprint.errors import ApprovalError
 from agents.scenario_factory.canonical import canonical_digest
 from agents.scenario_factory.contracts import PrincipalRef
 from agents.scenario_factory.contracts.base import SfxArtifactRecord
 from agents.scenario_factory.discovery.finding_report import DiagnosticFindingsReport, count_once
 from agents.scenario_factory.discovery.finding_service import DiagnosticFindingService
+from agents.scenario_factory.discovery.findings import DiagnosticFinding
 from agents.scenario_factory.intake.masking import active_masker
 from agents.scenario_factory.persistence import SfxArtifactStore, SfxScope, sfx_artifact_id
 from agents.scenario_factory.persistence.scope import (
     OPPORTUNITY_ASSESSMENT_KIND,
+    OPPORTUNITY_BUILD_KIND,
     OPPORTUNITY_DECISION_KIND,
     OPPORTUNITY_SIGHTING_KIND,
 )
@@ -35,6 +38,7 @@ from agents.scenario_factory.value.opportunity import OpportunityAssessment
 from .build import entry, join
 from .contracts import (
     Choice,
+    OpportunityBuildEntry,
     OpportunityDecision,
     OpportunityPortfolio,
     OpportunitySighting,
@@ -154,7 +158,8 @@ class PortfolioService:
         principal: CollaborativePrincipal,
         decided_at: datetime,
     ) -> OpportunityDecision:
-        """Only an identity-provider authenticated person with the right in the run's work item decides."""
+        """Only an identity-provider authenticated person with the right in the run's work item decides,
+        and never a person who authored one of the findings behind the opportunity."""
         require_human_approver(approver, principal, scope.tenant_id)
         found = self.entry(scope, opportunity_id)
         scenario_id = found.findings[0].scenario_id
@@ -164,6 +169,7 @@ class PortfolioService:
         if sighting is None:
             raise _refused("unknown", f"opportunity {opportunity_id} has no stored sighting; take its run in again")
         self._approvals.require_right(sighting, principal)
+        self._require_not_author(scope, found, principal.principal_id)
         try:
             decision = OpportunityDecision.sealed(
                 tenant_id=scope.tenant_id,
@@ -188,6 +194,36 @@ class PortfolioService:
         self._records.append_envelope(scope, decision)
         return decision
 
+    def findings_of(self, scope: SfxScope, found: PortfolioEntry) -> tuple[DiagnosticFinding, ...]:
+        """The current version of every finding behind one opportunity."""
+        wanted = {(item.scenario_id, item.run_id, item.finding_id) for item in found.findings}
+        runs = sorted({(scenario_id, run_id) for scenario_id, run_id, _ in wanted})
+        return tuple(
+            finding
+            for scenario_id, run_id in runs
+            for finding in self._findings.findings(scope, scenario_id=scenario_id, run_id=run_id)
+            if (scenario_id, run_id, finding.finding_id) in wanted
+        )
+
+    def _require_not_author(self, scope: SfxScope, found: PortfolioEntry, principal_id: str) -> None:
+        for finding in self.findings_of(scope, found):
+            versions = self._records.history(scope, finding.artifact_id, DiagnosticFinding)
+            if any((v.created_by.actor_kind, v.created_by.principal_id) == ("HUMAN", principal_id) for v in versions):
+                raise ApprovalError(
+                    f"{principal_id} authored finding {finding.finding_id}; another person must decide",
+                    code="sfx.approval.self_approval",
+                )
+
+    def build_of(self, scope: SfxScope, found: PortfolioEntry) -> OpportunityBuildEntry | None:
+        """The scenario already opened for this opportunity, if any."""
+        if not found.answered_by:
+            return None
+        ref = found.answered_by[0].build_entry_ref
+        return self._records.get(scope, ref.artifact_id, ref.version, OpportunityBuildEntry)
+
+    def record_build(self, scope: SfxScope, build: OpportunityBuildEntry) -> None:
+        self._records.append_envelope(scope, build)
+
     def rebuild(self, scope: SfxScope) -> OpportunityPortfolio:
         """The portfolio of the caller's tenant and workspace, from the stored records alone."""
         artifact_ids = self._records.workspace_artifact_ids(scope)
@@ -199,7 +235,10 @@ class PortfolioService:
             for version in self._records.history(scope, artifact_id, OpportunityDecision)
         ]
         assessments = self._load(scope, artifact_ids, OPPORTUNITY_ASSESSMENT_KIND, OpportunityAssessment)
-        entries = [entry(group, assessments=assessments, decisions=decisions) for group in join(sightings)]
+        builds = self._load(scope, artifact_ids, OPPORTUNITY_BUILD_KIND, OpportunityBuildEntry)
+        entries = [
+            entry(group, assessments=assessments, decisions=decisions, builds=builds) for group in join(sightings)
+        ]
         return OpportunityPortfolio.sealed(
             tenant_id=scope.tenant_id,
             workspace_id=scope.workspace_id,

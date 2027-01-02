@@ -74,6 +74,7 @@ PROPOSAL_PACKAGE_KIND = "proposal-package"
 CONNECTION_QUALIFICATION_KIND = "connection-qualification"
 OPPORTUNITY_SIGHTING_KIND = "opportunity-sighting"
 OPPORTUNITY_DECISION_KIND = "opportunity-decision"
+OPPORTUNITY_BUILD_KIND = "opportunity-build"
 DIAGNOSIS_SCHEDULE_KIND = "diagnosis-schedule"
 RESERVED_KINDS = frozenset(
     {
@@ -125,6 +126,7 @@ RESERVED_KINDS = frozenset(
         MEASUREMENT_PLAN_KIND,
         OPPORTUNITY_SIGHTING_KIND,
         OPPORTUNITY_DECISION_KIND,
+        OPPORTUNITY_BUILD_KIND,
         DIAGNOSIS_SCHEDULE_KIND,
         BACK_TEST_RUN_KIND,
         PROPOSAL_PACKAGE_KIND,

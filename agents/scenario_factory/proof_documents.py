@@ -231,6 +231,7 @@ LEVEL_FREE_SCHEMAS: Final[frozenset[str]] = frozenset(
         "sfx.model_configuration_view.v1",
         "sfx.model_test_view.v1",
         "sfx.opportunity_assessment.v1",
+        "sfx.opportunity_build_entry.v1",
         "sfx.opportunity_criteria.v1",
         "sfx.opportunity_decision.v1",
         "sfx.opportunity_portfolio.v1",
