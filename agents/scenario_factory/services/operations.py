@@ -60,6 +60,8 @@ from ..persistence import (
     SfxScope,
     SfxTransitionRejected,
 )
+from ..regeneration.errors import RegenerationRefused
+from ..regeneration.operations import REGENERATION_OPERATIONS
 from ..register.errors import RegisterRefused
 from ..register.operations import REGISTER_OPERATIONS
 from ..reporting import ReportingError
@@ -121,6 +123,7 @@ _OWNER_REFUSALS = (
     MeasurementRefused,
     MonitoringRefused,
     ModelConfigurationError,
+    RegenerationRefused,
     RegisterRefused,
     ReportingError,
     ResolutionError,
@@ -571,6 +574,7 @@ _OPERATIONS: tuple[Operation, ...] = (
     *HANDOVER_OPERATIONS,
     *LINK_OPERATIONS,
     *REGISTER_OPERATIONS,
+    *REGENERATION_OPERATIONS,
 )
 
 #: Input model of every operation added here, for door schemas.

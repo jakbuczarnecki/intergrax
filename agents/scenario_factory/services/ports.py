@@ -42,6 +42,7 @@ from ..register.approval import IntegrationUseApprovalService
 from ..reporting import EvidenceResolver
 from ..resolution.resolver import CatalogSnapshotSource
 from ..safety import RecordedSafetyGates, SafetyGateService
+from ..takeover.scenario_list import ScenarioList
 from ..value.service import BusinessMeasurementReader
 from .discovery_records import StoredDiscoveryRecords
 from .errors import SfxError
@@ -111,6 +112,8 @@ class SfxPorts:
     incidents: IncidentService | None = None
     result_publisher: ResultPublisher | None = None
     use_approvals: IntegrationUseApprovalService | None = None
+    #: The scenarios that exist, as the repository of this host lists them.
+    scenario_list: ScenarioList | None = None
 
 
 def bound[PortT](port: PortT | None, name: str) -> PortT:

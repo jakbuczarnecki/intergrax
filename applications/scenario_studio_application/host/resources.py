@@ -21,6 +21,7 @@ from pathlib import Path
 
 from agents.scenario_factory.contracts import ScenarioTestPlan, TestCase
 from agents.scenario_factory.services.decisions import PlatformApprovalDecisions, approval_payload_codecs
+from agents.scenario_factory.takeover.scenario_list import LIST_FILE, ScenarioList, load_list
 from agents.scenario_factory.testplan import CaseInput, TenantRuntimeRequests
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.capability_catalog.adapters.skill import SkillBundleCatalogSource
@@ -171,6 +172,7 @@ def build_host_resources(
         sandbox=_sandbox_resources(runtime_events, data, profile),
         capability_catalog=FederatedCapabilityCatalog((ToolBundleCatalogSource(), SkillBundleCatalogSource())),
         decisions=_approval_decisions(data),
+        scenario_list=_scenario_list(),
     )
     return HostResources(resources, tuple(unbound), repositories.close)
 
@@ -312,3 +314,9 @@ def _conditional_document_store(profile: IntegrationProfile) -> ConditionalDocum
         return None
     provider = resolve(IntegrationCategory.DOCUMENT_STORE, profile=profile)
     return provider if isinstance(provider, ConditionalDocumentStore) else None
+
+
+def _scenario_list() -> ScenarioList | None:
+    """The committed list of the checkout this host runs from; ``None`` where the code has no checkout."""
+    listed = Path(__file__).resolve().parents[3] / LIST_FILE
+    return load_list(listed) if listed.is_file() else None

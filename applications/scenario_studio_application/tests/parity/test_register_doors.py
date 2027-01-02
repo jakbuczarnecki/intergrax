@@ -4,10 +4,13 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 import pytest
+from agents.scenario_factory.contracts import PrincipalRef
+from agents.scenario_factory.regeneration.service import RegenerationComparisons
 from agents.scenario_factory.services.operations import build_service_layer
 from intergrax.http_auth.harness_principal import HarnessAuthenticatedPrincipal
 
@@ -229,3 +232,31 @@ def test_a_model_credential_cannot_decide_a_term_and_another_tenant_sees_no_term
     foreign = _send(studio, "sfx.customer_model_read", {}, _caller(studio_support.APPROVER, tenant_id="tenant-b"))
     assert "amount" not in str(foreign)
     assert studio.ok("sfx.customer_model_read", open_conflicts_only=True)["model_ref"] == command["model_ref"]
+
+
+def test_the_expectations_are_frozen_by_a_person_and_hidden_from_the_generator(tmp_path: Path) -> None:
+    studio = studio_support.Studio(tmp_path)
+    command = register_worlds.seed_freeze(studio)
+
+    service = _caller(studio_support.APPROVER, auth_mode="api_key")
+    assert "sfx.error" in _send(studio, "sfx.regeneration_freeze", command, service, "MCP")
+    own = {**command, "hand_built_by": [studio_support.OPERATOR]}
+    assert studio.refused("sfx.regeneration_freeze", **own) == "sfx.regeneration.author_not_independent"
+    other = {**command, "scenario_path": "platform_proofs/scenarios/unknown"}
+    assert studio.refused("sfx.regeneration_freeze", **other) == "sfx.regeneration.not_on_list"
+    frozen = studio.ok("sfx.regeneration_freeze", **command)
+    assert frozen["frozen"]["authored_by"]["principal_id"] == studio_support.OPERATOR
+    foreign = _send(studio, "sfx.regeneration_read", {"scenario_id": "regen-1"}, _caller("other", tenant_id="tenant-b"))
+    assert "sum of the lines" not in str(foreign)
+
+    assert studio.ports.records is not None
+    RegenerationComparisons(studio.ports.records).start_run(
+        studio_support.SCOPE,
+        "regen-1",
+        run_id="run-1",
+        criteria_digest=frozen["criteria_digest"],
+        generator=PrincipalRef(principal_id=studio_support.APPROVER, actor_kind="HUMAN"),
+        at=datetime.now(UTC),
+    )
+    hidden = studio.refused("sfx.regeneration_read", user=studio_support.APPROVER, scenario_id="regen-1")
+    assert hidden == "sfx.regeneration.author_not_independent"

@@ -321,6 +321,17 @@ SAMPLES: Final[dict[str, Callable[[Door], dict[str, Any]]]] = {
         "reason": "finance reports use it",
         "model_ref": _ref("sfx.customer_domain_model.v1", "sfx-customer-model:customer-domain-model"),
     },
+    "sfx.regeneration_freeze": lambda _: _scenario(
+        work_item_id="work-item-ref1",
+        scenario_path="platform_proofs/scenarios/synthetic_orders",
+        criteria=[{"criterion_id": "total", "statement": "the total equals the sum of the lines"}],
+        data=[],
+        measures=[],
+        hand_built=[],
+        hand_built_by=[],
+    ),
+    "sfx.regeneration_read": lambda _: _scenario(),
+    "sfx.regeneration_judge": lambda _: _scenario(run_id="run-1", results=[]),
     "sfx.links_propose": lambda _: _scenario(),
     "sfx.links_read": lambda _: _scenario(),
     "sfx.links_confirm": lambda _: _scenario(

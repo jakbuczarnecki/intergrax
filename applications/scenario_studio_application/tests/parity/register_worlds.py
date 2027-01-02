@@ -13,6 +13,8 @@ from agents.scenario_factory.contracts.base import ArtifactVersionRef
 from agents.scenario_factory.customer_model import CustomerModelService
 from agents.scenario_factory.persistence import SfxScope, sfx_artifact_id
 from agents.scenario_factory.persistence.scope import CATALOG_WORK_ITEM
+from agents.scenario_factory.regeneration.records import FrozenCriterion, Measurement
+from agents.scenario_factory.regeneration.service import FreezeRequest, RegenerationComparisons
 from agents.scenario_factory.register import IntegrationReuse, IntegrationUse, ReuseOrder
 from agents.scenario_factory.tests.blueprint.support import evidence, principal
 from agents.scenario_factory.tests.customer_model import support as model_support
@@ -294,3 +296,71 @@ def seed_term_decision(studio: studio_support.Studio) -> dict[str, Any]:
         "reason": "finance reports use it",
         "model_ref": model.artifact_ref().model_dump(mode="json"),
     }
+
+
+def _freeze_command() -> dict[str, Any]:
+    return {
+        "scenario_id": "regen-1",
+        "work_item_id": studio_support.WORK_ITEM,
+        "scenario_path": studio_support.LISTED_PATH,
+        "criteria": [{"criterion_id": "total", "statement": "the total equals the sum of the lines"}],
+        "data": [{"data_id": "orders", "content_base64": base64.b64encode(b"1;2").decode("ascii")}],
+        "measures": [],
+        "hand_built": [
+            {"measure_id": name, "status": "NOT_RECORDED", "value": None, "unit": None, "evidence_ref": None}
+            for name in ("time", "cost", "interventions")
+        ],
+        "hand_built_by": ["somebody-else"],
+    }
+
+
+def seed_freeze(studio: studio_support.Studio) -> dict[str, Any]:
+    # The work item of the workspace comes with its first scenario.
+    studio.walk_to("DRAFT")
+    return _freeze_command()
+
+
+def _frozen(studio: studio_support.Studio) -> tuple[SfxScope, RegenerationComparisons, str]:
+    command = seed_freeze(studio)
+    assert studio.ports.records is not None and studio.ports.scenario_list is not None
+    service = RegenerationComparisons(studio.ports.records)
+    record = service.freeze(
+        studio_support.SCOPE,
+        FreezeRequest(
+            scenario_id=command["scenario_id"],
+            work_item_id=command["work_item_id"],
+            scenario_path=command["scenario_path"],
+            criteria=[FrozenCriterion.model_validate(item) for item in command["criteria"]],
+            data={"orders": b"1;2"},
+            measures=[],
+            hand_built=[Measurement.model_validate(item) for item in command["hand_built"]],
+            hand_built_by=command["hand_built_by"],
+        ),
+        listed=studio.ports.scenario_list,
+        author=AUTHOR,
+        at=datetime.fromisoformat(studio_support.NOW),
+    )
+    return studio_support.SCOPE, service, record.criteria_digest
+
+
+def seed_expectations_read(studio: studio_support.Studio) -> dict[str, Any]:
+    _frozen(studio)
+    return {"scenario_id": "regen-1"}
+
+
+def seed_judge(studio: studio_support.Studio) -> dict[str, Any]:
+    scope, service, digest = _frozen(studio)
+    at = datetime.fromisoformat(studio_support.NOW)
+    generator = c.PrincipalRef(principal_id="generator-1", actor_kind="AGENT")
+    service.start_run(scope, "regen-1", run_id="run-1", criteria_digest=digest, generator=generator, at=at)
+    service.finish_run(
+        scope,
+        "regen-1",
+        run_id="run-1",
+        data={"orders": b"1;2"},
+        cost=Measurement.not_recorded("cost"),
+        interventions=Measurement.not_recorded("interventions"),
+        measures=[],
+        at=at,
+    )
+    return {"scenario_id": "regen-1", "run_id": "run-1", "results": []}

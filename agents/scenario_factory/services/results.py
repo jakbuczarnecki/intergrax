@@ -55,6 +55,7 @@ from ..monitoring.contracts import ProductionIndicatorPlan
 from ..persistence.contracts import CandidateIteration, MissionRecord
 from ..portfolio import OpportunityBuildEntry, OpportunityDecision
 from ..proposal.contracts import ProposalApprovalRef, ProposalPackage
+from ..regeneration.records import RegenerationComparisonRecord
 from ..register.contracts import IntegrationUse, IntegrationUseApproval, ScenarioOwnerDeclaration
 from ..register.operations import IntegrationUseView, RegisterPageView
 from ..safety.recorded import SafetyReportRecord
@@ -180,6 +181,9 @@ RESULT_TYPES: Final[dict[str, tuple[type[BaseModel], ...]]] = {
     "sfx.handover_receipts": (ReceiptPageView,),
     "sfx.customer_model_read": (CustomerModelView,),
     "sfx.customer_model_decide": (CustomerDomainModel,),
+    "sfx.regeneration_freeze": (RegenerationComparisonRecord,),
+    "sfx.regeneration_read": (RegenerationComparisonRecord,),
+    "sfx.regeneration_judge": (RegenerationComparisonRecord,),
     "sfx.links_propose": (LinkProposalsView,),
     "sfx.links_read": (LinkDeclarationView,),
     "sfx.links_confirm": (ScenarioLinkDeclaration,),

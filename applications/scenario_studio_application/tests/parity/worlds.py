@@ -1060,6 +1060,9 @@ def _model_world(operation_id: str, body: dict[str, Any]) -> Build:
 WORLDS: dict[str, Build] = {
     "sfx.customer_model_read": _studio_world(register_worlds.seed_model_read),
     "sfx.customer_model_decide": _studio_world(register_worlds.seed_term_decision, user_id=studio_support.APPROVER),
+    "sfx.regeneration_freeze": _studio_world(register_worlds.seed_freeze),
+    "sfx.regeneration_read": _studio_world(register_worlds.seed_expectations_read),
+    "sfx.regeneration_judge": _studio_world(register_worlds.seed_judge, user_id=studio_support.APPROVER),
     "sfx.links_propose": _studio_world(register_worlds.seed_link_proposals),
     "sfx.links_read": _studio_world(register_worlds.seed_link_read),
     "sfx.links_confirm": _studio_world(register_worlds.seed_link_confirm, user_id=studio_support.APPROVER),

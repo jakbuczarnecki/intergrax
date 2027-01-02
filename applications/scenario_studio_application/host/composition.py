@@ -75,6 +75,7 @@ from agents.scenario_factory.services.decisions import PlatformApprovalDecisions
 from agents.scenario_factory.services.discovery_records import StoredDiscoveryRecords
 from agents.scenario_factory.services.errors import SfxError
 from agents.scenario_factory.services.ports import SfxPorts
+from agents.scenario_factory.takeover.scenario_list import ScenarioList
 from agents.scenario_factory.testplan import RuntimeRequestFactory
 from agents.scenario_factory.value.service import BusinessMeasurementReader
 from intergrax.collaborative_work.content_storage import ArtifactContentStore
@@ -159,6 +160,8 @@ class StudioResources:
     business_measurements: BusinessMeasurementReader | None = None
     #: The capability catalog a blueprint resolves against.
     capability_catalog: CatalogSnapshotSource | None = None
+    #: The scenarios that exist, as the checkout of this host lists them.
+    scenario_list: ScenarioList | None = None
     #: The platform decision mechanism; without it no approval is made or honoured.
     decisions: PlatformApprovalDecisions | None = None
     #: Used when no collaborative work (which carries its own) is composed.
@@ -209,6 +212,7 @@ def compose_ports(
         run_evidence=None if resources.run_events is None else PlatformEventEvidence(resources.run_events),
         business_measurements=resources.business_measurements,
         capability_catalog=resources.capability_catalog,
+        scenario_list=resources.scenario_list,
         memberships=resources.memberships,
         sandbox_budgets=budgets,
         sandbox_authority_level=sandbox_authority_level,
