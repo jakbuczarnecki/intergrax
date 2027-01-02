@@ -54,7 +54,14 @@ Records are written under [`operator_decisions/`](./operator_decisions/). The im
 | [`OD-SFX-21.md`](./operator_decisions/OD-SFX-21.md) | Pre-freeze closure scope: human usability pilot (round 0, TTFS with people) removed from the documentation closure. Recorded, not signed. Takes number 21 because OD-SFX-17..20 are PROPOSED in `SFX_GAP_ANALYSIS.md` |
 | [`OD-SFX-22.md`](./operator_decisions/OD-SFX-22.md) | Forward delivery flow, meaning of the external gates, consolidated re-bind. Recorded, not signed |
 | [`OD-SFX-23.md`](./operator_decisions/OD-SFX-23.md) | Replacement of the lost GEN set (`SFX-GEN-SEAL-02`) and simplified custody; settles PF-4 |
+| [`OD-SFX-24.md`](./operator_decisions/OD-SFX-24.md) | Atomic create in the platform file storage and the approval grant of a LAB Studio host. Recorded, not signed; SFX integration branch only until publication |
+| [`OD-SFX-25.md`](./operator_decisions/OD-SFX-25.md) | Microsoft Defender as the malware scanner of Scenario Studio. Recorded, not signed; SFX integration branch only until publication |
 | [`OD-SFX-26.md`](./operator_decisions/OD-SFX-26.md) | Independent sessions play the roles of external people (usability rounds, PF-3 walkthrough); results labelled `SIMULATED`. Recorded, not signed |
+| [`OD-SFX-27.md`](./operator_decisions/OD-SFX-27.md) | Two answers of the platform MCP boundary accepted as a deviation from PC-2 and PC-4. Recorded, not signed; SFX integration branch only until publication |
+| [`OD-SFX-28.md`](./operator_decisions/OD-SFX-28.md) | The door is an input of the operation for PC-4; records keep it. Recorded, not signed; SFX integration branch only until publication |
+| [`OD-SFX-29.md`](./operator_decisions/OD-SFX-29.md) | Capability inventory pin (revision 3) and PF-3 result confirmed for GATE-SFX-ENTRY |
+| [`OD-SFX-30.md`](./operator_decisions/OD-SFX-30.md) | Scope rules for Release 2. Recorded, not signed; starts no Release 2 work |
+| [`OD-SFX-31.md`](./operator_decisions/OD-SFX-31.md) | Supplement to the roadmap: isolation, language model, factory-only rule, benchmark, interface components. Recorded, not signed; the merge by the Operator confirms the rendering |
 
 The Operator decided OD-SFX-05, 06, 09, 10, 14, 17..20, R2-03 and R2-04 on 2026-12-13 (records below). OD-SFX-07, 08, 11, 12, 13 and R2-01 stay open; their recommendations are in [`SFX_ENTRY_DECISION_PACKAGE.md`](./SFX_ENTRY_DECISION_PACKAGE.md).
 

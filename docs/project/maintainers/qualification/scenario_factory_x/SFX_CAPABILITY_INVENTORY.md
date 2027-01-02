@@ -1,6 +1,8 @@
 # SFX capability inventory (companion)
 
-**Ticket:** T-IGX-037-B · **Base SHA:** `ef79ae447d20f71099aea0a045c25c93f777cbe8` · **Data:** [`SFX_CAPABILITY_INVENTORY.json`](SFX_CAPABILITY_INVENTORY.json) (`sfx-capability-inventory.v1`, 37 rows, SFX-CAP-01..37) · **Inventory version:** `sfx-capability-inventory.v1+r2` (JSON field `inventory_version`)
+**Ticket:** T-IGX-037-B · **Base SHA:** `af686cd497310f2133eae49caac86428a2a77546` · **Data:** [`SFX_CAPABILITY_INVENTORY.json`](SFX_CAPABILITY_INVENTORY.json) (`sfx-capability-inventory.v1`, 37 rows, SFX-CAP-01..37) · **Inventory version:** `sfx-capability-inventory.v1+r3` (JSON field `inventory_version`)
+
+**Revision r3 (SFS-W0-02 re-pin to the final freeze certification SHA):** three cited files had changed; rows CAP-03 and CAP-33 were updated, CAP-37 was re-read without a change, and no class changed. Record: [`SFX_CAPABILITY_INVENTORY_REPIN_RECORD.md`](SFX_CAPABILITY_INVENTORY_REPIN_RECORD.md).
 
 **Revision r2 (SFS-W0-02 re-pin):** every row was re-checked against the ARCH-FREEZE delegate's pin; line numbers and stale facts were corrected and no class changed. Method, difference table and limits: [`SFX_CAPABILITY_INVENTORY_REPIN_RECORD.md`](SFX_CAPABILITY_INVENTORY_REPIN_RECORD.md). Schema: [`sfx.capability_inventory.v1.schema.json`](design/schemas/sfx.capability_inventory.v1.schema.json).
 
