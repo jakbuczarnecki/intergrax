@@ -16,6 +16,7 @@ from intergrax.contracts.collaborative_decision_binding import CollaborativeDeci
 from intergrax.contracts.decision_record import DecisionProposalRef
 from pydantic import Field, TypeAdapter
 
+from ..backtest.contracts import BackTestRecord
 from ..blueprint.diff import BlueprintDiff, BlueprintState, semantic_diff
 from ..contracts import (
     ApprovalKind,
@@ -47,6 +48,7 @@ from ..persistence.approval_subject import ApprovalSubject
 from ..persistence.lifecycle import LifecycleStore
 from ..persistence.scope import (
     ADMISSION_DOSSIER_KIND,
+    BACK_TEST_RUN_KIND,
     DIAGNOSIS_SCHEDULE_KIND,
     EVALUATION_REPORT_KIND,
     INCIDENT_RECORD_KIND,
@@ -105,6 +107,7 @@ _VERSIONED: Final[dict[str, type[SfxArtifactRecord]]] = {
     INDICATOR_PLAN_KIND: ProductionIndicatorPlan,
     PRODUCTION_EVALUATION_KIND: ProductionEvaluationRecord,
     PRODUCTION_ALERT_KIND: ProductionAlert,
+    BACK_TEST_RUN_KIND: BackTestRecord,
 }
 #: The models ``sfx.read_version`` answers with.
 VERSIONED_TYPES: Final = tuple(_VERSIONED.values())
