@@ -153,6 +153,7 @@ def settings_py(names: ScaffoldApplicationNames) -> str:
             openapi_enabled_override: Optional[bool] = None
             api_keys_map: Mapping[str, ApiKeyIdentity] = field(default_factory=dict)
             interaction_execute_default: bool = True
+            host_tenant_id: str = ""
 
             # ------------------------------------------------------------------
             # Application-specific settings
@@ -239,6 +240,7 @@ def settings_py(names: ScaffoldApplicationNames) -> str:
                         "INTERACTION_EXECUTE_DEFAULT",
                         default=cls._field_default("interaction_execute_default"),  # type: ignore[arg-type]
                     ),
+                    "host_tenant_id": (env.optional_str("HOST_TENANT_ID") or "").strip(),
                 }}
         '''
     )
@@ -586,6 +588,7 @@ def factory_py(names: ScaffoldApplicationNames) -> str:
                     data_dir=checkpoints_db_path.parent if checkpoints_db_path is not None else None
                 ),
                 checkpoint_store=checkpoint_store,
+                tenant_id=settings.host_tenant_id.strip() or None,
             )
             host_execution = runtime.execution
             registry = runtime.registry

@@ -9,6 +9,9 @@ from pathlib import Path
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from intergrax.applications._shared.product_observability_dashboard_routes import (
+    create_product_observability_dashboard_router,
+)
 from intergrax.applications._shared.product_observability_dashboard_wiring import (
     resolve_product_observability_dashboard_wiring,
 )
@@ -71,3 +74,49 @@ def test_host_liveness_carries_no_tenant_data_and_stays_open() -> None:
 
     assert response.status_code == 200
     assert set(response.json()) == {"status", "host_id"}
+
+
+def _host_client(*, host_tenant_id: str, caller_tenant_id: str, operator_tenant_id: str = "") -> TestClient:
+    wiring = resolve_product_observability_dashboard_wiring(
+        ApplicationEnvironmentProfile.product_defaults(),
+        repo_root=_REPO_ROOT,
+    )
+    assert wiring.dashboard is not None
+    app = FastAPI()
+    app.state.harness_auth = HarnessAuthState(
+        identity_provider=None,
+        require_api_key=True,
+        resolved_api_key="dashboard-key",
+        api_key_principal_tenant_id=caller_tenant_id,
+    )
+    app.include_router(
+        create_product_observability_dashboard_router(
+            dashboard=wiring.dashboard,
+            host_tenant_id=host_tenant_id,
+            operator_tenant_id=operator_tenant_id,
+        )
+    )
+    return TestClient(app)
+
+
+@pytest.mark.parametrize("path", _TENANT_READS)
+def test_a_caller_of_another_tenant_than_the_host_is_refused(path: str) -> None:
+    response = _host_client(host_tenant_id="tenant-a", caller_tenant_id="tenant-b").get(path, headers=_KEY)
+
+    assert response.status_code == 403
+    assert response.json() == {"detail": "host_tenant_mismatch"}
+
+
+@pytest.mark.parametrize("path", _TENANT_READS)
+@pytest.mark.parametrize("host_tenant_id", ["tenant-a", ""], ids=["own-tenant", "host-without-tenant"])
+def test_the_host_tenant_and_a_host_without_one_keep_reading(path: str, host_tenant_id: str) -> None:
+    client = _host_client(host_tenant_id=host_tenant_id, caller_tenant_id="tenant-a")
+
+    assert client.get(path, headers=_KEY).status_code == 200
+
+
+@pytest.mark.parametrize("path", _TENANT_READS)
+def test_the_tenant_owning_the_shown_diagnostics_keeps_reading(path: str) -> None:
+    client = _host_client(host_tenant_id="tenant-a", caller_tenant_id="app-a", operator_tenant_id="app-a")
+
+    assert client.get(path, headers=_KEY).status_code == 200

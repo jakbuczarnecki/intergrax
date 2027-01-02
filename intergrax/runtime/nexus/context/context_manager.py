@@ -211,14 +211,17 @@ class ContextManager:
             if before.action != HookAction.MODIFY:
                 await guard_hook_result(before)
 
-        bundle = self._build_agent_context_core(task, node, prior_outputs, policy=policy, emit_events=False)
+        # Nothing is written to the task until the after hook has allowed the bundle.
+        bundle = self._build_agent_context_core(
+            task, node, prior_outputs, policy=policy, emit_events=False, persist_shared=False
+        )
 
         from intergrax.context.contracts import ContextProviderContext
         from intergrax.runtime.nexus.config import RuntimeConfig
         from intergrax.runtime.nexus.context.provider_handles import build_graph_provider_context_bundle
 
         resolved_policy = policy or self.resolve_policy(task)
-        shared = self.ensure_shared_context(task)
+        shared = get_or_create_shared_task_context(task, task_id=task.task_id)
         prior_records, _, _ = collect_dependency_records(
             node,
             prior_outputs,
@@ -233,9 +236,8 @@ class ContextManager:
             budget_policy=self._budget_policy,
         )
         # Non-strict development assembly: the adapter is passed through unwrapped.
-        # TRACE-X P4 pins this site by line number
-        # (tests/qualification/trace_x/_trace_x_p4_production_composition_registry.py);
-        # keep the statement below at line 239, or update that registry together with it.
+        # TRACE-X P4 registers this site by method and call name
+        # (tests/qualification/trace_x/_trace_x_p4_production_composition_registry.py).
         runtime_config = RuntimeConfig(llm_adapter=self._llm_adapter, production_mode=False)
         runtime, handles, sources = build_graph_provider_context_bundle(
             task,
@@ -303,6 +305,7 @@ class ContextManager:
             after = await self._middleware.run_after(HookPoint.AFTER_CONTEXT_BUILD, after_ctx)
             if after.action != HookAction.MODIFY:
                 await guard_hook_result(after)
+        self.ensure_shared_context(task)
         return bundle.model_copy(
             update={
                 "message": trim.message,
@@ -339,8 +342,13 @@ class ContextManager:
         *,
         policy: TaskContextAssemblyOptions | None = None,
         emit_events: bool = True,
+        persist_shared: bool = True,
     ) -> AgentContextBundle:
-        shared = self.ensure_shared_context(task)
+        shared = (
+            self.ensure_shared_context(task)
+            if persist_shared
+            else get_or_create_shared_task_context(task, task_id=task.task_id)
+        )
         resolved_policy = policy or self.resolve_policy(task)
 
         records, evidence, provenance = collect_dependency_records(

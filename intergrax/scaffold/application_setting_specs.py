@@ -307,7 +307,9 @@ _PRODUCT_SETTING_SPECS: tuple[ApplicationSettingSpec, ...] = (
         category="api_auth",
         env_comment="JSON map of API keys to tenant/user identities",
         related_suffixes=("BACKEND_BOOTSTRAP_API_KEY", "BACKEND_ALLOW_UNAUTHENTICATED"),
-        required_note="Required in production unless BACKEND_BOOTSTRAP_API_KEY or BACKEND_ALLOW_UNAUTHENTICATED is set.",
+        required_note=(
+            "Required in production unless BACKEND_BOOTSTRAP_API_KEY or BACKEND_ALLOW_UNAUTHENTICATED is set."
+        ),
         comment_in_env_example=True,
     ),
     ApplicationSettingSpec(
@@ -330,6 +332,16 @@ _PRODUCT_SETTING_SPECS: tuple[ApplicationSettingSpec, ...] = (
         category="interactions",
         env_comment="Enable interaction execute by default on this application",
         related_suffixes=("INCLUDE_INTERACTIONS",),
+    ),
+    ApplicationSettingSpec(
+        env_suffix="HOST_TENANT_ID",
+        purpose="The one tenant this host serves. A product host refuses every task until it is named.",
+        default="(empty)",
+        required="Yes",
+        example="dev-tenant",
+        category="identity",
+        env_comment="The one tenant this host serves; required before the host runs a task",
+        comment_in_env_example=True,
     ),
 )
 

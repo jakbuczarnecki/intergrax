@@ -16,10 +16,10 @@ from intergrax.applications._shared.auditability_health_wiring import (
     project_auditability_health_snapshot,
     project_host_auditability_health_facts_from_runtime,
 )
+from intergrax.applications._shared.compliance_profile_wiring import resolve_compliance_profile_wiring
 from intergrax.applications._shared.diagnostic_assembly_resolver import DiagnosticAssemblyError
 from intergrax.applications._shared.diagnostic_read_wiring import resolve_host_diagnostic_read_service
 from intergrax.applications._shared.harness_host_runtime import HarnessHostRuntime
-from intergrax.applications._shared.compliance_profile_wiring import resolve_compliance_profile_wiring
 from intergrax.applications._shared.health_dashboard_wiring import (
     resolve_health_dashboard_wiring,
     resolve_health_dashboard_wiring_from_runtime,
@@ -40,6 +40,7 @@ from intergrax.runtime.observability.product_observability_dashboard import (
     ProductObservabilityDashboard,
     build_product_observability_dashboard,
 )
+from intergrax.runtime.task.host_tenant_gate import TenantBoundHostTaskExecution
 
 
 @dataclass(frozen=True, slots=True)
@@ -54,9 +55,7 @@ def resolve_harness_operator_diagnostic_tenant_id(runtime: HarnessHostRuntime) -
     tenant = (runtime.tenant_id or "").strip()
     if not tenant:
         raise DiagnosticAssemblyError(
-            (
-                "harness host runtime tenant_id is required for operator diagnostic read scope",
-            ),
+            ("harness host runtime tenant_id is required for operator diagnostic read scope",),
         )
     return tenant
 
@@ -76,11 +75,7 @@ def _build_diagnostic_operations_pane(
             open_problem_count=0,
         )
 
-    auditability = (
-        project_auditability_health_snapshot(auditability_facts)
-        if auditability_facts is not None
-        else None
-    )
+    auditability = project_auditability_health_snapshot(auditability_facts) if auditability_facts is not None else None
     read_side_ready = diagnostic_read_service is not None
     if auditability is not None and not auditability.auditability_ready:
         return DiagnosticOperationsPane(
@@ -103,9 +98,7 @@ def _build_diagnostic_operations_pane(
     )
     return DiagnosticOperationsPane(
         ready=True,
-        problem_count=all_problems.total_count
-        if all_problems.total_count is not None
-        else all_problems.returned_count,
+        problem_count=all_problems.total_count if all_problems.total_count is not None else all_problems.returned_count,
         open_problem_count=open_problems.total_count
         if open_problems.total_count is not None
         else open_problems.returned_count,
@@ -253,6 +246,7 @@ def wire_harness_product_observability_dashboard(
         runtime,
         diagnostic_read_side_ready=read_side_ready,
     )
+    bound = runtime.execution
     if not health_wiring.enabled or health_wiring.contract is None:
         wiring = ProductObservabilityDashboardWiring(enabled=False, router=None, dashboard=None)
     else:
@@ -271,6 +265,8 @@ def wire_harness_product_observability_dashboard(
                 router=create_product_observability_dashboard_router(
                     dashboard=dashboard,
                     enabled=True,
+                    host_tenant_id=(bound.host_tenant_id if isinstance(bound, TenantBoundHostTaskExecution) else ""),
+                    operator_tenant_id=runtime.tenant_id or "",
                 ),
                 dashboard=dashboard,
             )

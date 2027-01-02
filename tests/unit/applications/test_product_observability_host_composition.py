@@ -246,6 +246,16 @@ def test_host_composition_dashboard_diagnostics_ready_with_tenant_scope(
     assert auditability["auditability_ready"] is True
     assert auditability["diagnostics_attached"] is True
 
+    app.state.harness_auth = HarnessAuthState(
+        identity_provider=None,
+        require_api_key=True,
+        resolved_api_key="dashboard-key",
+        tenant_required=True,
+        api_key_principal_tenant_id=_TENANT_B,
+    )
+    foreign = client.get("/ops/dashboard/unified", headers={"X-Api-Key": "dashboard-key"})
+    assert (foreign.status_code, foreign.json()) == (403, {"detail": "host_tenant_mismatch"})
+
 
 def _mounted_paths(routes: object, prefix: str = "") -> set[str]:
     """Collect route paths; FastAPI includes routers lazily (``_IncludedRouter`` has no ``path``)."""

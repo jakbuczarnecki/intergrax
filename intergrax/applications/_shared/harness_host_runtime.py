@@ -161,6 +161,7 @@ from intergrax.applications._shared.tool_life_execution_recovery_wiring import (
 from intergrax.applications._shared.tool_life_host_bootstrap_wiring import (
     ToolLifeHostBootstrapWiringResolution,
 )
+from intergrax.applications._shared.wiring_posture import wiring_fails_closed
 from intergrax.applications.contracts.environment_profile import (
     ApplicationEnvironmentProfile,
 )
@@ -858,6 +859,7 @@ def build_harness_host_runtime(
             execution = TenantBoundHostTaskExecution.bind(
                 execution,
                 tenant_id=run_tenant_id or resolved_tenant_id,
+                require_tenant=wiring_fails_closed(effective_environment),
             )
         orchestration_topology_wiring: HarnessHostOrchestrationTopologyWiring | None = None
         if require_strict_orchestration_topology_reliability:

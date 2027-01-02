@@ -186,7 +186,12 @@ PRODUCTION_COMPOSITION_SITE_REGISTRY: Final[tuple[RegisteredProductionCompositio
     RegisteredProductionCompositionSite(
         path="intergrax/runtime/nexus/context/context_manager.py",
         site_kind=ProductionCompositionSiteKind.RUNTIME_CONFIG_LLM_ADAPTER_KW,
-        line_number=239,
+        # Anchored on the call inside build_agent_context_async: the after-hook write order moved the line.
+        line_number=anchored_call_line(
+            "intergrax/runtime/nexus/context/context_manager.py",
+            "ContextManager.build_agent_context_async",
+            "RuntimeConfig",
+        ),
         classification=ProductionCompositionSiteClassification.DEVELOPMENT_LAB_OR_NON_STRICT_RUNTIME,
         composition_anchor="context manager non-strict RuntimeConfig assembly",
         inference_executor_supplied=False,

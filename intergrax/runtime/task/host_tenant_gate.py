@@ -15,6 +15,7 @@ from intergrax.runtime.task.task import Task, TaskResult
 _LOGGER = logging.getLogger(__name__)
 
 HOST_TENANT_MISMATCH = "host_tenant_mismatch"
+HOST_TENANT_REQUIRED = "host_tenant_required"
 
 
 class HostTenantRefused(PermissionError):
@@ -40,10 +41,20 @@ class TenantBoundHostTaskExecution(HostTaskExecution):
     """Host task execution of a composed host: it runs only the host tenant's tasks."""
 
     _host_tenant_id: str = ""
+    _require_host_tenant: bool = False
 
     @classmethod
-    def bind(cls, execution: HostTaskExecution, *, tenant_id: str) -> TenantBoundHostTaskExecution:
-        """``execution`` bound to ``tenant_id``; every dependency is carried over unchanged."""
+    def bind(
+        cls,
+        execution: HostTaskExecution,
+        *,
+        tenant_id: str,
+        require_tenant: bool = False,
+    ) -> TenantBoundHostTaskExecution:
+        """``execution`` bound to ``tenant_id``; every dependency is carried over unchanged.
+
+        With ``require_tenant`` (fail-closed postures) a blank ``tenant_id`` runs no task at all.
+        """
         return cls(
             _agent_engine=execution._agent_engine,
             _agent_router=execution._agent_router,
@@ -71,6 +82,7 @@ class TenantBoundHostTaskExecution(HostTaskExecution):
             _trace_store=execution._trace_store,
             _decision_finalization_persistence=execution._decision_finalization_persistence,
             _host_tenant_id=tenant_id.strip(),
+            _require_host_tenant=require_tenant,
         )
 
     @property
@@ -87,6 +99,9 @@ class TenantBoundHostTaskExecution(HostTaskExecution):
         resume_checkpoint: TaskCheckpoint | None = None,
         restore_existing_execution: bool = False,
     ) -> TaskResult:
+        if self._require_host_tenant and not self._host_tenant_id:
+            _LOGGER.warning("run refused: %s (task_id=%s)", HOST_TENANT_REQUIRED, task.task_id)
+            raise HostTenantRefused(HOST_TENANT_REQUIRED)
         refuse_foreign_host_tenant(
             task_tenant_id=task.tenant_id,
             host_tenant_id=self._host_tenant_id,
