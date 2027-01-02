@@ -81,3 +81,57 @@ witness covers them. This is weaker than the rows of the repair batches; review 
 row now quotes the line on the freshness gate, and the register output was regenerated. REPIN_24 is listed in
 `read_no_row`.
 
+## Commands
+
+Every run went through `scripts/hooks/igx_bounded.py run --name <name> --limit <seconds> --` followed by
+`.venv/Scripts/python.exe -m pytest` and the files of the run; a run counts by the state and exit code in its task
+file. The replay, TRACE-X and COMPAT-X parts use the file lists of the RP23 runs; part 3 of COMPAT-X also takes
+`test_compat_x_event_evolution_data_lifecycle_site.py`, which came with the merge.
+
+## Runs on the merged state
+
+| Name | Files | Revision | Result | Seconds |
+|---|---|---|---|---|
+| rp24m-replay | replay ledger files without the freshness gate, s5_42 register test, s5_27 closure tests | `44afae9e4e` | 505 passed | 201 |
+| rp24m-tx1 | TRACE-X files 1-15 | `44afae9e4e` | 315 passed | 185 |
+| rp24m-tx2 | TRACE-X files 16-29 | `44afae9e4e` | 285 passed | 1206 |
+| rp24m-tx3 | TRACE-X files 30-43 | `44afae9e4e` | 143 passed | 194 |
+| rp24m-cx1 | COMPAT-X files, part 1 | `44afae9e4e` | 166 passed | 2274 |
+| rp24m-cx2 | COMPAT-X files, part 2 | `44afae9e4e` | 131 passed | 283 |
+| rp24m-cx3 | COMPAT-X files, part 3 | `44afae9e4e` | 145 passed | 1307 |
+| rp24m-ratchet | `tests/unit/governance/test_no_em_dash_ratchet.py` | `44afae9e4e` | 3 passed | 34 |
+| rp24m-invoker | `tests/unit/runtime/nexus/tools` and `test_ahs_w6_03_shadow_execution.py` | `44afae9e4e` | 785 passed, 1 skipped | 53 |
+| rp24m-freshness | row-head freshness gate, 16 tests, alone | `44afae9e4e` | 15 passed, 1 failed | 5887 |
+| rp24m-freshness-red | the corrected node only | `94e04faeca` | 1 passed | 725 |
+
+### The one red freshness test
+
+`test_real_ledger_with_a_stale_rp7_head_is_red` found no violation. Its seeded path `promotion_bridge.py` was
+covered only by its RP7 row until PR 2461 changed it and this re-pin added the merge row. The seeded old head was
+therefore hidden by a newer row; the ledger itself was complete. The test now drops the later rows of that one path
+with `_without_p27_rows_for`, as the other seeded tests do. Its assertion is unchanged. This edit is in a gate
+test file; review it.
+
+The cause is a stale test assumption: the victim path also has an RP24 merge row. The only change between
+`44afae9e4e` and `94e04faeca` is the body of this test (the added call and its comment on the victim line). The 15
+nodes that passed on `44afae9e4e` keep their result and were not run again; only the corrected node was run on
+`94e04faeca`. The gate is therefore not 16 passed on one commit.
+
+With these two runs, each of the 16 nodes of the row-head freshness gate that REPIN_23 left open has passed on the
+rows of both re-pins.
+
+## Superseded results
+
+Runs on `1ad9c231d1`, before the merge of `f530dfec71`, are not evidence: rp24-replay (8 failed, 497 passed, the
+register quote above), rp24-tx1 315 passed, rp24-tx2 285 passed, rp24-tx3 143 passed, and rp24-cx1, which was
+still running when the merge changed the tree. rp24-mpins (69 passed, 2 failed: the measurement revision was not yet
+set) ran on the uncommitted merge.
+
+## Not run
+
+CI, Docker and live services. Of the witnesses of the rows, only the files named in the runs above were run.
+
+## Publication condition
+
+The row heads `77b64f08dc`, `2d5d84ef2d` and the earlier ones named in `REPIN_23.md` must stay reachable from
+`development` after publication: merge by merge commit, not squash.
