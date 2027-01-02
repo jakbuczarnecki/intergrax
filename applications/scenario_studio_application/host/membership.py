@@ -16,6 +16,8 @@ from intergrax.contracts.collaborative_work import MembershipStatus, WorkspaceMe
 
 from scenario_studio_application.host.resources import collaborative_work_db
 from scenario_studio_application.host.settings import ScenarioStudioApplicationSettings
+from scenario_studio_application.operation.errors import OperationRefused
+from scenario_studio_application.operation.store_access import open_data_dir
 
 
 def add_membership(data_dir: str, *, tenant_id: str, workspace_id: str, principal_id: str, role: str) -> str:
@@ -62,11 +64,22 @@ def main(argv: Sequence[str] | None = None) -> int:
     data_dir = settings.data_dir
     if data_dir is None:
         parser.error("SCENARIO_STUDIO_DATA_DIR is not set")
-    print(
-        add_membership(
-            data_dir, tenant_id=args.tenant, workspace_id=args.workspace, principal_id=args.principal, role=args.role
+    try:
+        release = open_data_dir(data_dir)
+    except OperationRefused as refused:
+        parser.error(f"{refused.code}: {refused}")
+    try:
+        print(
+            add_membership(
+                data_dir,
+                tenant_id=args.tenant,
+                workspace_id=args.workspace,
+                principal_id=args.principal,
+                role=args.role,
+            )
         )
-    )
+    finally:
+        release()
     return 0
 
 

@@ -8,6 +8,7 @@ the host holds no SFX semantics. No agent or harness run route is mounted.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from collections.abc import AsyncIterator, Callable
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
@@ -37,6 +38,11 @@ from scenario_studio_application.host.resources import build_host_resources
 from scenario_studio_application.host.settings import ScenarioStudioApplicationSettings
 from scenario_studio_application.host.spa_mount import DEFAULT_WEB_DIST_DIR, mount_studio_spa
 from scenario_studio_application.manifest import build_scenario_studio_manifest
+from scenario_studio_application.operation.config import checked_settings
+from scenario_studio_application.operation.health import register_readiness
+from scenario_studio_application.operation.host_worker import compose_host_worker, host_readiness
+from scenario_studio_application.operation.store_access import open_data_dir
+from scenario_studio_application.operation.worker import ScenarioHosting, SupervisedLoop
 from scenario_studio_application.serving.api_v1 import register_sfx_routes
 
 _LOGGER = logging.getLogger(__name__)
@@ -56,19 +62,45 @@ def _closing(close: Callable[[], None] | None) -> Callable[[FastAPI], AbstractAs
     return lifespan
 
 
+def _both(close: Callable[[], None], release: Callable[[], None] | None) -> Callable[[], None]:
+    def closing() -> None:
+        try:
+            close()
+        finally:
+            if release is not None:
+                release()
+
+    return closing
+
+
+def _running(loop: SupervisedLoop) -> Callable[[FastAPI], AbstractAsyncContextManager[None]]:
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+        loop.start()
+        try:
+            yield
+        finally:
+            if not await asyncio.to_thread(loop.stop):
+                _LOGGER.error("scenario studio worker did not stop in time; its job keeps its lease")
+
+    return lifespan
+
+
 @releases_resources_on_startup_failure
 def create_scenario_studio_application(
     *,
     settings: ScenarioStudioApplicationSettings | None = None,
     resources: StudioResources | None = None,
     identity_provider: IdentityProviderBackend | None = None,
+    hosting: ScenarioHosting | None = None,
 ) -> FastAPI:
     """Build the host of one tenant; a configuration it cannot serve safely is refused.
 
     Refused: a non-DEV (LAB) environment, ``*`` CORS, no identity provider, no host tenant, and an
     API key that names another tenant or several.
     """
-    settings = settings or ScenarioStudioApplicationSettings.from_env()
+    # Settings of the environment are checked as a whole; a settings object is the caller's statement.
+    settings = settings or checked_settings()
     if settings.environment is not ApiEnvironment.DEV:
         raise RuntimeError("scenario_studio_application runs in LAB only")
     if any("*" in origin for origin in settings.cors_allow_origins):
@@ -129,10 +161,15 @@ def create_scenario_studio_application(
         )
     close_resources: Callable[[], None] | None = None
     if resources is None:
+        release = None
+        if settings.data_dir is not None:
+            # Before any store is opened: no start during a backup, restore or upgrade.
+            release = open_data_dir(settings.data_dir)
+            register_startup_failure_release(release)
         built = build_host_resources(settings, environment)
         resources = built.resources
         register_startup_failure_release(built.close)
-        close_resources = built.close
+        close_resources = _both(built.close, release)
         for gap in built.unbound:
             _LOGGER.warning("scenario studio not configured: %s", gap)
         if settings.data_dir is not None:
@@ -153,6 +190,21 @@ def create_scenario_studio_application(
     )
     layer = build_service_layer(ports)
     register_sfx_routes(app, layer, harness_auth, host_tenant_id=tenant_id)
+    worker_state, loop = compose_host_worker(settings, resources, ports, hosting, tenant_id=tenant_id)
+    app.state.scenario_studio_worker = worker_state
+    register_readiness(
+        app,
+        host_readiness(
+            settings,
+            resources,
+            ports,
+            environment.integration_profile,
+            model_bound=discovery_model is not None,
+            scanner_bound=malware_scanner is not None,
+            worker=worker_state,
+            loop=loop,
+        ),
+    )
     mount_studio_spa(
         app,
         Path(settings.web_dist_dir) if settings.web_dist_dir else DEFAULT_WEB_DIST_DIR,
@@ -160,6 +212,9 @@ def create_scenario_studio_application(
     )
     # Entered first, so the repositories close last: after everything that uses them has stopped.
     lifespans = [_closing(close_resources), *build_factory_lifespans(runtime)]
+    if loop is not None:
+        # Entered after the repositories, so the loop has stopped before they close.
+        lifespans.append(_running(loop))
     if not settings.include_mcp:
         apply_lifespans(app, *lifespans)
         return app
