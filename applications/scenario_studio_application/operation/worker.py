@@ -23,6 +23,7 @@ from agents.scenario_factory.deployment import (
     AdmissionGate,
     ComposedScenario,
     DeploymentRefused,
+    DeploymentService,
     DeploymentStarter,
     IncidentService,
     PackageRoots,
@@ -40,6 +41,7 @@ from agents.scenario_factory.discovery.finding_service import DiagnosticFindingS
 from agents.scenario_factory.execution import MeasurementShaSource, SandboxRunRecorder
 from agents.scenario_factory.execution.recorded import RecordedSandboxRuns
 from agents.scenario_factory.intake.masking import masked_logger
+from agents.scenario_factory.measurement.service import LaunchGate
 from agents.scenario_factory.persistence import SfxArtifactStore, SfxScope
 from agents.scenario_factory.persistence.scope import DIAGNOSIS_SCHEDULE_KIND
 from agents.scenario_factory.portfolio import PortfolioService
@@ -102,6 +104,8 @@ class ScheduleWorker:
     consumer: DocumentStoreTaskWorker
     #: Filled by the handler while a job runs; taken by the cycle that ran it.
     job_refusals: list[str] = field(default_factory=list)
+    #: The deploying side of the same gate, board and composer the starts use.
+    deployments: DeploymentService | None = None
 
     def cycle(self, stopping: Callable[[], bool] = lambda: False) -> CycleReport:
         for handle, request in self.queue.recover_interrupted_running():
@@ -200,17 +204,26 @@ def build_schedule_worker(
         clock=clock,
     )
     job_refusals: list[str] = []
+    composer = ScenarioComposer(
+        packages=hosting.packages,
+        builder=hosting.builder,
+        storage_root=data_dir / RUNTIME_DIR,
+        document_store=lambda _tenant: documents,
+    )
+    deployments = DeploymentService(
+        records=records,
+        gate=gate,
+        composer=composer,
+        board=board,
+        launch_gate=LaunchGate(records=records, approvals=approvals),
+        clock=clock,
+    )
     handler = StartJobHandler(
         records=records,
         gate=gate,
         board=board,
         ledger=StartLedger(documents),
-        composer=ScenarioComposer(
-            packages=hosting.packages,
-            builder=hosting.builder,
-            storage_root=data_dir / RUNTIME_DIR,
-            document_store=lambda _tenant: documents,
-        ),
+        composer=composer,
         runner=(
             PlatformScenarioRunner(hosting.work, recording)
             if hosting.runner is None
@@ -222,7 +235,7 @@ def build_schedule_worker(
     )
     consumer = build_start_worker(queue, handler, document_store=documents)
     return ScheduleWorker(
-        tenant_id, tuple(sorted(workspaces)), records, starter, handler, queue, consumer, job_refusals
+        tenant_id, tuple(sorted(workspaces)), records, starter, handler, queue, consumer, job_refusals, deployments
     )
 
 
@@ -238,6 +251,8 @@ class WorkerState:
     refused: tuple[str, ...] = field(default_factory=tuple)
     #: The event start of the scheduled diagnoses the loop runs; ``None`` while no loop runs them.
     starter: DeploymentStarter | None = None
+    #: Deploying through the doors; ``None`` while the host composes no scenario hosting.
+    deployments: DeploymentService | None = None
 
 
 class SupervisedLoop:

@@ -14,6 +14,7 @@ from pydantic import BaseModel
 
 from ..autonomy.contracts import GrantStatus, SfxGrantRecord
 from ..candidates.contracts import CandidateComparisonReport, MetricDeclaration
+from ..catalog.instantiation_records import FamilyInstantiation, FamilyReuseRecord
 from ..catalog.reuse import ScenarioCloneLineage
 from ..contracts import (
     CONTRACTS_BY_SCHEMA_ID,
@@ -38,6 +39,7 @@ from ..contracts.base import ArrayOf
 from ..customer_map.contracts import DiagnosisDelta, RediagnosisRequest
 from ..customer_model.contracts import CustomerDomainModel
 from ..customer_model.operations import CustomerModelView
+from ..deployment.contracts import DeploymentRecord
 from ..deployment.incident_contracts import IncidentRecord
 from ..dossier.models import DossierAssembly
 from ..evaluation.contracts import ScenarioEvaluationVerdict
@@ -45,6 +47,7 @@ from ..execution.models import SandboxRunResult
 from ..handover.contracts import ScenarioResult
 from ..handover.operations import ReceiptPageView, WithdrawalView
 from ..intake.manifest import SourceIntakeManifest
+from ..intake.processing_contracts import DataDeletionProof, DataHoldingRecord
 from ..links.contracts import ScenarioLinkDeclaration
 from ..links.operations import LinkDeclarationView, LinkProposalsView
 from ..measurement.contracts import MeasurementPlan
@@ -55,10 +58,12 @@ from ..monitoring.contracts import ProductionIndicatorPlan
 from ..persistence.contracts import CandidateIteration, MissionRecord
 from ..portfolio import OpportunityBuildEntry, OpportunityDecision
 from ..proposal.contracts import ProposalApprovalRef, ProposalPackage
+from ..regeneration.records import RegenerationComparisonRecord
 from ..register.contracts import IntegrationUse, IntegrationUseApproval, ScenarioOwnerDeclaration
 from ..register.operations import IntegrationUseView, RegisterPageView
 from ..safety.recorded import SafetyReportRecord
 from ..scheduling.contracts import DiagnosisSchedule
+from ..takeover.records import ScenarioTakeoverRecord
 from ..value.contracts import CommercialHandoff
 from .approval_reads import ApprovalPackageView, PendingApprovalListView, RejectionListView, RejectionSummary
 from .customer_map_doors import CustomerMapPageView, NextStepPageView, RediagnosisView
@@ -91,6 +96,8 @@ from .reads import (
     ScenarioListView,
     VersionListView,
 )
+from .run_doors import DeploymentView, RunListView
+from .scheduling_doors import ScheduleApprovalView
 from .steps import StepListView
 
 
@@ -175,6 +182,7 @@ RESULT_TYPES: Final[dict[str, tuple[type[BaseModel], ...]]] = {
     # The scenario register and integration reuse.
     "sfx.deployment_suspend": (IncidentRecord,),
     "sfx.incident_assess": (IncidentRecord,),
+    "sfx.deploy": (DeploymentRecord,),
     "sfx.deployment_resume": (IncidentRecord,),
     "sfx.handover_publish": (ScenarioResult,),
     "sfx.handover_withdraw": (WithdrawalView,),
@@ -182,6 +190,17 @@ RESULT_TYPES: Final[dict[str, tuple[type[BaseModel], ...]]] = {
     "sfx.handover_receipts": (ReceiptPageView,),
     "sfx.customer_model_read": (CustomerModelView,),
     "sfx.customer_model_decide": (CustomerDomainModel,),
+    "sfx.regeneration_freeze": (RegenerationComparisonRecord,),
+    "sfx.regeneration_read": (RegenerationComparisonRecord,),
+    "sfx.regeneration_judge": (RegenerationComparisonRecord,),
+    "sfx.takeover_take": (ScenarioTakeoverRecord,),
+    "sfx.takeover_read": (ScenarioTakeoverRecord,),
+    "sfx.family_instantiate": (FamilyInstantiation,),
+    "sfx.family_reuse_measure": (FamilyReuseRecord,),
+    "sfx.family_reuse_read": (FamilyReuseRecord,),
+    "sfx.data_holding_read": (DataHoldingRecord,),
+    "sfx.data_processing_delete": (DataDeletionProof,),
+    "sfx.data_deletion_verify": (DataDeletionProof,),
     "sfx.links_propose": (LinkProposalsView,),
     "sfx.links_read": (LinkDeclarationView,),
     "sfx.links_confirm": (ScenarioLinkDeclaration,),
@@ -236,4 +255,7 @@ RESULT_TYPES: Final[dict[str, tuple[type[BaseModel], ...]]] = {
     "sfx.declare_indicator_plan": (ProductionIndicatorPlan,),
     "sfx.schedule_diagnosis": (DiagnosisSchedule,),
     "sfx.stop_diagnosis": (IncidentRecord,),
+    "sfx.read_schedule_approval": (ScheduleApprovalView,),
+    "sfx.list_runs": (RunListView,),
+    "sfx.read_deployment": (DeploymentView,),
 }

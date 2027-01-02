@@ -40,9 +40,35 @@ _REQUESTS: list[dict[str, Any]] = json.loads(
 _NO_SCREEN = "no screen of the web offers it"
 #: Operations of the service the web never sends, each with its reason.
 NOT_SENT: dict[str, str] = {
-    "sfx.schedule_diagnosis": "no read returns the approval view it needs; API, MCP and CLI carry it",
-    "sfx.customer_model_decide": "the read gives no digest per meaning; API, MCP and CLI carry it",
-    **{f"sfx.{name}": _NO_SCREEN for name in ("incident_assess", "deployment_resume")},
+    **{
+        f"sfx.{name}": _NO_SCREEN
+        for name in (
+            "incident_assess",
+            "deployment_resume",
+            "list_runs",
+            "read_deployment",
+            "schedule_diagnosis",
+            "read_schedule_approval",
+            "deploy",
+            "customer_model_decide",
+        )
+    },
+    **{
+        f"sfx.{name}": "regeneration comparison: no Studio screen yet; API, MCP and CLI carry it"
+        for name in ("regeneration_freeze", "regeneration_read", "regeneration_judge")
+    },
+    **{
+        f"sfx.{name}": "takeover of described scenarios: no Studio screen yet; API, MCP and CLI carry it"
+        for name in ("takeover_take", "takeover_read")
+    },
+    **{
+        f"sfx.{name}": "catalog families: no Studio screen yet; API, MCP and CLI carry it"
+        for name in ("family_instantiate", "family_reuse_measure", "family_reuse_read")
+    },
+    **{
+        f"sfx.{name}": "data plane holdings: no Studio screen yet; API, MCP and CLI carry it"
+        for name in ("data_holding_read", "data_processing_delete", "data_deletion_verify")
+    },
     **{
         f"sfx.{name}": "a check of one artifact, used by the command line and IDEs on files"
         for name in ("validate", "show")
@@ -77,6 +103,7 @@ _IDENTITY = frozenset(
         "entry_id",
         "evidence_ref",
         "list_name",
+        "result_key",
         "version",
         "expected_version",
         "specification_version",
@@ -86,6 +113,10 @@ _IDENTITY = frozenset(
         "workspace_path",
     }
 )
+
+
+#: Members holding a list of such names.
+_IDENTITY_LISTS = frozenset({"operation_ids"})
 
 
 def _is_identity(name: str) -> bool:
@@ -104,6 +135,9 @@ def _named(sent: Any, world: Any) -> Any:
 
 
 def _value(name: str, sent: Any, world: Any) -> Any:
+    if name in _IDENTITY_LISTS and sent and world:
+        assert _members(sent[0]) == _members(world[0])
+        return world
     if isinstance(sent, (dict, list)):
         return _named(sent, world)
     if sent is None or world is None or type(sent) is not type(world):

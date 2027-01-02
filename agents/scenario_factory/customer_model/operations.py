@@ -24,6 +24,7 @@ from ..services.support import (
     scope_of,
     view_result,
 )
+from ..specification.domain_model import FieldType
 from .contracts import CustomerTerm
 from .service import CustomerModelService
 
@@ -43,11 +44,44 @@ class DecideTermCommand(c.Command):
     model_ref: ArtifactVersionRef
 
 
+class ProposedMeaning(SfxContractModel):
+    """One meaning of one term: its words and the digest that ``sfx.customer_model_decide`` takes."""
+
+    term_id: Identifier
+    definition_digest: Digest
+    meaning: str
+    field_type: FieldType
+    units: ArrayOf[str]
+    #: The scenarios that mean this by the term.
+    needed_by: ArrayOf[Identifier]
+    chosen: bool
+
+
 class CustomerModelView(SfxContractModel):
     #: ``None``: no scenario has contributed yet.
     model_ref: ArtifactVersionRef | None
     terms: ArrayOf[CustomerTerm]
     next_after_term_id: Identifier | None
+    #: Every meaning of the terms of this page.
+    meanings: ArrayOf[ProposedMeaning]
+
+
+def _meanings(term: CustomerTerm) -> list[ProposedMeaning]:
+    chosen = None if term.decision is None else term.decision.definition_digest
+    return [
+        ProposedMeaning(
+            term_id=term.term_id,
+            definition_digest=definition.digest(),
+            meaning=definition.meaning,
+            field_type=definition.field_type,
+            units=definition.units,
+            needed_by=tuple(
+                sorted(need.scenario_id for need in term.needs if need.definition_digest == definition.digest())
+            ),
+            chosen=definition.digest() == chosen,
+        )
+        for definition in term.definitions
+    ]
 
 
 def _service(ports: SfxPorts) -> CustomerModelService:
@@ -68,6 +102,7 @@ def _read(ports: SfxPorts, command: CustomerModelQuery, context: SfxRequestConte
         model_ref=None if model is None else model.artifact_ref(),
         terms=tuple(page),
         next_after_term_id=None if last is None else last.term_id,
+        meanings=tuple(meaning for term in page for meaning in _meanings(term)),
     )
     return view_result("sfx.customer_model_read", "sfx.customer_model_view.v1", view)
 

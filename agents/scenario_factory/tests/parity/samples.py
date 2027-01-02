@@ -67,6 +67,10 @@ def _ref(schema_id: str, artifact_id: str) -> dict[str, Any]:
     return {"schema_id": schema_id, "artifact_id": artifact_id, "version": 1, "canonical_digest": _DIGEST}
 
 
+def _deployed(version: str) -> dict[str, str]:
+    return {"package_id": "echo-scenario", "package_version": version, "package_checksum": "sha256:" + "0" * 64}
+
+
 def _scenario(**extra: Any) -> dict[str, Any]:
     return {"workspace_id": WORKSPACE, "scenario_id": "ref1", **extra}
 
@@ -322,6 +326,31 @@ SAMPLES: Final[dict[str, Callable[[Door], dict[str, Any]]]] = {
         "reason": "finance reports use it",
         "model_ref": _ref("sfx.customer_domain_model.v1", "sfx-customer-model:customer-domain-model"),
     },
+    "sfx.regeneration_freeze": lambda _: _scenario(
+        work_item_id="work-item-ref1",
+        scenario_path="platform_proofs/scenarios/synthetic_orders",
+        criteria=[{"criterion_id": "total", "statement": "the total equals the sum of the lines"}],
+        data=[],
+        measures=[],
+        hand_built=[],
+        hand_built_by=[],
+    ),
+    "sfx.regeneration_read": lambda _: _scenario(),
+    "sfx.regeneration_judge": lambda _: _scenario(run_id="run-1", results=[]),
+    "sfx.takeover_take": lambda _: _scenario(mission_id="mission-1", scenario_name="orders", documents=[]),
+    "sfx.takeover_read": lambda _: _scenario(),
+    "sfx.family_instantiate": lambda _: _scenario(
+        family_id="reconciliation",
+        customer_ref="customer-b",
+        package_id="package-1",
+        package_version="1.0.0",
+        work_item_id="wi-copy",
+    ),
+    "sfx.family_reuse_measure": lambda _: _scenario(blueprint_ref=_BLUEPRINT, approval=_approval(), uses=[]),
+    "sfx.family_reuse_read": lambda _: _scenario(),
+    "sfx.data_holding_read": lambda _: _scenario(processing_id="processing-1"),
+    "sfx.data_processing_delete": lambda _: _scenario(processing_id="processing-1"),
+    "sfx.data_deletion_verify": lambda _: _scenario(processing_id="processing-1"),
     "sfx.links_propose": lambda _: _scenario(),
     "sfx.links_read": lambda _: _scenario(),
     "sfx.links_confirm": lambda _: _scenario(
@@ -329,6 +358,14 @@ SAMPLES: Final[dict[str, Callable[[Door], dict[str, Any]]]] = {
         offers=[],
         uses=[],
         states_no_links=True,
+    ),
+    "sfx.deploy": lambda _: _scenario(
+        deployment_id="dep-1",
+        environment_class="LAB",
+        package=_deployed("1.1.0"),
+        decision_id="decision-new",
+        rollback={"package": _deployed("1.0.0"), "decision_id": "decision-old"},
+        start={"schedule": None, "event_types": [], "person": True},
     ),
     "sfx.deployment_suspend": lambda _: _scenario(deployment_id="dep-1", cause_code="wrong-results"),
     "sfx.incident_assess": lambda _: _scenario(incident_id="inc-1", evidence=[]),
@@ -555,6 +592,9 @@ SAMPLES: Final[dict[str, Callable[[Door], dict[str, Any]]]] = {
         limits=_DIAGNOSIS_LIMITS,
     ),
     "sfx.stop_diagnosis": lambda _: _scenario(deployment_id="deployment-1"),
+    "sfx.read_schedule_approval": lambda _: _scenario(deployment_id="deployment-1"),
+    "sfx.list_runs": lambda _: _scenario(deployment_id="deployment-1"),
+    "sfx.read_deployment": lambda _: _scenario(deployment_id="deployment-1"),
     "sfx.declare_indicator_plan": lambda _: _scenario(
         work_item_id="work-1",
         deployment_id="deployment-1",

@@ -137,3 +137,19 @@ def test_a_host_that_runs_no_worker_leaves_the_repeated_diagnosis_unbound(
 
     (ports,) = bound
     assert ports.rediagnosis_starter is None
+
+
+def test_the_host_binds_deploying_exactly_where_it_composes_a_worker(
+    installed: Installation, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    bound: list[Any] = []
+    monkeypatch.setattr(factory, "build_service_layer", bound.append)
+    monkeypatch.setattr(factory, "register_sfx_routes", lambda *_args, **_kwargs: None)
+
+    for workspaces in (frozenset({SCOPE.workspace_id}), frozenset()):
+        create_scenario_studio_application(
+            settings=installed.settings(schedule_workspaces=workspaces), identity_provider=FakeIdentityProvider()
+        )
+
+    hosted, idle = bound
+    assert hosted.deployments is not None and idle.deployments is None

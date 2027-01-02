@@ -98,7 +98,7 @@ from intergrax.runtime.long_running.store import SQLiteTaskCheckpointStore
 from pydantic import BaseModel
 
 from scenario_studio_application.host import composition
-from scenario_studio_application.tests.parity import customer_map_worlds, register_worlds
+from scenario_studio_application.tests.parity import customer_map_worlds, family_worlds, register_worlds
 from scenario_studio_application.tests.serving import lifecycle_support as studio_support
 from scenario_studio_application.tests.serving.test_delivery_operations import (
     _Agentic,  # pyright: ignore[reportPrivateUsage]
@@ -115,6 +115,7 @@ Prepare = Callable[[Invoke, str], dict[str, Any]]
 MOVES: dict[str, tuple[str, str]] = {
     "sfx.open_scenario": ("ref1", "DRAFT"),
     "sfx.scenario_clone": ("ref1-copy", "DRAFT"),
+    "sfx.family_instantiate": ("ref1-copy", "DRAFT"),
     "sfx.store_specification": ("ref1", "SPECIFIED"),
     "sfx.store_blueprint": ("ref1", "BLUEPRINTED"),
     "sfx.approve_blueprint": ("ref1", "APPROVED"),
@@ -141,7 +142,9 @@ class Transition:
 
 
 def _transitions(objects: Any) -> list[Transition]:
-    bodies = (json.loads(item.body) for item in objects.values())
+    # A published result may be any bytes, so only what names the lifecycle schema is read as JSON.
+    schema_id = c.ScenarioLifecycleRecord.SCHEMA_ID.encode("utf-8")
+    bodies = (json.loads(item.body) for item in objects.values() if schema_id in item.body)
     return sorted(
         Transition(
             body["scenario_id"],
@@ -624,6 +627,10 @@ def _planning_world(_: Path, _door: str) -> World:
     return _world(catalog.SCOPE, ports, prepare, stored, objects=lambda: case.content.objects, user_id=APPROVER)
 
 
+def _family(scope: Any, ports: dict[str, Any], prepare: Prepare, objects: Any) -> World:
+    return _world(scope, ports, prepare, lambda: _bodies(objects), objects=lambda: objects)
+
+
 # Delegated submission.
 
 
@@ -1060,6 +1067,14 @@ def _model_world(operation_id: str, body: dict[str, Any]) -> Build:
 WORLDS: dict[str, Build] = {
     "sfx.customer_model_read": _studio_world(register_worlds.seed_model_read),
     "sfx.customer_model_decide": _studio_world(register_worlds.seed_term_decision, user_id=studio_support.APPROVER),
+    "sfx.regeneration_freeze": _studio_world(register_worlds.seed_freeze),
+    "sfx.regeneration_read": _studio_world(register_worlds.seed_expectations_read),
+    "sfx.regeneration_judge": _studio_world(register_worlds.seed_judge, user_id=studio_support.APPROVER),
+    "sfx.data_holding_read": _studio_world(register_worlds.seed_holding),
+    "sfx.data_processing_delete": _studio_world(register_worlds.seed_holding),
+    "sfx.data_deletion_verify": _studio_world(register_worlds.seed_deleted),
+    "sfx.takeover_take": _studio_world(register_worlds.seed_takeover),
+    "sfx.takeover_read": _studio_world(register_worlds.seed_takeover_read),
     "sfx.links_propose": _studio_world(register_worlds.seed_link_proposals),
     "sfx.links_read": _studio_world(register_worlds.seed_link_read),
     "sfx.links_confirm": _studio_world(register_worlds.seed_link_confirm, user_id=studio_support.APPROVER),
@@ -1146,6 +1161,10 @@ WORLDS: dict[str, Build] = {
             "sfx.catalog_set_state",
             "sfx.scenario_clone",
         )
+    },
+    **{
+        operation_id: family_worlds.build(operation_id, _family)
+        for operation_id in ("sfx.family_instantiate", "sfx.family_reuse_measure", "sfx.family_reuse_read")
     },
     "sfx.submit_engineering": _studio_world(_seed_submission),
     "sfx.run_job": _studio_world(_seed_run_job),

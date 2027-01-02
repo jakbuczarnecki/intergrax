@@ -25,6 +25,7 @@ from ..blueprint import SandboxBudgets, ScenarioApprovalService
 from ..contracts import PrincipalRef
 from ..customer_map.rediagnosis import EventStarter
 from ..deployment.incident import IncidentService
+from ..deployment.service import DeploymentService
 from ..deployment.suspension import SuspensionBoard
 from ..engineering.agentic import AgenticEngineeringAdapter
 from ..engineering.delegated import DelegatedEngineeringAdapter
@@ -32,6 +33,7 @@ from ..evaluation import ScenarioEvaluationService
 from ..execution import DeliveredPackage, SandboxRuntime, SandboxScenarioRunner
 from ..handover.publish import ResultPublisher
 from ..intake import MalwareScanner
+from ..intake.erasure import ContentEraser
 from ..jobs import EngineeringJobService, SandboxRunClaims
 from ..mission.step_job import MissionStepService
 from ..model_configuration.platform import AdapterFactory, platform_adapter
@@ -42,6 +44,7 @@ from ..register.approval import IntegrationUseApprovalService
 from ..reporting import EvidenceResolver
 from ..resolution.resolver import CatalogSnapshotSource
 from ..safety import RecordedSafetyGates, SafetyGateService
+from ..takeover.scenario_list import ScenarioList
 from ..value.service import BusinessMeasurementReader
 from .discovery_records import StoredDiscoveryRecords
 from .errors import SfxError
@@ -110,7 +113,13 @@ class SfxPorts:
     connections: TenantConnectionRepository | None = None
     incidents: IncidentService | None = None
     result_publisher: ResultPublisher | None = None
+    #: Deploys an admitted package; ``None``: this host runs no deployed scenarios.
+    deployments: DeploymentService | None = None
     use_approvals: IntegrationUseApprovalService | None = None
+    #: The scenarios that exist, as the repository of this host lists them.
+    scenario_list: ScenarioList | None = None
+    #: Erases released source content when a person asks for the data of a processing to be deleted.
+    content_eraser: ContentEraser | None = None
 
 
 def bound[PortT](port: PortT | None, name: str) -> PortT:

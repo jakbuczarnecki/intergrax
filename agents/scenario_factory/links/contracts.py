@@ -51,6 +51,15 @@ class ScenarioLink(SfxContractModel):
         return self
 
 
+class UsedOutput(SfxContractModel):
+    """One output as its users confirmed it, and every scenario a change of it would affect."""
+
+    output_id: Identifier
+    kind: PortKind
+    meaning: Meaning
+    affected: Annotated[ArrayOf[Identifier], sorted_set()]
+
+
 class LinkEdge(SfxContractModel):
     scenario_id: Identifier
     sources: Annotated[ArrayOf[Identifier], sorted_set()]

@@ -200,6 +200,7 @@ def test_results_and_uncovered_needs_are_on_the_map(world: World) -> None:
     ]
     (need,) = drawn.uncovered_needs
     assert need.found_by == (SCENARIO,) and need.findings[0].finding_id == "f-E1"
+    assert [(item.amount, item.currency) for item in need.amounts] == [("15", "EUR")]
     require_proven(drawn.SCHEMA_ID, drawn.model_dump(mode="json"))
 
 

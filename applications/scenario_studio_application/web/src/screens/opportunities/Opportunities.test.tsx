@@ -38,6 +38,7 @@ const entry = (id: string, amount: string, more: Partial<Entry> = {}): Entry => 
 const page = (entries: Entry[]): Schemas["OpportunityPageView"] => ({
   schema_version: "sfx.opportunity_page.v1",
   entries,
+  described: entries.map((item) => ({ opportunity_id: item.opportunity_id, title: null, options: [] })),
   hypotheses_not_listed: 2,
   statement: "not shown",
   next_after_id: null,

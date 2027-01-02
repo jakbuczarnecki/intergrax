@@ -81,6 +81,8 @@ class UncoveredNeed(SfxContractModel):
     state: State
     found_by: Annotated[NonEmptyArrayOf[Identifier], sorted_set()]
     findings: NonEmptyArrayOf[PortfolioFinding]
+    #: The amounts of the losses of those findings, per currency.
+    amounts: Annotated[ArrayOf[Amount], sorted_set("currency")]
 
 
 class MapTerm(SfxContractModel):

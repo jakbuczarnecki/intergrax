@@ -195,7 +195,8 @@ def _scheduling(operation_id: str) -> worlds.Build:
         backend = platform.open()
         open_scenario(backend.records)
         deployed = DeploymentWorld(root, backend)
-        deployed.service.deploy(DEPLOYED_SCOPE, deployed.order(), deployed_by=PERSON)
+        if operation_id != "sfx.deploy":
+            deployed.service.deploy(DEPLOYED_SCOPE, deployed.order(), deployed_by=PERSON)
         command: dict[str, Any] = {
             "workspace_id": DEPLOYED_SCOPE.workspace_id,
             "scenario_id": DEPLOYED_SCENARIO,
@@ -209,8 +210,24 @@ def _scheduling(operation_id: str) -> worlds.Build:
             if operation_id == "sfx.incident_assess":
                 command.pop("deployment_id")
                 command |= {"incident_id": stopped.incident_id}
+        if operation_id == "sfx.deploy":
+            order = deployed.order()
+            assert order.plan_approval is not None
+            command = sample(operation_id, "STUDIO") | {
+                "workspace_id": DEPLOYED_SCOPE.workspace_id,
+                "scenario_id": DEPLOYED_SCENARIO,
+                "package": order.package.model_dump(mode="json"),
+                "rollback": order.rollback.model_dump(mode="json"),
+                "plan_approval": order.plan_approval.model_dump(mode="json"),
+            }
+        if operation_id == "sfx.read_schedule_approval":
+            qualify(deployed, deployed.new, name="sandbox_tested")
         if operation_id == "sfx.deployment_resume":
             command |= {"reason_code": "cause-removed"}
+        if operation_id in ("sfx.list_runs", "sfx.read_deployment"):
+            incidents.suspend(
+                DEPLOYED_SCOPE, DEPLOYED_SCENARIO, DEPLOYMENT, cause_code="wrong-results", suspended_by=PERSON
+            )
         if operation_id == "sfx.schedule_diagnosis":
             blueprint, qualification = qualify(deployed, deployed.new)
             command |= {
@@ -229,6 +246,7 @@ def _scheduling(operation_id: str) -> worlds.Build:
             "records": backend.records,
             "approvals": CoveringApprovals(),
             "suspensions": deployed.board,
+            "deployments": deployed.service,
             "incidents": incidents,
             "clock": deployed.clock,
         }
@@ -253,6 +271,10 @@ DOOR_WORLDS: dict[str, worlds.Build] = {
             "declare_indicator_plan",
             "incident_assess",
             "deployment_resume",
+            "list_runs",
+            "read_deployment",
+            "read_schedule_approval",
+            "deploy",
         )
     },
     **{
