@@ -1,0 +1,6 @@
+order_id,line_no,supplier_id,item_id,quantity,unit_price,currency,ordered_on
+PO-900,1,S-OFF,PAPER,50,4.20,EUR,2026-03-02
+PO-900,2,S-OFF,TONER,6,58.00,EUR,2026-03-02
+PO-901,1,S-OFF,CHAIR,4,89.00,EUR,2026-03-03
+PO-902,1,S-OFF,DESK,2,140.00,EUR,2026-03-03
+PO-903,1,S-OFF,LAMP,10,15.00,EUR,2026-03-03

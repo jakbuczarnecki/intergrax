@@ -1,0 +1,6 @@
+invoice_id,line_no,project_id,role,period_from,period_to,hours,hourly_rate,currency,document_type,corrects_invoice_id
+I-1,1,P-YEW,DEV,2026-03-01,2026-03-31,24,85.00,EUR,INVOICE,
+I-1,2,P-YEW,QA,2026-03-01,2026-03-31,24,55.00,EUR,INVOICE,
+I-2,1,P-BOX,DEV,2026-03-01,2026-03-31,5,90.00,EUR,INVOICE,
+I-2,2,P-BOX,PM,2026-03-01,2026-03-31,2,115.00,EUR,INVOICE,
+I-2,3,P-BOX,OPS,2026-03-01,2026-03-31,3,65.00,EUR,INVOICE,

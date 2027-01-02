@@ -1,0 +1,6 @@
+invoice_id,line_no,project_id,role,period_from,period_to,hours,hourly_rate,currency,document_type,corrects_invoice_id
+I-0,1,P-HAWK,DEV,2026-02-01,2026-02-28,8,95.00,EUR,INVOICE,
+I-1,1,P-KITE,DEV,2026-03-01,2026-03-31,8,90.00,EUR,INVOICE,
+I-1,2,P-KITE,QA,2026-03-01,2026-03-31,6,60.00,EUR,INVOICE,
+I-2,1,P-WREN,DEV,2026-03-01,2026-03-31,8,85.00,EUR,INVOICE,
+I-2,2,P-WREN,PM,2026-03-01,2026-03-31,2,100.00,EUR,INVOICE,

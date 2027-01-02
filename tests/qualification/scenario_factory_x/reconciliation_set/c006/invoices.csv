@@ -1,0 +1,6 @@
+invoice_id,line_no,supplier_id,order_id,order_line_no,item_id,quantity,unit_price,currency,invoiced_on,document_type,corrects_invoice_id
+INV-1001,1,S-ALFA,PO-600,1,TAPE,50,4.00,EUR,2026-03-10,INVOICE,
+INV-1001,1,S-BETA,PO-601,1,TAPE,50,4.00,EUR,2026-03-10,INVOICE,
+INV-1002,1,S-ALFA,PO-602,1,FILM,20,9.00,EUR,2026-03-11,INVOICE,
+INV-1002,1,S-BETA,PO-603,1,FILM,20,9.00,EUR,2026-03-11,INVOICE,
+INV-1003,1,S-ALFA,PO-604,1,BOX,100,0.70,EUR,2026-03-12,INVOICE,

@@ -1,0 +1,33 @@
+{
+ "losses": [
+  {
+   "kind": "OVERBILLED_QUANTITY",
+   "records": [
+    "invoices.csv:T-10:1"
+   ],
+   "amount": "440.00"
+  },
+  {
+   "kind": "OVERBILLED_QUANTITY",
+   "records": [
+    "invoices.csv:T-14:1"
+   ],
+   "amount": "144.00"
+  },
+  {
+   "kind": "OVERPRICED",
+   "records": [
+    "invoices.csv:T-13:2"
+   ],
+   "amount": "12.00"
+  },
+  {
+   "kind": "OVERBILLED_QUANTITY",
+   "records": [
+    "invoices.csv:T-13:2"
+   ],
+   "amount": "30.00"
+  }
+ ],
+ "undecided": []
+}

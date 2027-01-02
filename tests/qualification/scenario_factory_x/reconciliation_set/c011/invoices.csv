@@ -1,0 +1,7 @@
+invoice_id,line_no,supplier_id,order_id,order_line_no,item_id,quantity,unit_price,currency,invoiced_on,document_type,corrects_invoice_id
+H-1,1,S-CHEM,PO-110,1,SOLVENT,200,3.00,EUR,2026-03-31,INVOICE,
+H-2,1,S-CHEM,PO-110,2,ACID,50,8.00,EUR,2026-04-01,INVOICE,
+H-3,1,S-CHEM,PO-111,1,BASE,80,5.25,EUR,2026-04-30,INVOICE,
+H-4,1,S-CHEM,PO-112,1,DYE,10,33.00,EUR,2026-03-29,INVOICE,
+H-5,1,S-CHEM,PO-113,1,WAX,40,2.60,EUR,2026-05-01,INVOICE,
+H-7,1,S-CHEM,PO-110,1,SOLVENT,200,3.00,EUR,2026-04-01,INVOICE,

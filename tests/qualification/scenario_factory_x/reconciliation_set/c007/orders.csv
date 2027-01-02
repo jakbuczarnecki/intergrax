@@ -1,0 +1,6 @@
+order_id,line_no,supplier_id,item_id,quantity,unit_price,currency,ordered_on
+PO-700,1,S-MET,ROD,100,5.00,EUR,2026-03-02
+PO-700,2,S-MET,TUBE,80,7.50,EUR,2026-03-02
+PO-700,3,S-MET,SHEET,30,40.00,EUR,2026-03-02
+PO-700,4,S-MET,WIRE,200,1.00,EUR,2026-03-02
+PO-700,5,S-MET,NUT,400,0.10,EUR,2026-03-02

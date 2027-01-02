@@ -1,0 +1,6 @@
+invoice_id,line_no,supplier_id,order_id,order_line_no,item_id,quantity,unit_price,currency,invoiced_on,document_type,corrects_invoice_id
+G-1,1,S-GRAIN,PO-500,1,FLOUR,1000,0.80,EUR,2026-03-17,INVOICE,
+G-1,2,S-GRAIN,PO-500,2,SUGAR,500,1.10,EUR,2026-03-17,INVOICE,
+G-2,1,S-GRAIN,PO-500,3,SALT,200,0.30,EUR,2026-03-18,INVOICE,
+G-2,2,S-GRAIN,PO-500,4,YEAST,100,4.08,EUR,2026-03-18,INVOICE,
+G-3,1,S-GRAIN,PO-500,5,OIL,60,2.50,EUR,2026-03-19,INVOICE,

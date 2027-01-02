@@ -1,0 +1,37 @@
+{
+ "losses": [
+  {
+   "kind": "OVERPRICED",
+   "records": [
+    "invoices.csv:E-5:1"
+   ],
+   "amount": "30.00"
+  }
+ ],
+ "undecided": [
+  {
+   "records": [
+    "invoices.csv:E-1:1"
+   ],
+   "why": "billed in USD, case currency is EUR"
+  },
+  {
+   "records": [
+    "invoices.csv:E-2:1"
+   ],
+   "why": "ordered unit price is missing"
+  },
+  {
+   "records": [
+    "invoices.csv:E-3:1"
+   ],
+   "why": "no order reference and two order lines fit equally"
+  },
+  {
+   "records": [
+    "invoices.csv:E-4:1"
+   ],
+   "why": "billed quantity is missing"
+  }
+ ]
+}
