@@ -1,0 +1,9 @@
+entry_id,project_id,person_id,role,worked_on,hours,billable
+S1,P-SUN,sa,DEV,2026-03-13,8,yes
+S2,P-SUN,sa,DEV,2026-03-15,4,yes
+S3,P-SUN,sa,DEV,2026-03-16,8,yes
+S4,P-SUN,sa,DEV,2026-03-17,8,yes
+M1,P-MOON,te,DEV,2026-03-10,5,yes
+M2,P-MOON,te,DEV,2026-03-16,6,yes
+Q1,P-SUN,ul,PM,2026-03-06,3,yes
+Q2,P-SUN,ul,PM,2026-03-20,2,yes

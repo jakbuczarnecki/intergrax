@@ -1,0 +1,11 @@
+entry_id,project_id,person_id,role,worked_on,hours,billable
+B0,P-BAY,ta,DEV,2026-03-05,8,yes
+B1,P-BAY,ta,DEV,2026-03-31,8,yes
+B2,P-BAY,ta,DEV,2026-04-01,8,yes
+B3,P-BAY,um,QA,2026-04-30,4,yes
+B4,P-BAY,um,QA,2026-05-01,8,yes
+B5,P-BAY,ta,DEV,2026-04-02,8,yes
+B6,P-BAY,um,QA,2026-04-02,5,yes
+G1,P-GLEN,vi,DEV,2026-04-10,8,yes
+G2,P-GLEN,wu,PM,2026-04-11,3,yes
+F1,P-FEN,xi,DEV,2026-04-15,8,yes

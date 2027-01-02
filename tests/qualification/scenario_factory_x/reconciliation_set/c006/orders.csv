@@ -1,0 +1,6 @@
+order_id,line_no,supplier_id,item_id,quantity,unit_price,currency,ordered_on
+PO-600,1,S-ALFA,TAPE,50,4.00,EUR,2026-03-02
+PO-601,1,S-BETA,TAPE,50,4.00,EUR,2026-03-02
+PO-602,1,S-ALFA,FILM,20,9.00,EUR,2026-03-02
+PO-603,1,S-BETA,FILM,20,9.00,EUR,2026-03-02
+PO-604,1,S-ALFA,BOX,100,0.70,EUR,2026-03-02

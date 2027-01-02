@@ -1,0 +1,26 @@
+{
+ "losses": [
+  {
+   "kind": "DUPLICATE_BILLING",
+   "records": [
+    "invoices.csv:B-7019:1"
+   ],
+   "amount": "390.00"
+  },
+  {
+   "kind": "DUPLICATE_BILLING",
+   "records": [
+    "invoices.csv:B-7008:2"
+   ],
+   "amount": "276.00"
+  },
+  {
+   "kind": "DUPLICATE_BILLING",
+   "records": [
+    "invoices.csv:B-7025:1"
+   ],
+   "amount": "124.00"
+  }
+ ],
+ "undecided": []
+}

@@ -1,0 +1,11 @@
+entry_id,project_id,person_id,role,worked_on,hours,billable
+F1,P-ROOK,ya,DEV,2026-02-03,8,yes
+F2,P-ROOK,ya,DEV,2026-02-10,8,yes
+F3,P-ROOK,ya,DEV,2026-02-17,8,yes
+F4,P-ROOK,ya,DEV,2026-02-24,8,yes
+M1,P-ROOK,ya,DEV,2026-03-03,8,yes
+M2,P-ROOK,ya,DEV,2026-03-10,8,yes
+L1,P-LARK,ze,QA,2026-02-05,10,yes
+L2,P-LARK,ac,DEV,2026-03-05,6,yes
+N1,P-ROOK,bd,PM,2026-03-06,2,yes
+N2,P-FINCH,ce,DEV,2026-02-06,4,yes

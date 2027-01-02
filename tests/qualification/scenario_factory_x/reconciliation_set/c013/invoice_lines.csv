@@ -1,0 +1,6 @@
+invoice_id,line_no,project_id,role,period_from,period_to,hours,hourly_rate,currency,document_type,corrects_invoice_id
+S-31,1,P-ORCA,DEV,2026-03-01,2026-03-31,15.5,90.00,EUR,INVOICE,
+S-31,2,P-ORCA,QA,2026-03-01,2026-03-31,6,60.00,EUR,INVOICE,
+S-32,1,P-LYNX,DEV,2026-03-01,2026-03-15,8,95.00,EUR,INVOICE,
+S-32,2,P-LYNX,PM,2026-03-01,2026-03-31,3,110.00,EUR,INVOICE,
+S-33,1,P-MOTH,DEV,2026-03-01,2026-03-15,5,80.00,EUR,INVOICE,

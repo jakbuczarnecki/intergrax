@@ -1,0 +1,6 @@
+contract_id,project_id,role,hourly_rate,currency,valid_from,valid_to,monthly_hours_cap
+CT-1,P-IVY,DEV,85.00,EUR,2026-01-01,2026-12-31,40
+CT-2,P-IVY,QA,55.00,EUR,2026-01-01,2026-12-31,20
+CT-3,P-OAK,DEV,100.00,EUR,2026-01-01,2026-12-31,16
+CT-4,P-OAK,PM,105.00,EUR,2026-01-01,2026-12-31,10
+CT-5,P-FIR,DEV,75.00,EUR,2026-01-01,2026-12-31,200

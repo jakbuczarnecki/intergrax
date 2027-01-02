@@ -1,0 +1,10 @@
+{
+ "kind": "TIME_TO_CONTRACT",
+ "period": {
+  "from": "2026-02-01",
+  "to": "2026-03-31"
+ },
+ "price_tolerance_percent": "2.0",
+ "quantity_tolerance": "0",
+ "currency": "EUR"
+}

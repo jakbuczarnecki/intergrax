@@ -1,0 +1,6 @@
+invoice_id,line_no,project_id,role,period_from,period_to,hours,hourly_rate,currency,document_type,corrects_invoice_id
+I-1,1,P-ASH,DEV,2026-03-01,2026-03-31,16,88.19,EUR,INVOICE,
+I-1,2,P-ASH,QA,2026-03-01,2026-03-31,10,63.70,EUR,INVOICE,
+I-1,3,P-ASH,ARCH,2026-03-01,2026-03-31,4,130.00,EUR,INVOICE,
+I-2,1,P-ELM,DEV,2026-03-01,2026-03-31,12,85.74,EUR,INVOICE,
+I-2,2,P-ELM,OPS,2026-03-01,2026-03-31,8,68.60,EUR,INVOICE,

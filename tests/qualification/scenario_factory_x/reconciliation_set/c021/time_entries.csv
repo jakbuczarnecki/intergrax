@@ -1,0 +1,10 @@
+entry_id,project_id,person_id,role,worked_on,hours,billable
+A1,P-PEAK,ma,DEV,2026-03-03,8,yes
+A2,P-DALE,ne,DEV,2026-03-04,8,yes
+A3,P-DALE,ob,QA,2026-03-05,4,yes
+A4,P-VALE,pe,DEV,2026-03-06,8,yes
+A5,P-VALE,pe,DEV,2026-03-27,,yes
+A6,P-VALE,ro,PM,2026-03-09,5,
+A7,P-VALE,ro,PM,2026-03-10,3,yes
+A8,P-VALE,ro,PM,2026-03-16,2,yes
+A10,P-VALE,su,DEV,2026-03-18,6,yes

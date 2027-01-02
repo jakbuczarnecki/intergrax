@@ -1,0 +1,6 @@
+invoice_id,line_no,project_id,role,period_from,period_to,hours,hourly_rate,currency,document_type,corrects_invoice_id
+Y-1,1,P-CRAN,QA,2026-03-01,2026-03-31,12,58.00,EUR,INVOICE,
+Y-2,1,P-HERON,DEV,2026-03-01,2026-03-31,9,99.00,EUR,INVOICE,
+Y-2,2,P-HERON,PM,2026-03-01,2026-03-31,6,117.50,EUR,INVOICE,
+Y-2,3,P-HERON,OPS,2026-03-01,2026-03-31,7,64.00,EUR,INVOICE,
+Y-3,1,P-CRAN,QA,2026-02-01,2026-02-28,5,58.00,EUR,INVOICE,

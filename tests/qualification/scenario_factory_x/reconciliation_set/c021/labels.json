@@ -1,0 +1,55 @@
+{
+ "losses": [
+  {
+   "kind": "UNBILLED_WORK",
+   "records": [
+    "time_entries.csv:A10"
+   ],
+   "amount": "480.00"
+  }
+ ],
+ "undecided": [
+  {
+   "records": [
+    "invoice_lines.csv:Q-1:1"
+   ],
+   "why": "two contracts fit the same role and day"
+  },
+  {
+   "records": [
+    "time_entries.csv:A2"
+   ],
+   "why": "contract is in USD, case currency is EUR"
+  },
+  {
+   "records": [
+    "invoice_lines.csv:Q-2:1"
+   ],
+   "why": "contract hourly rate is missing"
+  },
+  {
+   "records": [
+    "time_entries.csv:A5"
+   ],
+   "why": "hours are missing"
+  },
+  {
+   "records": [
+    "time_entries.csv:A6"
+   ],
+   "why": "billable flag is missing"
+  },
+  {
+   "records": [
+    "invoice_lines.csv:Q-4:1"
+   ],
+   "why": "billed in GBP, case currency is EUR"
+  },
+  {
+   "records": [
+    "invoice_lines.csv:Q-5:1"
+   ],
+   "why": "billed hourly rate is missing"
+  }
+ ]
+}
