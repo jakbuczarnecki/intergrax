@@ -36,6 +36,8 @@ from ..contracts import (
 )
 from ..contracts.base import ArrayOf
 from ..customer_map.contracts import DiagnosisDelta, RediagnosisRequest
+from ..customer_model.contracts import CustomerDomainModel
+from ..customer_model.operations import CustomerModelView
 from ..deployment.incident_contracts import IncidentRecord
 from ..dossier.models import DossierAssembly
 from ..evaluation.contracts import ScenarioEvaluationVerdict
@@ -174,6 +176,8 @@ RESULT_TYPES: Final[dict[str, tuple[type[BaseModel], ...]]] = {
     "sfx.handover_withdraw": (WithdrawalView,),
     "sfx.handover_read_result": (ScenarioResult,),
     "sfx.handover_receipts": (ReceiptPageView,),
+    "sfx.customer_model_read": (CustomerModelView,),
+    "sfx.customer_model_decide": (CustomerDomainModel,),
     "sfx.links_propose": (LinkProposalsView,),
     "sfx.links_read": (LinkDeclarationView,),
     "sfx.links_confirm": (ScenarioLinkDeclaration,),

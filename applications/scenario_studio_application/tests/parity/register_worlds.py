@@ -10,10 +10,12 @@ from typing import Any
 
 from agents.scenario_factory import contracts as c
 from agents.scenario_factory.contracts.base import ArtifactVersionRef
+from agents.scenario_factory.customer_model import CustomerModelService
 from agents.scenario_factory.persistence import SfxScope, sfx_artifact_id
 from agents.scenario_factory.persistence.scope import CATALOG_WORK_ITEM
 from agents.scenario_factory.register import IntegrationReuse, IntegrationUse, ReuseOrder
 from agents.scenario_factory.tests.blueprint.support import evidence, principal
+from agents.scenario_factory.tests.customer_model import support as model_support
 from agents.scenario_factory.tests.links import support as link_support
 from agents.scenario_factory.tests.register import support as register_support
 from agents.scenario_factory.tests.resolution.support import AUTHOR
@@ -236,3 +238,59 @@ def seed_receipts(studio: studio_support.Studio) -> dict[str, Any]:
 
 def seed_query(withdraw: dict[str, Any]) -> dict[str, Any]:
     return {name: value for name, value in withdraw.items() if name != "reason"}
+
+
+class _Mappings(model_support.Models):
+    """The mapping builders of the customer model tests over the composed stores."""
+
+    def __init__(self, customer: StudioCustomer) -> None:
+        self.world = customer
+        self.records = customer.records
+
+
+def conflicting_model(studio: studio_support.Studio) -> StudioCustomer:
+    """``alpha`` and ``beta`` give one field two meanings; both approved mappings are in the model."""
+    customer, _ = offering(studio)
+    assert studio.ports.approvals is not None
+    mappings = _Mappings(customer)
+    service = CustomerModelService(records=customer.records, approvals=studio.ports.approvals)
+    for scenario_id, field in ((SOURCE, model_support.GROSS), (TARGET, model_support.NET)):
+        mapping, domain_model = mappings.mapping(scenario_id, field, scope=customer.scope)
+        approval = studio.ports.approvals.approve(
+            approval_kind="SEMANTIC_MAPPING_APPROVAL",
+            artifact=mapping,
+            reviewed_digest=mapping.canonical_digest,
+            version_ref=mappings.version_ref(customer.scope, mapping),
+            approver=evidence(tenant_id=studio_support.TENANT),
+            principal=principal(tenant_id=studio_support.TENANT),
+            contributors=(),
+        )
+        service.contribute(
+            customer.scope,
+            scenario_id=scenario_id,
+            mapping=mapping,
+            domain_model=domain_model,
+            approval=approval,
+            actor=AUTHOR,
+            at=datetime.fromisoformat(studio_support.NOW),
+        )
+    return customer
+
+
+def seed_model_read(studio: studio_support.Studio) -> dict[str, Any]:
+    conflicting_model(studio)
+    return {}
+
+
+def seed_term_decision(studio: studio_support.Studio) -> dict[str, Any]:
+    customer = conflicting_model(studio)
+    assert studio.ports.approvals is not None
+    model = CustomerModelService(records=customer.records, approvals=studio.ports.approvals).current(customer.scope)
+    assert model is not None
+    term = next(item for item in model.terms if item.open_conflict)
+    return {
+        "term_id": term.term_id,
+        "definition_digest": term.definitions[0].digest(),
+        "reason": "finance reports use it",
+        "model_ref": model.artifact_ref().model_dump(mode="json"),
+    }

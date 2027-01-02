@@ -201,3 +201,31 @@ def test_a_person_states_no_links_for_the_version_seen_and_the_design_is_publish
     assert done["record"]["states_no_links"] is True and after["declared_for_current"] is True
     assert studio.design()
     assert "beta" not in str(foreign)
+
+
+def test_a_person_decides_a_term_conflict_through_the_door(tmp_path: Path) -> None:
+    studio = studio_support.Studio(tmp_path)
+    command = register_worlds.seed_term_decision(studio)
+
+    read = studio.ok("sfx.customer_model_read", open_conflicts_only=True)
+    assert [term["term_id"] for term in read["terms"]] == [command["term_id"]]
+    assert read["model_ref"] == command["model_ref"]
+
+    stale = {**command, "model_ref": {**command["model_ref"], "version": 1}}
+    assert studio.refused("sfx.customer_model_decide", user=studio_support.APPROVER, **stale) == (
+        "sfx.customer_model.stale_model"
+    )
+    decided = studio.ok("sfx.customer_model_decide", user=studio_support.APPROVER, **command)
+    assert any(term["decision"] for term in decided["terms"])
+    assert studio.ok("sfx.customer_model_read", open_conflicts_only=True)["terms"] == []
+
+
+def test_a_model_credential_cannot_decide_a_term_and_another_tenant_sees_no_terms(tmp_path: Path) -> None:
+    studio = studio_support.Studio(tmp_path)
+    command = register_worlds.seed_term_decision(studio)
+
+    service = _caller(studio_support.APPROVER, auth_mode="api_key")
+    assert "sfx.error" in _send(studio, "sfx.customer_model_decide", command, service, "MCP")
+    foreign = _send(studio, "sfx.customer_model_read", {}, _caller(studio_support.APPROVER, tenant_id="tenant-b"))
+    assert "amount" not in str(foreign)
+    assert studio.ok("sfx.customer_model_read", open_conflicts_only=True)["model_ref"] == command["model_ref"]
