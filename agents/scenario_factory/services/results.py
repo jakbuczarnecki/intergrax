@@ -174,6 +174,8 @@ RESULT_TYPES: Final[dict[str, tuple[type[BaseModel], ...]]] = {
     "sfx.model_test": (ModelTestView,),
     # The scenario register and integration reuse.
     "sfx.deployment_suspend": (IncidentRecord,),
+    "sfx.incident_assess": (IncidentRecord,),
+    "sfx.deployment_resume": (IncidentRecord,),
     "sfx.handover_publish": (ScenarioResult,),
     "sfx.handover_withdraw": (WithdrawalView,),
     "sfx.handover_read_result": (ScenarioResult,),
