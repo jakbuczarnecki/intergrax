@@ -13,18 +13,22 @@ import { ActionFeedback, Code, NotAvailable, ScreenFrame } from "../shared/parts
 import { EvidenceLinks } from "../shared/record";
 import { ForRun, type OfRun, RunChooser, useRunIds } from "../shared/runIds";
 import { makeRunReport } from "../shared/runReport";
-import { words } from "../shared/words";
+import { useWords } from "../shared/words";
+import { useLanguage, useTexts } from "../../language/context";
+import { presentScreenTexts } from "../../language/catalog/screens/present";
+import type { Language } from "../../language/language";
 
 type Source = Schemas["DeclaredNumber"]["source"];
 type ValueReport = Schemas["ScenarioValueReport"];
 
+// The order of the inputs; the flag marks money.
 const INPUTS = [
-  ["manual_minutes_per_case", "Minutes a person needs for one case", false],
-  ["cases_per_month", "Cases per month", false],
-  ["cost_per_hour", "Cost of one hour of work (smallest currency unit)", true],
-  ["run_cost_per_case", "Running cost of one case (smallest currency unit)", true],
-  ["automated_share_bp", "Cases handled without a person, in hundredths of a percent", false],
-  ["one_off_cost", "One-off cost, optional (smallest currency unit)", true],
+  ["manual_minutes_per_case", false],
+  ["cases_per_month", false],
+  ["cost_per_hour", true],
+  ["run_cost_per_case", true],
+  ["automated_share_bp", false],
+  ["one_off_cost", true],
 ] as const;
 
 type Key = (typeof INPUTS)[number][0];
@@ -37,65 +41,71 @@ interface Entry {
 
 const EMPTY: Entry = { value: "", source: "", reference: "" };
 
-function problem(entries: Partial<Record<Key, Entry>>, currency: string): string | undefined {
-  for (const [key, text, money] of INPUTS) {
+function problem(entries: Partial<Record<Key, Entry>>, currency: string, language: Language): string | undefined {
+  const t = presentScreenTexts[language];
+  for (const [key, money] of INPUTS) {
     const entry = entries[key];
     if (!entry?.value.trim()) {
       continue;
     }
     if (!/^\d+$/.test(entry.value.trim())) {
-      return `${text}: enter a whole number.`;
+      return t.notWhole(t.input[key]);
     }
     if (!entry.source || !entry.reference.trim()) {
-      return `${text}: say how the number is known and where it comes from.`;
+      return t.noSource(t.input[key]);
     }
     if (money && !currency.trim()) {
-      return "Enter the currency.";
+      return t.noCurrency;
     }
   }
   return undefined;
 }
 
 function Estimate({ scenarioId, report, evidence }: { scenarioId: string; report: ValueReport; evidence: string[] }) {
+  const t = useTexts(presentScreenTexts);
+  const { words } = useWords();
   return (
     <div>
       <p>
         <StatusChip
           tone={report.basis === "MEASURED" ? "info" : "warning"}
-          label={report.basis === "MEASURED" ? "Measured value" : "Estimate, not a measured result"}
+          label={report.basis === "MEASURED" ? t.measured : t.estimated}
         />
       </p>
       <Table
-        caption="Assumptions of this estimate"
+        caption={t.assumptions}
         rows={report.assumptions}
         rowKey={(row) => row.assumption_id}
-        emptyText="The report lists no assumption."
+        emptyText={t.noAssumption}
         columns={[
-          { header: "Assumption", cell: (row) => row.statement },
-          { header: "How it is known", cell: (row) => <Code value={row.source} /> },
+          { header: t.assumption, cell: (row) => row.statement },
+          { header: t.howKnown, cell: (row) => <Code value={row.source} text={words(row.source)} /> },
         ]}
       />
       <DescriptionList>
-        <Term name={<>Saving per month ({words(report.basis).toLowerCase()})</>}>
-          {report.estimate.savings_per_month_minor_units} {report.currency}, in the smallest unit of the currency
+        <Term name={t.saving(words(report.basis).toLowerCase())}>
+          {t.savingValue(report.estimate.savings_per_month_minor_units, report.currency)}
         </Term>
-        <Term name="Months to pay back the one-off cost">{report.estimate.payback_months ?? "not available"}</Term>
+        <Term name={t.payback}>{report.estimate.payback_months ?? t.notAvailable}</Term>
       </DescriptionList>
       <div>
-        Evidence of the run behind it: <EvidenceLinks scenarioId={scenarioId} of="the value estimate" refs={evidence} />
+        {t.evidence} <EvidenceLinks scenarioId={scenarioId} of={t.theEstimate} refs={evidence} />
       </div>
-      <NotAvailable what="Hours saved, the formula and what is left out" why="The value report carries none of them." />
+      <NotAvailable what={t.missingFigures} why={t.notCarried} />
     </div>
   );
 }
 
 export function Present({ scenarioId }: { scenarioId: string }) {
   const scope = useScope(scenarioId);
+  const t = useTexts(presentScreenTexts);
+  const { language } = useLanguage();
+  const { words } = useWords();
   const { ids, setIds, missing } = useRunIds(scenarioId);
   const [entries, setEntries] = useDraft<Partial<Record<Key, Entry>>>(`value ${scenarioId}`, {});
   const [currency, setCurrency] = useDraft(`currency ${scenarioId}`, "");
   // The same inputs are sent with the same time again, so a repeat after a lost answer is the same request.
-  const [sent, setSent] = useDraft<{ content: string; at: string } | null>(`value sent ${scenarioId}`, null, {
+  const [sent, setSent] = useDraft<{ content: string; at: string } | null>(`value-sent ${scenarioId}`, null, {
     unsaved: false,
   });
   const [result, setResult] = useState<
@@ -108,7 +118,7 @@ export function Present({ scenarioId }: { scenarioId: string }) {
   function estimate() {
     action.run(async () => {
       setResult(undefined);
-      const run = await makeRunReport(scope, ids);
+      const run = await makeRunReport(scope, ids, language);
       if ("blocked" in run) {
         return run;
       }
@@ -143,56 +153,56 @@ export function Present({ scenarioId }: { scenarioId: string }) {
         { workspace: scope.workspace },
       );
       setResult({ ids, record: { report: record, evidence: run.report.evidence_refs, entries, currency } });
-      return "Value report recorded and shown below.";
+      return t.recorded;
     });
   }
 
   return (
-    <ScreenFrame title="Report and value" scenarioId={scenarioId}>
-      <p>No money figure is shown until you state the numbers it rests on. The server calculates; this page does not.</p>
+    <ScreenFrame title={t.title} scenarioId={scenarioId}>
+      <p>{t.intro}</p>
       <RunChooser scenarioId={scenarioId} ids={ids} onChange={setIds} />
-      {INPUTS.map(([key, text]) => {
+      {INPUTS.map(([key]) => {
         const entry = entries[key] ?? EMPTY;
         const change = (next: Partial<Entry>) => setEntries({ ...entries, [key]: { ...entry, ...next } });
         return (
           <fieldset key={key}>
-            <legend>{text}</legend>
+            <legend>{t.input[key]}</legend>
             <TextField
-              label="Number"
+              label={t.number}
               inputMode="numeric"
               value={entry.value}
               onChange={(value) => change({ value })}
             />
             <SelectField
-              label="How it is known"
+              label={t.howKnown}
               value={entry.source}
               options={[
-                ["", "Choose"],
+                ["", t.choose],
                 ...(["OPERATOR_PROVIDED", "ESTIMATED", "MEASURED"] as const).map((source) => [source, words(source)] as const),
               ]}
               onChange={(source) => change({ source })}
             />
             <TextField
-              label="Where it comes from"
-              hint="A reference without spaces, for example a document or ticket code."
+              label={t.reference}
+              hint={t.referenceHint}
               value={entry.reference}
               onChange={(reference) => change({ reference })}
             />
           </fieldset>
         );
       })}
-      <TextField label="Currency" hint="Three capital letters, for example EUR." value={currency} onChange={setCurrency} />
-      <p className="muted">Unsaved input stays while you are signed in; reloading the page loses it.</p>
-      <Button authority="L2" disabledReason={missing ?? problem(entries, currency)} onClick={estimate}>
-        Record the value estimate
+      <TextField label={t.currency} hint={t.currencyHint} value={currency} onChange={setCurrency} />
+      <p className="muted">{t.unsaved}</p>
+      <Button authority="L2" disabledReason={missing ?? problem(entries, currency, language)} onClick={estimate}>
+        {t.record}
       </Button>
       <ActionFeedback action={action} />
-      {outdated ? <p>A number was changed after the last estimate, so that estimate is not shown.</p> : null}
+      {outdated ? <p>{t.outdated}</p> : null}
       <ForRun
         held={outdated ? undefined : result}
         ids={ids}
-        what="value report"
-        none={<p>No value report is loaded.</p>}
+        what={t.valueReport}
+        none={<p>{t.noReport}</p>}
       >
         {({ report, evidence }) => <Estimate scenarioId={scenarioId} report={report} evidence={evidence} />}
       </ForRun>

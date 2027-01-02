@@ -13,13 +13,14 @@ import { EvidenceLinks, OpenRecord } from "../shared/record";
 import { RunChooser, useRunIds, type RunIds } from "../shared/runIds";
 import { makeRunReport } from "../shared/runReport";
 import { Certify, RecordQualification } from "./Qualify";
-import { checkStatusWords, kindWords, words } from "../shared/words";
-import { missingReason, partWords, limitationText } from "../shared/serverCodes";
+import { useWords } from "../shared/words";
+import { useCodes } from "../shared/serverCodes";
+import { useLanguage, useTexts } from "../../language/context";
+import { dossierScreenTexts } from "../../language/catalog/screens/dossier";
+import type { Language } from "../../language/language";
 import { Export } from "./ExportDossier";
 import { versionRef } from "../shared/authoring";
 import { type Admission, type Qualification } from "./records";
-
-
 
 type Missing = Schemas["MissingPart"];
 
@@ -31,17 +32,22 @@ async function readDossier(scope: Scope) {
   return { qualifications, dossier, state: head?.to };
 }
 
-async function assemble(scope: Scope, ids: RunIds, complete: boolean): Promise<Missing[] | { blocked: string }> {
+async function assemble(
+  scope: Scope,
+  ids: RunIds,
+  complete: boolean,
+  language: Language,
+): Promise<Missing[] | { blocked: string }> {
   const artifacts = await listArtifacts(scope);
   const head = await lifecycleHead(scope, artifacts);
   if (!head) {
-    return { blocked: "The scenario has no history record." };
+    return { blocked: dossierScreenTexts[language].noHistory };
   }
   const qualifications = await latestOfKind<Qualification>(scope, artifacts, "qualification");
   const [plan] = await latestOfKind<Schemas["IntegrationSetupPlan"]>(scope, artifacts, "integration-plan");
   let reports: VersionRef[] = [];
   if (complete) {
-    const run = await makeRunReport(scope, ids);
+    const run = await makeRunReport(scope, ids, language);
     if ("blocked" in run) {
       return run;
     }
@@ -65,76 +71,81 @@ async function assemble(scope: Scope, ids: RunIds, complete: boolean): Promise<M
 }
 
 function DossierView({ scope, dossier }: { scope: Scope; dossier: Admission }) {
+  const t = useTexts(dossierScreenTexts);
+  const { words, kindWords } = useWords();
+  const { limitationText } = useCodes();
   return (
     <div>
       <p>
-        Dossier version {dossier.version} <Digest value={dossier.canonical_digest} />. Sandbox only; it is not an
-        admission.
+        {t.dossierLine(dossier.version)} <Digest value={dossier.canonical_digest} />. {t.notAdmission}
       </p>
-      <h3>What was built</h3>
+      <h3>{t.built}</h3>
       <ul>
         <li>
-          Package <code>{dossier.package.package_id}</code> version {dossier.package.package_version}, checksum{" "}
+          {t.package} <code>{dossier.package.package_id}</code> {t.packageVersion(dossier.package.package_version)}{" "}
           <Digest value={dossier.package.package_checksum} />
         </li>
         <li>
-          Evidence of the build:{" "}
+          {t.buildEvidence}{" "}
           {dossier.engineering_evidence_bundle_digest ? (
             <Digest value={dossier.engineering_evidence_bundle_digest} />
           ) : (
-            "not recorded"
+            t.notRecorded
           )}
         </li>
-        <li>Who decides on an admission: {dossier.admission_owner_ref ?? "not recorded"}</li>
+        <li>{t.admissionOwner(dossier.admission_owner_ref ?? t.notRecorded)}</li>
       </ul>
-      <h3>Qualification records in the dossier</h3>
+      <h3>{t.records}</h3>
       {dossier.qualification_record_refs.length === 0 ? (
-        <p>The dossier lists none.</p>
+        <p>{t.noneListed}</p>
       ) : (
         <ul>
           {dossier.qualification_record_refs.map((item) => (
             <li key={`${item.artifact_id}:${item.version}`}>
-              <OpenRecord scenarioId={scope.scenarioId} target={item} name={`Open qualification record version ${item.version}`} />{" "}
+              <OpenRecord scenarioId={scope.scenarioId} target={item} name={t.openQualification(item.version)} />{" "}
               <RefLine reference={item} />
             </li>
           ))}
         </ul>
       )}
-      <h3>Contents</h3>
+      <h3>{t.contents}</h3>
       <ul>
         {dossier.canonical_artifacts.map((item) => (
           <li key={`${item.artifact_id}:${item.version}`}>
             <OpenRecord
               scenarioId={scope.scenarioId}
               target={item}
-              name={`Open ${kindWords(item.artifact_id.split(":")[2] ?? "record")} version ${item.version}`}
+              name={t.openArtifact(
+                kindWords(item.artifact_id.split(":")[2] ?? t.record),
+                item.version,
+              )}
             />{" "}
             <RefLine reference={item} />
           </li>
         ))}
       </ul>
-      <h3>Security checks</h3>
+      <h3>{t.securityChecks}</h3>
       <Table
-        caption="Security checks in the dossier"
+        caption={t.securityCaption}
         rows={dossier.security_gate_results}
         rowKey={(row) => row.gate_id}
-        emptyText="The dossier lists none."
+        emptyText={t.noneListed}
         columns={[
-          { header: "Check", cell: (row) => <Code value={row.gate_id} /> },
-          { header: "Result", cell: (row) => <Code value={row.status} /> },
+          { header: t.check, cell: (row) => <Code value={row.gate_id} text={words(row.gate_id)} /> },
+          { header: t.result, cell: (row) => <Code value={row.status} text={words(row.status)} /> },
           {
-            header: "Evidence",
+            header: t.evidence,
             cell: (row) => <EvidenceLinks scenarioId={scope.scenarioId} of={words(row.gate_id)} refs={[row.evidence_ref]} />,
           },
         ]}
       />
-      <h3>Known limitations</h3>
+      <h3>{t.limitations}</h3>
       <ul>
         {dossier.known_limitations.map((text) => (
           <li key={text}>{limitationText(text)}</li>
         ))}
       </ul>
-      <h3>Still needed before production</h3>
+      <h3>{t.beforeProduction}</h3>
       <ul>
         {dossier.required_integrations_for_prod_q.map((item) => (
           <li key={item.integration_id}>
@@ -148,20 +159,24 @@ function DossierView({ scope, dossier }: { scope: Scope; dossier: Admission }) {
 }
 
 export function Dossier({ scenarioId }: { scenarioId: string }) {
+  const t = useTexts(dossierScreenTexts);
+  const { language } = useLanguage();
+  const { words, checkStatusWords } = useWords();
+  const { missingReason, partWords } = useCodes();
   const scope = useScope(scenarioId);
   const data = useLoad(`dossier ${scope.workspace} ${scenarioId}`, () => readDossier(scope));
   const { ids, setIds, complete, missing: noRun } = useRunIds(scenarioId);
   const [missing, setMissing] = useState<Missing[]>();
   const action = useAction();
   return (
-    <ScreenFrame title="Qualification and dossier" scenarioId={scenarioId}>
-      <Load state={data} label="qualification records">
+    <ScreenFrame title={t.title} scenarioId={scenarioId}>
+      <Load state={data} label={t.loading}>
         {({ qualifications, dossier, state }) => (
           <>
-            <h2>Qualification</h2>
+            <h2>{t.qualification}</h2>
             {qualifications.length === 0 ? (
-              <EmptyState title="No qualification record">
-                <p>The scenario is not certified.</p>
+              <EmptyState title={t.noQualification}>
+                <p>{t.notCertified}</p>
               </EmptyState>
             ) : (
               qualifications.map((item) => (
@@ -169,24 +184,23 @@ export function Dossier({ scenarioId }: { scenarioId: string }) {
                   <p>
                     <StatusChip
                       tone={item.verdict === "PASS" ? "ok" : "danger"}
-                      label={`${words(item.qualification_level)}: ${words(item.verdict)}`}
+                      label={t.level(words(item.qualification_level), words(item.verdict))}
                     />{" "}
-                    Sandbox only; it does not certify production.
+                    {t.notProduction}
                   </p>
                   <p>
-                    Built by {item.implementer.principal_id}. Independently checked by{" "}
-                    {item.verifier ? item.verifier.principal_id : "nobody"}.
+                    {t.builtBy(item.implementer.principal_id, item.verifier?.principal_id ?? null)}
                   </p>
                   <Table
-                    caption="Checks"
+                    caption={t.checks}
                     rows={item.checks}
                     rowKey={(row) => row.check_id}
-                    emptyText="No check recorded."
+                    emptyText={t.noCheck}
                     columns={[
-                      { header: "Check", cell: (row) => <Code value={row.check_id} /> },
-                      { header: "Result", cell: (row) => <Code value={row.status} text={checkStatusWords(row.status)} /> },
+                      { header: t.check, cell: (row) => <Code value={row.check_id} text={words(row.check_id)} /> },
+                      { header: t.result, cell: (row) => <Code value={row.status} text={checkStatusWords(row.status)} /> },
                       {
-                        header: "Evidence",
+                        header: t.evidence,
                         cell: (row) => (
                           <EvidenceLinks
                             scenarioId={scenarioId}
@@ -203,7 +217,7 @@ export function Dossier({ scenarioId }: { scenarioId: string }) {
                 </article>
               ))
             )}
-            <h2>Which run</h2>
+            <h2>{t.whichRun}</h2>
             <RunChooser scenarioId={scenarioId} ids={ids} onChange={setIds} />
             <RecordQualification
               scope={scope}
@@ -212,40 +226,40 @@ export function Dossier({ scenarioId }: { scenarioId: string }) {
               state={state}
               onRecorded={data.reload}
             />
-            <h2>Admission dossier</h2>
-            {dossier ? <DossierView scope={scope} dossier={dossier} /> : <p>No dossier is assembled.</p>}
-            <h2>Assemble the dossier</h2>
-            <p>The run chosen above is used. It is optional here: without one the server says what is missing.</p>
+            <h2>{t.admissionDossier}</h2>
+            {dossier ? <DossierView scope={scope} dossier={dossier} /> : <p>{t.noDossier}</p>}
+            <h2>{t.assembleHeading}</h2>
+            <p>{t.assembleHint}</p>
             <Button
               authority="L1"
               onClick={() =>
                 action.run(async () => {
                   setMissing(undefined);
-                  const found = await assemble(scope, ids, complete);
+                  const found = await assemble(scope, ids, complete, language);
                   if ("blocked" in found) {
                     return found;
                   }
                   setMissing(found);
                   if (found.length === 0) {
                     data.reload();
-                    return "The dossier is assembled.";
+                    return t.assembled;
                   }
-                  return "No dossier was assembled. The missing parts are listed below.";
+                  return t.notAssembled;
                 })
               }
             >
-              Assemble
+              {t.assemble}
             </Button>
             <ActionFeedback action={action} />
             {missing && missing.length > 0 ? (
               <Table
-                caption="Missing parts"
+                caption={t.missingParts}
                 rows={missing}
                 rowKey={(row) => `${row.part}:${row.reason}`}
-                emptyText="Nothing is missing."
+                emptyText={t.nothingMissing}
                 columns={[
-                  { header: "Part", cell: (row) => partWords(row.part) },
-                  { header: "Why", cell: (row) => missingReason(row.reason) },
+                  { header: t.part, cell: (row) => partWords(row.part) },
+                  { header: t.why, cell: (row) => missingReason(row.reason) },
                 ]}
               />
             ) : null}

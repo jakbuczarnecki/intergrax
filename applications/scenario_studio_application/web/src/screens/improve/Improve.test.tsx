@@ -394,7 +394,7 @@ describe("Improve and versions in Polish", () => {
 
     const alerts = await screen.findAllByRole("alert");
     expect(alerts[0]?.textContent).toContain("You may not do this here.");
-    expect(alerts[0]?.textContent).toContain("Szczegóły techniczne");
+    expect(alerts[0]?.textContent).toContain("To konto nie ma takich uprawnień.");
     expect(screen.queryByText(/Zapisano jako/)).toBeNull();
   });
 });

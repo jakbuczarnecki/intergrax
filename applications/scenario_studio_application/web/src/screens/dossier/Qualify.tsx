@@ -12,22 +12,14 @@ import { versionRef } from "../shared/authoring";
 import { useDraft, useDraftStored } from "../shared/drafts";
 import { useAction } from "../shared/hooks";
 import { ActionFeedback, Tech } from "../shared/parts";
-import { CHECK_IDS, checkStatusWords, words, type CheckId } from "../shared/words";
+import { CHECK_IDS, useWords, type CheckId } from "../shared/words";
+import { useTexts } from "../../language/context";
+import { dossierScreenTexts } from "../../language/catalog/screens/dossier";
 import { listRuns, type RunIds } from "../shared/runIds";
-import { limitationText } from "../shared/serverCodes";
+import { useCodes } from "../shared/serverCodes";
 
 type Status = Schemas["QualificationCheck"]["status"];
 type Qualification = Schemas["ScenarioQualificationRecord"];
-
-const STATUSES = [
-  ["", "Not stated"],
-  ...(["PASS", "FAIL", "NOT_APPLICABLE", "BLOCKED"] as const).map((status) => [status, checkStatusWords(status)] as const),
-] as const;
-
-const VERDICTS = [
-  ["", "Choose"],
-  ...(["PASS", "FAIL"] as const).map((verdict) => [verdict, words(verdict)] as const),
-] as const;
 
 interface Stated {
   status: Status | "";
@@ -45,6 +37,15 @@ const EMPTY: Draft = { checks: {}, verdict: "", limitations: "" };
 /** What the person states about one run. */
 function Statement({ draft, onChange }: { draft: Draft; onChange: (draft: Draft) => void }) {
   const { checks, verdict, limitations } = draft;
+  const t = useTexts(dossierScreenTexts);
+  const { words, checkStatusWords } = useWords();
+  const statuses = [
+    ["", t.notStated],
+    ...(["PASS", "FAIL", "NOT_APPLICABLE", "BLOCKED"] as const).map(
+      (status) => [status, checkStatusWords(status)] as const,
+    ),
+  ] as const;
+  const verdicts = [["", t.choose], ...(["PASS", "FAIL"] as const).map((item) => [item, words(item)] as const)] as const;
   return (
     <>
       {CHECK_IDS.map((id) => {
@@ -55,12 +56,12 @@ function Statement({ draft, onChange }: { draft: Draft; onChange: (draft: Draft)
             <SelectField
               label={words(id)}
               value={entry.status}
-              options={STATUSES}
+              options={statuses}
               onChange={(status) => set({ ...entry, status: status as Status | "" })}
             />
             {entry.status ? (
               <TextField
-                label={`Evidence: ${words(id)} (optional)`}
+                label={t.evidenceFor(words(id))}
                 type="text"
                 value={entry.evidence}
                 onChange={(evidence) => set({ ...entry, evidence })}
@@ -70,12 +71,12 @@ function Statement({ draft, onChange }: { draft: Draft; onChange: (draft: Draft)
         );
       })}
       <SelectField
-        label="Verdict"
+        label={t.verdict}
         value={verdict}
-        options={VERDICTS}
+        options={verdicts}
         onChange={(chosen) => onChange({ ...draft, verdict: chosen as Draft["verdict"] })}
       />
-      <TextArea label="Known limitations, one per line (optional)" value={limitations} onChange={(text) => onChange({ ...draft, limitations: text })} />
+      <TextArea label={t.limitationsField} value={limitations} onChange={(text) => onChange({ ...draft, limitations: text })} />
     </>
   );
 }
@@ -101,6 +102,7 @@ export function RecordQualification({
   const stored = useDraftStored<Draft>(key);
   const { checks, verdict, limitations } = draft;
   const action = useAction();
+  const t = useTexts(dossierScreenTexts);
   const stated = CHECK_IDS.flatMap((id) => {
     const entry = checks[id];
     return entry?.status ? [{ check_id: id, status: entry.status, evidence_ref: entry.evidence.trim() || null }] : [];
@@ -108,33 +110,29 @@ export function RecordQualification({
   const failed = stated.some((item) => item.status === "FAIL" || item.status === "BLOCKED");
 
   return (
-    <section aria-label="Record a qualification">
-      <h2>Record a qualification</h2>
-      <p>
-        A person states what was checked on an evaluated run and the verdict. It is recorded in your name. A pass needs a
-        passing evaluation and no failed or blocked check. Checks left as "Not stated" are listed in the record as a
-        known limitation. Sandbox only.
-      </p>
+    <section aria-label={t.recordHeading}>
+      <h2>{t.recordHeading}</h2>
+      <p>{t.recordIntro}</p>
       {runId ? <Statement draft={draft} onChange={setDraft} /> : null}
       <Button
         authority="L2"
         disabledReason={
           state !== "SANDBOX_TESTED"
-            ? "A qualification is recorded while the scenario is sandbox tested: evaluate a run of the current build first."
+            ? t.notTested
             : (missing ??
               (stated.length === 0
-                ? "State at least one check."
+                ? t.stateOne
                 : !verdict
-                  ? "Choose the verdict."
+                  ? t.chooseVerdict
                   : verdict === "PASS" && failed
-                    ? "A pass cannot have a failed or blocked check."
+                    ? t.passWithFailure
                     : undefined))
         }
         onClick={() =>
           action.run(async () => {
             const run = (await listRuns(scope)).find((item) => item.run_id === runId);
             if (!run?.job_id) {
-              return { blocked: "The server names no build job for this run." };
+              return { blocked: t.noJob };
             }
             await scope.client.call(
               "record_qualification",
@@ -153,11 +151,11 @@ export function RecordQualification({
             );
             stored(draft);
             onRecorded();
-            return "The qualification is recorded.";
+            return t.recorded;
           })
         }
       >
-        Record the qualification
+        {t.recordButton}
       </Button>
       <ActionFeedback action={action} />
     </section>
@@ -169,6 +167,9 @@ export function Certify({ scope, record, onCertified }: { scope: Scope; record: 
   const [asking, setAsking] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
   const action = useAction();
+  const t = useTexts(dossierScreenTexts);
+  const { words } = useWords();
+  const { limitationText } = useCodes();
 
   function certify() {
     setAsking(false);
@@ -185,7 +186,7 @@ export function Certify({ scope, record, onCertified }: { scope: Scope; record: 
         { workspace: scope.workspace },
       );
       onCertified();
-      return "The sandbox qualification is certified.";
+      return t.certified;
     });
   }
 
@@ -198,21 +199,21 @@ export function Certify({ scope, record, onCertified }: { scope: Scope; record: 
           setAsking(true);
         }}
       >
-        Certify in the sandbox
+        {t.certify}
       </Button>
-      <p className="muted">
-        A second person certifies. The server refuses whoever built the package, wrote the design or recorded this
-        qualification.
-      </p>
-      <Dialog open={asking} title="Certify this qualification" onClose={() => setAsking(false)}>
+      <p className="muted">{t.secondPerson}</p>
+      <Dialog open={asking} title={t.certifyTitle} onClose={() => setAsking(false)}>
         <p>
-          Version {record.version} of the qualification, verdict {words(record.verdict).toLowerCase()},{" "}
-          {record.checks.length} checks stated, built by {record.implementer.principal_id}. Sandbox only; it does not
-          certify production.
+          {t.certifySummary(
+            record.version,
+            words(record.verdict).toLowerCase(),
+            record.checks.length,
+            record.implementer.principal_id,
+          )}
         </p>
         {record.limitations.length > 0 ? (
           <>
-            <p>Known limitations of this record:</p>
+            <p>{t.recordLimitations}</p>
             <ul>
               {record.limitations.map((text) => (
                 <li key={text} className="user-text">
@@ -224,16 +225,16 @@ export function Certify({ scope, record, onCertified }: { scope: Scope; record: 
         ) : null}
         <Tech>
           <p>
-            Digest <code>{record.canonical_digest}</code>
+            {t.digest} <code>{record.canonical_digest}</code>
           </p>
         </Tech>
         <Checkbox checked={confirmed} onChange={setConfirmed}>
           {" "}
-          I reviewed this record and I certify it
+          {t.reviewed}
         </Checkbox>
         <p>
-          <Button disabledReason={confirmed ? undefined : "Tick the confirmation first."} onClick={certify}>
-            Certify version {record.version}
+          <Button disabledReason={confirmed ? undefined : t.tickFirst} onClick={certify}>
+            {t.certifyVersion(record.version)}
           </Button>
         </p>
       </Dialog>
