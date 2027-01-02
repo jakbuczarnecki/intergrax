@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { EFFECT, REUSE } from "./designWords";
-import { ENTRY_ID, PART, PART_NAMES, partName, partsIn } from "./summaryParts";
-import { CHECK_IDS, checkStatusWords, choiceWords, levelWords, provenanceWords, stateWords, who, words, wordsIn } from "./words";
+import { designWordsIn } from "./designWords";
+import { ENTRY_ID, PART_NAMES, partsIn } from "./summaryParts";
+import { CHECK_IDS, wordsIn } from "./words";
+
+const { EFFECT, REUSE } = designWordsIn("en");
+const { PART, partName } = partsIn("en");
+const { checkStatusWords, choiceWords, levelWords, provenanceWords, stateWords, who, words } = wordsIn("en");
 
 describe("the words of the screens", () => {
   it("name a state, a source, a level and a check the same way in every list", () => {

@@ -4,7 +4,8 @@
 import { codeTexts } from "../../language/catalog/codes";
 import { IN_CAPITALS, NAMES, OPEN_QUESTION, PHRASES } from "../../language/catalog/codes/phrases";
 import { useLanguage } from "../../language/context";
-import type { Language } from "../../language/language";
+import { SOURCE_LANGUAGE, type Language } from "../../language/language";
+import { perLanguage } from "../../language/perLanguage";
 import type { Schemas } from "./api";
 import { wordsIn } from "./words";
 
@@ -32,7 +33,7 @@ const rename = (text: string) => NAMES.reduce((said, [found, replacement]) => sa
 function codesOf(language: Language) {
   const texts = codeTexts[language];
   const words = wordsIn(language);
-  const source = language === "en";
+  const source = language === SOURCE_LANGUAGE;
   const parts: Table = texts.part;
 
   const prefixed: ReadonlyArray<[string, Table, (name: string) => string]> = [
@@ -144,24 +145,9 @@ function codesOf(language: Language) {
   };
 }
 
-const BY_LANGUAGE = { en: codesOf("en"), pl: codesOf("pl") };
+const BY_LANGUAGE = perLanguage(codesOf);
 
 export const codesIn = (language: Language) => BY_LANGUAGE[language];
 
 /** The words of server codes in the chosen language. */
 export const useCodes = () => BY_LANGUAGE[useLanguage().language];
-
-// English, the source language, for the screens that are not translated yet.
-export const {
-  codeWords,
-  codeText,
-  serverText,
-  partWords,
-  UNKNOWN_CODE,
-  missionPhase,
-  serverCodes,
-  limitationText,
-  issueText,
-  errorText,
-  missingReason,
-} = BY_LANGUAGE.en;

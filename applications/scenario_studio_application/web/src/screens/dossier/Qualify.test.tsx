@@ -14,7 +14,9 @@ import {
   type Handlers,
 } from "../testHarness";
 import { Dossier } from "./Dossier";
-import { words } from "../shared/words";
+import { wordsIn } from "../shared/words";
+
+const { words } = wordsIn("en");
 
 installDom();
 

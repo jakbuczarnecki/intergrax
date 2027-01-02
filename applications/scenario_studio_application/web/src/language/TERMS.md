@@ -95,3 +95,18 @@ Steps: Opis, Rozpoznanie, Zrozumienie, Projekt, Konfiguracja, Zatwierdzenie, Bud
 Prezentacja, Ulepszanie.
 
 Step status: Nierozpoczęty, W toku, Gotowy, Zablokowany, Unieważniony.
+
+## How to add a language
+
+The interface language is a matter of the catalog only; screens do not change.
+
+1. Add the code to `LANGUAGES` in `language.ts`.
+2. Run `npm run typecheck`; each error is a place that has to be filled: the locale in `format.ts`, the name of the
+   language in `catalog/languages.ts`, the parameters of `defineCatalog` in `catalog.ts` and then every catalog.
+3. Write the words, and the terms of the new language beside the table above. Counted words need the plural forms of
+   the language (`Forms` in `format.ts`).
+4. Run the tests of `language/`: `languages.test.tsx` checks that every catalog, table and the chooser cover exactly
+   `LANGUAGES`, and that no key is missing.
+
+Tables made per language use `perLanguage` from `perLanguage.ts`, never a hand-written pair. The language of a
+scenario's records is a different thing: its choices are `languages` in `catalog/screens/opportunities.ts`.

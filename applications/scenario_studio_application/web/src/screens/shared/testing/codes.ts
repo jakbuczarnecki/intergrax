@@ -1,8 +1,11 @@
 // Test helper: the visible text that looks like a code. A <code> element, a technical disclosure and the authority badge
 // of a button are technical details that are meant to show.
 import openapi from "../../../../../openapi.json";
-import { missionCodes, say } from "../../cockpit/words";
-import { contractCodes, words } from "../words";
+import { codesIn as codeWordsIn } from "../serverCodes";
+import { wordsIn } from "../words";
+
+const { codeText: say, serverCodes } = codeWordsIn("en");
+const { contractCodes, words } = wordsIn("en");
 
 /** Every code in capitals that the service may send: read from its contract, so a new code without words fails here. */
 function codesIn(node: unknown, found = new Set<string>()): Set<string> {
@@ -21,7 +24,7 @@ function codesIn(node: unknown, found = new Set<string>()): Set<string> {
 }
 
 export const SENT = codesIn(openapi);
-export const CODES = [...new Set([...SENT, ...contractCodes(), ...missionCodes()])];
+export const CODES = [...new Set([...SENT, ...contractCodes(), ...serverCodes()])];
 
 export const tokens = (text: string) => text.split(/[^A-Za-z0-9_-]+/);
 

@@ -2,6 +2,7 @@
 import { summaryTexts } from "../../language/catalog/summary";
 import { useLanguage } from "../../language/context";
 import type { Language } from "../../language/language";
+import { perLanguage } from "../../language/perLanguage";
 
 export type PartName = keyof typeof summaryTexts.en.part;
 
@@ -22,16 +23,12 @@ function partsOf(language: Language) {
   };
 }
 
-const BY_LANGUAGE = { en: partsOf("en"), pl: partsOf("pl") };
+const BY_LANGUAGE = perLanguage(partsOf);
 
 export const partsIn = (language: Language) => BY_LANGUAGE[language];
 
 /** The names of the summary parts in the chosen language. */
 export const useParts = () => BY_LANGUAGE[useLanguage().language];
-
-// English, the source language, for the screens that are not translated yet.
-export const { PART, TARGET, SUCCESS_CHECK, ENTRY, partName } = BY_LANGUAGE.en;
-
 /** The member that identifies an entry, for the lists whose source the service records statement by statement. */
 export const ENTRY_ID: Readonly<Record<string, string>> = {
   business_rules: "rule_id",

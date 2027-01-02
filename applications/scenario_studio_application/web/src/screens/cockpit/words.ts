@@ -2,7 +2,7 @@
 import type { Tone } from "../../components/StatusChip";
 import { useTexts } from "../../language/context";
 import { cockpitScreenTexts } from "../../language/catalog/screens/cockpit";
-import { codeText, serverCodes, useCodes } from "../shared/serverCodes";
+import { useCodes } from "../shared/serverCodes";
 import type { GrantStatus, MissionStatus } from "./requests";
 
 const MISSION_TONE: Record<MissionStatus["state"], Tone> = {
@@ -31,8 +31,3 @@ export function useMissionWords() {
     ) as Record<K, { tone: Tone; label: string } | undefined>;
   return { say, missionState: chips(MISSION_TONE, t.missionState), grantState: chips(GRANT_TONE, t.grantState) };
 }
-
-/** The codes that have words, for a mission and for everything else the server codes. */
-export const missionCodes = serverCodes;
-
-export const say = codeText;

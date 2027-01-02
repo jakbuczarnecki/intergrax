@@ -14,7 +14,9 @@ import {
   summary,
   type Handlers,
 } from "./shared/testing/host";
-import { kindWords } from "./shared/words";
+import { wordsIn } from "./shared/words";
+
+const { kindWords } = wordsIn("en");
 
 afterEach(() => {
   cleanup();

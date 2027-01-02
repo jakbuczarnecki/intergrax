@@ -7,10 +7,11 @@ import { Table } from "../../components/Table";
 import type { Schemas } from "../shared/api";
 import { useLoad } from "../shared/hooks";
 import { Code, Load } from "../shared/parts";
-import { levelWords } from "../shared/words";
+import { useWords } from "../shared/words";
 import { useSession } from "../../auth/session";
 
 export function Catalog() {
+  const { levelWords } = useWords();
   const t = useTexts(catalogTexts);
   const { client, workspace } = useSession();
   const catalog = useLoad<Schemas["ScenarioCatalogEntry"][]>(`catalog ${workspace}`, async () => {

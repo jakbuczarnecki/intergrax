@@ -4,6 +4,7 @@ import { summaryTexts } from "../../language/catalog/summary";
 import { useLanguage } from "../../language/context";
 import { formatNumber } from "../../language/format";
 import type { Language } from "../../language/language";
+import { perLanguage } from "../../language/perLanguage";
 import type { Specification } from "./types";
 
 function designOf(language: Language) {
@@ -37,12 +38,9 @@ function designOf(language: Language) {
   };
 }
 
-const BY_LANGUAGE = { en: designOf("en"), pl: designOf("pl") };
+const BY_LANGUAGE = perLanguage(designOf);
 
 export const designWordsIn = (language: Language) => BY_LANGUAGE[language];
 
 /** The words of a design in the chosen language. */
 export const useDesignWords = () => BY_LANGUAGE[useLanguage().language];
-
-// English, the source language, for the screens that are not translated yet.
-export const { REUSE, EFFECT, effectWords, statementsOf } = BY_LANGUAGE.en;

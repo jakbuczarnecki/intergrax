@@ -4,6 +4,7 @@ import { Banner } from "../../components/Banner";
 import { ruleTexts } from "../../language/catalog/rules";
 import { useLanguage, useTexts } from "../../language/context";
 import type { Language } from "../../language/language";
+import { perLanguage } from "../../language/perLanguage";
 import { designWordsIn } from "./designWords";
 import { useWords, wordsIn } from "./words";
 
@@ -39,7 +40,7 @@ function ruleWordsOf(language: Language) {
   };
 }
 
-const BY_LANGUAGE = { en: ruleWordsOf("en"), pl: ruleWordsOf("pl") };
+const BY_LANGUAGE = perLanguage(ruleWordsOf);
 
 /** The words of a rule check in the chosen language. */
 export const useRuleWords = () => BY_LANGUAGE[useLanguage().language];

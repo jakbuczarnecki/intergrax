@@ -12,7 +12,7 @@ import { NeedsWorkspace, Load } from "../shared/parts";
 import { listScenarios } from "../shared/reads";
 import type { ScenarioSummary } from "../shared/types";
 import { useLatest } from "../shared/hooks";
-import { reasonWords, stateWords, when, who } from "../shared/words";
+import { useWords } from "../shared/words";
 
 function Named({ row }: { row: ScenarioSummary }) {
   const t = useTexts(homeTexts);
@@ -28,6 +28,7 @@ function Named({ row }: { row: ScenarioSummary }) {
 export function Home() {
   const { client, workspace } = useSession();
   const t = useTexts(homeTexts);
+  const { reasonWords, stateWords, when, who } = useWords();
   const door = useMemo(() => ({ client, workspace }), [client, workspace]);
   const navigate = useNavigate();
   const [pages, setPages] = useState<(string | null)[]>([null]);

@@ -1,7 +1,10 @@
 // The codes the Python writers put into plain string fields; the contract does not list them, so they are listed here.
 import { describe, expect, it } from "vitest";
-import { codesIn, codeText, codeWords, errorText, issueText, limitationText, missingReason, partWords, serverText, UNKNOWN_CODE } from "./serverCodes";
+import { codesIn } from "./serverCodes";
 import { CHECK_IDS } from "./words";
+
+const { codeText, codeWords, errorText, issueText, limitationText, missingReason, partWords, serverText, UNKNOWN_CODE } =
+  codesIn("en");
 
 const WRITTEN = [
   // evaluation/evaluator.py

@@ -1,5 +1,7 @@
 // Lets one walk through the screens run in every language: a test names a control in English, the catalog
 // gives what the chosen language calls it. A screen that is not translated yet still answers to the English name.
+import { LANGUAGES, SOURCE_LANGUAGE, type Language } from "./language";
+
 const modules = import.meta.glob<Record<string, unknown>>("./catalog/**/*.ts", { eager: true });
 
 const translations = new Map<string, Set<string>>();
@@ -32,9 +34,12 @@ function pair(en: unknown, other: unknown): void {
 }
 
 for (const exported of Object.values(modules).flatMap((module) => Object.values(module))) {
-  const catalog = exported as { en?: unknown; pl?: unknown };
-  if (typeof catalog?.en === "object" && typeof catalog.pl === "object") {
-    pair(catalog.en, catalog.pl);
+  const catalog = exported as Partial<Record<Language, unknown>> | null;
+  const source = catalog?.[SOURCE_LANGUAGE];
+  if (typeof source === "object") {
+    for (const language of LANGUAGES.filter((other) => other !== SOURCE_LANGUAGE)) {
+      pair(source, catalog?.[language]);
+    }
   }
 }
 

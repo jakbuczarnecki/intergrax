@@ -2,7 +2,8 @@
 // types; the values are checked by the service only.
 import { understandScreenTexts } from "../../language/catalog/screens/understand";
 import { useLanguage } from "../../language/context";
-import type { Language } from "../../language/language";
+import { SOURCE_LANGUAGE, type Language } from "../../language/language";
+import { perLanguage } from "../../language/perLanguage";
 import { CLASSIFICATIONS, partsIn, type PartName } from "../shared/summaryParts";
 import type { Specification } from "../shared/types";
 
@@ -121,7 +122,7 @@ function fieldsOf(language: Language): readonly FieldShape[] {
   ];
 }
 
-const BY_LANGUAGE = { en: fieldsOf("en"), pl: fieldsOf("pl") };
+const BY_LANGUAGE = perLanguage(fieldsOf);
 
 /** The names of the parts and their members differ between languages; the shapes do not. */
 export const useFields = () => BY_LANGUAGE[useLanguage().language];
@@ -149,7 +150,7 @@ export function fromEntries(field: FieldShape, entries: Entry[]): unknown {
  * so earlier hand edits travel with the new one.
  */
 export function editsFor(specification: Specification, name: PartName, value: unknown): Record<string, unknown> {
-  const earlier = BY_LANGUAGE.en.filter((field) => specification.field_provenance[field.name] === "MANUAL_EDIT").map(
+  const earlier = BY_LANGUAGE[SOURCE_LANGUAGE].filter((field) => specification.field_provenance[field.name] === "MANUAL_EDIT").map(
     (field) => [field.name, specification[field.name]] as const,
   );
   return { ...Object.fromEntries(earlier), [name]: value };

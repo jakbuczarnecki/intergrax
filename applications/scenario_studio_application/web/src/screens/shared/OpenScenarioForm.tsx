@@ -52,10 +52,8 @@ export function OpenScenarioForm({
       <SelectField
         label={t.language}
         value={scenarioLanguage}
-        options={[
-          ["en", t.languages.en],
-          ["pl", t.languages.pl],
-        ]}
+        // The language of the records of a scenario, not of the interface.
+        options={Object.entries(t.languages)}
         onChange={setLanguage}
       />
       <TextField label={t.domain} value={domain} onChange={setDomain} />

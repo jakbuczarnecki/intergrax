@@ -2,6 +2,7 @@ import { wordTexts } from "../../language/catalog/words";
 import { useLanguage } from "../../language/context";
 import { formatMoment } from "../../language/format";
 import type { Language } from "../../language/language";
+import { perLanguage } from "../../language/perLanguage";
 import type { Schemas } from "./api";
 import type { Principal, ScenarioSummary } from "./types";
 
@@ -83,30 +84,9 @@ function wordsOf(language: Language) {
   };
 }
 
-const BY_LANGUAGE = { en: wordsOf("en"), pl: wordsOf("pl") };
+const BY_LANGUAGE = perLanguage(wordsOf);
 
 export const wordsIn = (language: Language) => BY_LANGUAGE[language];
 
 /** The words of the chosen language. */
 export const useWords = () => BY_LANGUAGE[useLanguage().language];
-
-// English, the source language, for the screens that are not translated yet.
-export const {
-  words,
-  contractCodes,
-  wordsIfAny,
-  reasonWords,
-  answerKindWords,
-  stateWords,
-  provenanceWords,
-  checkStatusWords,
-  kindWords,
-  choiceWords,
-  levelWords,
-  who,
-  designVersion,
-  when,
-  MODE_MEANS,
-  INTEGRATION_KIND,
-  SOURCE_KIND,
-} = BY_LANGUAGE.en;

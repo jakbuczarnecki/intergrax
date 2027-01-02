@@ -12,7 +12,7 @@ import { LoadingState } from "../../components/states";
 import { useScenarioIfAny } from "./scenario";
 import type { VersionRef } from "./api";
 import type { Action, Loaded } from "./hooks";
-import { words } from "./words";
+import { useWords } from "./words";
 import type { SfxError } from "../../api/errors";
 
 /**
@@ -99,10 +99,11 @@ export function Tech({ children }: { children: ReactNode }) {
   return <Disclosure summary={t.technicalDetails}>{children}</Disclosure>;
 }
 
-export function Code({ value, text = words(value) }: { value: string; text?: string }) {
+export function Code({ value, text }: { value: string; text?: string }) {
+  const { words } = useWords();
   return (
     <>
-      {text} <code className="muted">({value})</code>
+      {text ?? words(value)} <code className="muted">({value})</code>
     </>
   );
 }

@@ -9,6 +9,7 @@ import { Digest } from "../../components/Digest";
 import { recordTexts } from "../../language/catalog/record";
 import { useLanguage, useTexts } from "../../language/context";
 import type { Language } from "../../language/language";
+import { perLanguage } from "../../language/perLanguage";
 import { listArtifacts, listVersions, notFound, readVersion, type Scope, type VersionRef } from "./api";
 import { useLoad, useScope } from "./hooks";
 import { Load, NotAvailable, Tech } from "./parts";
@@ -91,7 +92,7 @@ function sayIn(language: Language): (member: string) => Say {
   return (member) => said.get(member) ?? words;
 }
 
-const SAY = { en: sayIn("en"), pl: sayIn("pl") };
+const SAY = perLanguage(sayIn);
 
 /** Members that hold a code of the service and nothing else. */
 const SERVICE_CODES = new Set(["code", "detail_code", "failure_class"]);

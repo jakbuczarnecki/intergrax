@@ -4,7 +4,9 @@ import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { RAW, SENT, shownCodes } from "./shared/testing/codes";
 import { open, problem, ref, scenarioHost, serve, type Handlers } from "./shared/testing/host";
-import { CHECK_IDS, contractCodes } from "./shared/words";
+import { CHECK_IDS, wordsIn } from "./shared/words";
+
+const { contractCodes } = wordsIn("en");
 
 const lifecycle: Handlers = {
   lifecycle_read: () => ({

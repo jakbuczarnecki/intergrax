@@ -4,7 +4,7 @@ import { useTexts } from "../../language/context";
 import { StatusChip, type Tone } from "../../components/StatusChip";
 import { useScenario } from "./scenario";
 import type { StepStatus } from "./steps";
-import { stateWords } from "./words";
+import { useWords } from "./words";
 
 const TONE: Record<StepStatus, Tone> = {
   not_started: "neutral",
@@ -44,5 +44,6 @@ function StateChip({ state }: { state?: string }) {
 
 export function ScenarioState() {
   const { data } = useScenario();
+  const { stateWords } = useWords();
   return <StateChip {...(data?.summary ? { state: stateWords(data.summary.state) } : {})} />;
 }

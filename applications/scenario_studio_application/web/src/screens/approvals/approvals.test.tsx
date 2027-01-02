@@ -17,8 +17,10 @@ import {
 } from "../shared/testing/host";
 import type { RuleCheck } from "../shared/rules";
 import type { ApprovalPackage, Decision } from "../shared/types";
-import { answerKindWords, words } from "../shared/words";
+import { wordsIn } from "../shared/words";
 import { shownCodes } from "../shared/testing/codes";
+
+const { answerKindWords, words } = wordsIn("en");
 
 afterEach(() => {
   cleanup();

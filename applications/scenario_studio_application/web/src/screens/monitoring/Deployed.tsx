@@ -3,6 +3,7 @@ import { Table } from "../../components/Table";
 import { monitoringTexts } from "../../language/catalog/screens/monitoring";
 import { useLanguage, useTexts } from "../../language/context";
 import { formatDuration, formatMoment, formatNumber } from "../../language/format";
+import type { Language } from "../../language/language";
 import type { Schemas } from "../shared/api";
 import { useWords } from "../shared/words";
 import { PlanForm } from "./PlanForm";
@@ -15,7 +16,7 @@ export type Alert = Schemas["ProductionAlert"];
 /** The name the service keeps for the alert about the judged sample. */
 const SAMPLE_SUBJECT = "sample-evaluation";
 
-const percent = (basisPoints: number, language: "en" | "pl") => `${formatNumber(language, basisPoints / 100)}%`;
+const percent = (basisPoints: number, language: Language) => `${formatNumber(language, basisPoints / 100)}%`;
 
 interface Props {
   deploymentId: string;
