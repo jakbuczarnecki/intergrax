@@ -17,7 +17,6 @@ from intergrax.contracts.runtime_event import parse_runtime_event_payload
 from intergrax.contracts.runtime_event_type import RuntimeEventType
 from intergrax.runtime.events.payload_registry import (
     bootstrap_canonical_payload_registry,
-    list_registered_payload_schema_ids,
     register_payload_schema,
 )
 from intergrax.runtime.events.payloads import CANONICAL_PAYLOAD_TYPES, RuntimeEventPayload
@@ -78,6 +77,9 @@ from intergrax.runtime.events.stores.validating_runtime_event_store import (
 )
 from intergrax.runtime.schema.registry import RUNTIME_SCHEMA_REGISTRY, validate_schema_version
 from intergrax.utils.attribute_access import optional
+from tests.qualification.compat_x._compat_x_clean_registry_state import (
+    clean_list_registered_payload_schema_ids as list_registered_payload_schema_ids,
+)
 
 _QUALIFICATION_PREFIX: Final = "tests/qualification/compat_x/"
 _COMPAT_X_ARCH_POLICY: Final = "docs/project/capabilities/architecture/COMPAT_X_CONTRACT_SCHEMA_EVOLUTION.md"

@@ -4,8 +4,9 @@
 
 The payload schema registry is process-global and extension modules register into it at import
 time, so the live registry depends on what was imported before the first inventory build. The
-inventory modules therefore read the registry through ``clean_list_registered_payload_schema_ids``
-(installed by ``conftest.py``), which answers from a fresh child process that imported only the
+inventory modules therefore import ``clean_list_registered_payload_schema_ids`` as their registry
+reader (ECS-S2-01-CLX); ``conftest.py`` additionally installs it and the gates check that it is in
+force. The function answers from a fresh child process that imported only the
 closed-world module. The answer does not depend on the state of the measuring process.
 
 Fail closed: when the child cannot establish the state, ``CleanRegistryStateError`` is raised with
