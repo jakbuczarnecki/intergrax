@@ -210,6 +210,13 @@ def test_a_person_decides_a_term_conflict_through_the_door(tmp_path: Path) -> No
     read = studio.ok("sfx.customer_model_read", open_conflicts_only=True)
     assert [term["term_id"] for term in read["terms"]] == [command["term_id"]]
     assert read["model_ref"] == command["model_ref"]
+    offered = {item["definition_digest"]: item for item in read["meanings"]}
+    assert len(offered) == 2 and command["definition_digest"] in offered
+    for item in offered.values():
+        assert item["meaning"] and item["needed_by"] and item["chosen"] is False
+    assert {item["meaning"] for item in offered.values()} == {
+        definition["meaning"] for term in read["terms"] for definition in term["definitions"]
+    }
 
     stale = {**command, "model_ref": {**command["model_ref"], "version": 1}}
     assert studio.refused("sfx.customer_model_decide", user=studio_support.APPROVER, **stale) == (
@@ -218,6 +225,8 @@ def test_a_person_decides_a_term_conflict_through_the_door(tmp_path: Path) -> No
     decided = studio.ok("sfx.customer_model_decide", user=studio_support.APPROVER, **command)
     assert any(term["decision"] for term in decided["terms"])
     assert studio.ok("sfx.customer_model_read", open_conflicts_only=True)["terms"] == []
+    after = studio.ok("sfx.customer_model_read")["meanings"]
+    assert [item["definition_digest"] for item in after if item["chosen"]] == [command["definition_digest"]]
 
 
 def test_a_model_credential_cannot_decide_a_term_and_another_tenant_sees_no_terms(tmp_path: Path) -> None:
@@ -228,4 +237,5 @@ def test_a_model_credential_cannot_decide_a_term_and_another_tenant_sees_no_term
     assert "sfx.error" in _send(studio, "sfx.customer_model_decide", command, service, "MCP")
     foreign = _send(studio, "sfx.customer_model_read", {}, _caller(studio_support.APPROVER, tenant_id="tenant-b"))
     assert "amount" not in str(foreign)
+    assert "definition_digest" not in str(foreign)
     assert studio.ok("sfx.customer_model_read", open_conflicts_only=True)["model_ref"] == command["model_ref"]
