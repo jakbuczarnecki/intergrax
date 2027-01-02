@@ -5,11 +5,13 @@
 One job gives one run of the version it was admitted for. The run is claimed in the journal before
 anything is done, and the suspension and the admission decision are read again directly before it. A
 job lost to a crash is not run afterwards: its run is recorded as ``NOT_RUN`` or ``OUTCOME_UNKNOWN``.
+A completed scheduled diagnosis is admitted to the portfolio from its run row (``follow_up``).
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable
+from contextlib import suppress
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Protocol
@@ -39,6 +41,7 @@ from .admission import AdmissionGate
 from .composition import ComposedScenario, ScenarioComposer
 from .contracts import DeploymentRecord
 from .errors import DeploymentRefused
+from .follow_up import PENDING, RunFollowUp, admit_pending, is_scheduled
 from .journal import RunRef, RunState
 from .ledger import CLOCK_ROW, StartLedger
 from .service import read_deployment
@@ -62,6 +65,9 @@ class RunResult(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     completed: bool
+    #: The recorded sandbox run of this start, where the runner records one.
+    run_id: Identifier | None = None
+    run_digest: Digest | None = None
 
 
 class ScenarioRunner(Protocol):
@@ -79,6 +85,8 @@ class StartJobHandler:
     composer: ScenarioComposer
     runner: ScenarioRunner
     clock: Callable[[], datetime]
+    #: Without it a scheduled diagnosis is refused before it runs.
+    follow_up: RunFollowUp | None = None
 
     def __call__(
         self,
@@ -104,6 +112,15 @@ class StartJobHandler:
         if not journal.claim_run(run, RunState.NOT_RUN, "sfx.deployment.interrupted_before_run"):
             if journal.run_state(run) is RunState.STARTED:
                 journal.finish_run(run, RunState.OUTCOME_UNKNOWN, "sfx.deployment.run_interrupted")
+            else:
+                self._complete(run)
+
+    def _complete(self, run: RunRef) -> RunResult | None:
+        """Admit the recorded run of a completed diagnosis that is still waiting for it."""
+        if self.follow_up is None:
+            return None
+        admitted = admit_pending(self.board.journal, run, self.follow_up)
+        return None if admitted is None else RunResult(completed=True, run_id=admitted[0], run_digest=admitted[1])
 
     def _read(self, tenant_id: str, payload: bytes) -> tuple[StartJob, RunRef]:
         try:
@@ -121,20 +138,42 @@ class StartJobHandler:
                 raise DeploymentRefused(
                     "sfx.deployment.run_outcome_unknown", "an earlier delivery began this run; reconcile it"
                 )
+            completed = self._complete(run)
+            if completed is not None:
+                return ToolExecutionResult.ok(completed)
             raise DeploymentRefused("sfx.deployment.already_run", "this start has its run; send a new start")
+        scheduled = is_scheduled(self.records, run)
         state, code = RunState.OUTCOME_UNKNOWN, "sfx.deployment.run_interrupted"
         refused_by: str | None = None
+        result: dict[str, str | None] = {}
         try:
+            if scheduled and self.follow_up is None:
+                raise DeploymentRefused(
+                    "sfx.diagnosis.completion_required",
+                    "a scheduled diagnosis needs a worker that admits its run; compose the follow-up",
+                )
             report = self._run(job, run)
-            state, code = (RunState.DONE, None) if report.completed else (RunState.FAILED, None)
+            if report.completed:
+                state, code = RunState.DONE, None
+            else:
+                state, code = RunState.FAILED, "sfx.deployment.run_failed"
+            result = {"run_id": report.run_id, "run_digest": report.run_digest}
+            if scheduled and report.completed:
+                result["admission"] = PENDING
         except DeploymentRefused as exc:
             state, code = RunState.REFUSED, exc.code
             refused_by = self.board.holder(run.scope, run.scenario_id, run.deployment_id)
             raise
         finally:
-            journal.finish_run(run, state, code, refused_by)
+            journal.finish_run(run, state, code, refused_by, result)
         if not report.completed:
             return ToolExecutionResult.fail("sfx.deployment.run_failed", "the scenario did not complete")
+        if self.follow_up is not None and scheduled:
+            self._complete(run)
+            # An earlier run of this deployment whose admission a fault left open is finished here.
+            for earlier in journal.pending_admissions(run):
+                with suppress(DeploymentRefused):
+                    self._complete(earlier)
         return ToolExecutionResult.ok(report)
 
     def _run(self, job: StartJob, run: RunRef) -> RunResult:

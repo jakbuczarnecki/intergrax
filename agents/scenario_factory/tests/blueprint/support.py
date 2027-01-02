@@ -244,14 +244,15 @@ class Harness:
         self.finalizations = InMemoryDecisionFinalizationPersistence()
         self.gate = gate
         self.bindings = InMemoryCollaborativeDecisionBindingRepository()
+        self.binding_service = build_collaborative_decision_binding_service(
+            work_item_repository=work_items,
+            work_artifact_version_repository=self.artifacts.version,
+            binding_repository=self.bindings,
+            enforcement_gate=gate,
+            clock=lambda: NOW,
+        )
         self.service = ScenarioApprovalService(
-            bindings=build_collaborative_decision_binding_service(
-                work_item_repository=work_items,
-                work_artifact_version_repository=self.artifacts.version,
-                binding_repository=self.bindings,
-                enforcement_gate=gate,
-                clock=lambda: NOW,
-            ),
+            bindings=self.binding_service,
             artifact_versions=self.artifacts.version,
             authority=gate,
             decisions=PlatformApprovalDecisions(human_records=self.human_records, finalizations=self.finalizations),
