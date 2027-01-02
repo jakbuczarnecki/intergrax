@@ -56,6 +56,7 @@ from ..execution.action_records import ActionApprovalRef, ActionOutcome, ActionP
 from ..execution.connection_records import ConnectionQualification
 from ..execution.models import SandboxRunResult
 from ..execution.recorded import SandboxRunRecord
+from ..handover.contracts import ResultReceipt, ScenarioResult
 from ..intake.classification import FieldClassificationRecord
 from ..intake.manifest import SourceIntakeManifest
 from ..intake.processing_contracts import CustomerDataProcessingRecord, DataDeletionProof, DataHoldingRecord
@@ -180,6 +181,8 @@ OWNER_CONTRACTS: Final[tuple[type[SfxRecord], ...]] = (
     ScenarioOwnerDeclaration,
     ScenarioLinkDeclaration,
     LinkGraph,
+    ScenarioResult,
+    ResultReceipt,
     CustomerDomainModel,
     ProductionAlert,
     ProductionEvaluationRecord,
