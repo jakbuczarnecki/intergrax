@@ -1,6 +1,10 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""The marker of a data directory: which installation it is and which format it has."""
+"""The marker of a data directory: which installation it is and which format it has.
+
+Format 0 is a directory filled before the marker existed. A program never reads a newer format:
+:func:`read_marker` refuses it for the host and for every command.
+"""
 
 from __future__ import annotations
 
@@ -33,7 +37,12 @@ def read_marker(data: Path) -> StoreMarker | None:
     except ValueError as error:
         raise damaged from error
     match document:
-        case {"format": int(version), "installation_id": str(identity)} if version >= 1 and identity:
+        case {"format": int(version), "installation_id": str(identity)} if version >= 0 and identity:
+            if version > FORMAT:
+                raise OperationRefused(
+                    "sfx.store.newer",
+                    f"the data directory has format {version}, this program knows {FORMAT}; use the newer program",
+                )
             return StoreMarker(version, identity)
     raise damaged
 
@@ -47,5 +56,10 @@ def write_marker(data: Path, marker: StoreMarker) -> None:
     os.replace(temporary, data / MARKER)
 
 
-def new_marker() -> StoreMarker:
-    return StoreMarker(FORMAT, str(uuid.uuid4()))
+def new_marker(version: int = FORMAT) -> StoreMarker:
+    return StoreMarker(version, str(uuid.uuid4()))
+
+
+def holds_stores(data: Path) -> bool:
+    """Whether something was already stored here."""
+    return any(data.glob("*.sqlite")) or (data / "objects").is_dir()

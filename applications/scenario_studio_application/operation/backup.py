@@ -24,7 +24,14 @@ from scenario_studio_application.host.resources import OBJECT_STORAGE_DIR, long_
 from scenario_studio_application.operation.deletions import read_deletions
 from scenario_studio_application.operation.errors import OperationRefused
 from scenario_studio_application.operation.locks import HOSTS_DIR, MAINTENANCE_LOCK, maintenance_lock
-from scenario_studio_application.operation.store_format import MARKER, new_marker, read_marker, write_marker
+from scenario_studio_application.operation.store_format import (
+    FORMAT,
+    MARKER,
+    holds_stores,
+    new_marker,
+    read_marker,
+    write_marker,
+)
 from scenario_studio_application.operation.worker import RUNTIME_DIR
 
 MANIFEST = "manifest.json"
@@ -105,7 +112,8 @@ def back_up(data_dir: Path, out_dir: Path, workspace_root: Path | None = None) -
     with maintenance_lock(data):
         marker = read_marker(data)
         if marker is None:
-            marker = new_marker()
+            # Stores without a marker stay format 0; a backup upgrades nothing.
+            marker = new_marker(0 if holds_stores(data) else FORMAT)
             write_marker(data, marker)
         sources = [(DATA, data, path) for path in _data_files(data)]
         if workspace is not None and workspace.is_dir():

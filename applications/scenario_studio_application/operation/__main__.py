@@ -17,6 +17,7 @@ from scenario_studio_application.operation.config import configuration_problems
 from scenario_studio_application.operation.errors import OperationRefused
 from scenario_studio_application.operation.ledger import export_deletions
 from scenario_studio_application.operation.restore import DeletionSource, restore
+from scenario_studio_application.operation.upgrade import upgrade
 
 
 def check() -> int:
@@ -54,6 +55,11 @@ def _restore(arguments: argparse.Namespace) -> None:
         print("a customer was closed after this backup: run the closing again before the host serves")
 
 
+def _upgrade(_arguments: argparse.Namespace) -> None:
+    before, after = upgrade(_data_dir())
+    print(f"format {after}: nothing to do" if before == after else f"upgraded from format {before} to {after}")
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="scenario_studio_application.operation")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -61,6 +67,8 @@ def _parser() -> argparse.ArgumentParser:
     backup = commands.add_parser("backup", help="copy every store while no host runs")
     backup.add_argument("out", type=Path, help="a new or empty directory")
     backup.set_defaults(run=_backup)
+    upgrading = commands.add_parser("upgrade", help="bring the data directory to the format of this program")
+    upgrading.set_defaults(run=_upgrade)
     deletions = commands.add_parser("deletions", help="export what was deleted for customers")
     deletions.add_argument("out", type=Path, help="the file to write")
     deletions.set_defaults(run=_deletions)
