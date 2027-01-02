@@ -120,6 +120,7 @@ ERASED_RECORD_SCHEMAS: Final = frozenset(
         "sfx.mission_step.v1",
         "sfx.model_configuration.v1",
         "sfx.opportunity_assessment.v1",
+        "sfx.opportunity_build_entry.v1",
         "sfx.opportunity_criteria.v1",
         "sfx.opportunity_decision.v1",
         "sfx.opportunity_portfolio.v1",
