@@ -22,7 +22,7 @@ from pydantic import TypeAdapter, ValidationError
 from ..canonical import canonical_json_bytes
 from ..contracts import Identifier, PrincipalRef
 from ..persistence.artifacts import SfxArtifactStore
-from ..persistence.scope import DEPLOYMENT_RECORD_KIND, SfxScope, sfx_artifact_id
+from ..persistence.scope import DEPLOYMENT_RECORD_KIND, DIAGNOSIS_SCHEDULE_KIND, SfxScope, sfx_artifact_id
 from .admission import AdmissionGate
 from .contracts import DeploymentRecord, TriggerKind
 from .errors import DeploymentRefused
@@ -91,6 +91,9 @@ def _identifier(name: str, value: str) -> str:
 
 class StartGuard(Protocol):
     """A further check before a start is claimed; it refuses with ``DeploymentRefused``."""
+
+    #: True only for the guard that applies a deployment's diagnosis schedule.
+    enforces_schedule: bool
 
     def admit(self, scope: SfxScope, record: DeploymentRecord, key: str, at: datetime, *, repeat: bool) -> None:
         """``repeat`` says this key was claimed by an earlier delivery."""
@@ -270,6 +273,7 @@ class DeploymentStarter:
                 package=record.package,
                 at=at,
             )
+            self._require_schedule_guard(scope, record)
             if self._guard is not None:
                 repeat = self._ledger.fact(partition, key) is not None
                 self._guard.admit(scope, record, key, at, repeat=repeat)
@@ -285,6 +289,17 @@ class DeploymentStarter:
             # The first delivery may have died before the queue; the idempotency key keeps it at one job.
             return StartOutcome("DUPLICATE", key, self._admit(scope, record, partition, key, epoch))
         return StartOutcome("STARTED", key, self._admit(scope, record, partition, key, epoch))
+
+    def _require_schedule_guard(self, scope: SfxScope, record: DeploymentRecord) -> None:
+        """A scheduled diagnosis has limits and an approval; a starter that reads neither starts nothing."""
+        if self._guard is not None and self._guard.enforces_schedule:
+            return
+        artifact_id = sfx_artifact_id(record.scenario_id, DIAGNOSIS_SCHEDULE_KIND, record.deployment_id)
+        if self._records.current_version_number(scope, artifact_id) > 0:
+            raise DeploymentRefused(
+                "sfx.diagnosis.guard_required",
+                f"{record.deployment_id} has a diagnosis schedule; start it through diagnosis_starter",
+            )
 
     def _admit(self, scope: SfxScope, record: DeploymentRecord, partition: str, key: str, epoch: int) -> str:
         self._board.journal.accept(RunRef(scope, record.scenario_id, record.deployment_id, key), epoch)

@@ -171,7 +171,14 @@ class _UnusedRuntimeEvaluator:
 class Harness:
     """Real Collaborative Work services over its in-memory reference repositories."""
 
-    def __init__(self, members: tuple[str, ...] = (APPROVER,), work_item: str = WORK_ITEM) -> None:
+    def __init__(
+        self,
+        members: tuple[str, ...] = (APPROVER,),
+        work_item: str = WORK_ITEM,
+        tenant: str = TENANT,
+        workspace: str = WORKSPACE,
+        status: MembershipStatus = MembershipStatus.ACTIVE,
+    ) -> None:
         scope = work_item_resource_scope(work_item_id=work_item)
         memberships = InMemoryWorkspaceMembershipRepository()
         authority = InMemoryPrincipalAuthorityRepository()
@@ -181,18 +188,18 @@ class Harness:
         for index, member in enumerate(members):
             memberships.create(
                 CreateWorkspaceMembershipCommand(
-                    tenant_id=TENANT,
-                    workspace_id=WORKSPACE,
+                    tenant_id=tenant,
+                    workspace_id=workspace,
                     membership_id=f"membership-{index}",
                     principal_id=member,
                     role=WorkspaceMembershipRole.MEMBER,
-                    status=MembershipStatus.ACTIVE,
+                    status=status,
                 )
             )
             authority.create(
                 CreatePrincipalAuthorityGrantCommand(
-                    tenant_id=TENANT,
-                    workspace_id=WORKSPACE,
+                    tenant_id=tenant,
+                    workspace_id=workspace,
                     authority_grant_id=f"grant-{index}",
                     principal_id=member,
                     authority_scopes=(scope,),
@@ -200,8 +207,8 @@ class Harness:
             )
         profiles.create(
             CreateCollaborativeOperationPolicyProfileCommand(
-                tenant_id=TENANT,
-                workspace_id=WORKSPACE,
+                tenant_id=tenant,
+                workspace_id=workspace,
                 operation_id=TRUSTED_OPERATION_COLLABORATIVE_DECISION_BINDING_CREATE,
                 authority_scope=scope,
                 workspace_policy_applicability=PolicyLayerApplicability.NOT_APPLICABLE,
@@ -214,8 +221,8 @@ class Harness:
         )
         work_items.create(
             CreateWorkItemCommand(
-                tenant_id=TENANT,
-                workspace_id=WORKSPACE,
+                tenant_id=tenant,
+                workspace_id=workspace,
                 work_item_id=work_item,
                 created_by_principal_id="user-author",
                 created_at=NOW,

@@ -495,6 +495,15 @@ class ScenarioApprovalService:
         ):
             raise ApprovalError("no decision binding backs this", code="sfx.approval.no_binding")
 
+    def require_right(self, artifact: SfxArtifactRecord, principal: CollaborativePrincipal) -> None:
+        """Refuse a person who may not decide in the work item of ``artifact``; nothing is recorded."""
+        if self._authority is None:
+            raise ApprovalError(
+                "this service only verifies; compose it with the enforcement gate to decide",
+                code="sfx.approval.decision_unavailable",
+            )
+        self._require_right(artifact, principal)
+
     def _require_right(self, artifact: SfxArtifactRecord, principal: CollaborativePrincipal) -> None:
         """Ask the gate that will guard the binding, before anything is recorded."""
         assert self._authority is not None

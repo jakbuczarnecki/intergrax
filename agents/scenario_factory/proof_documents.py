@@ -210,6 +210,8 @@ LEVEL_FREE_SCHEMAS: Final[frozenset[str]] = frozenset(
         "sfx.existing_scenario_list.v1",
         "sfx.family_asset_entry.v1",
         "sfx.family_domain_model.v1",
+        "sfx.family_instantiation.v1",
+        "sfx.family_reuse_record.v1",
         "sfx.field_classification.v1",
         "sfx.integration_setup_plan.v1",
         "sfx.integration_use.v1",

@@ -8,10 +8,11 @@ from .contracts import (
     OpportunitySighting,
     PortfolioEntry,
 )
-from .service import Admission, PortfolioService
+from .service import Admission, FinishedDiagnosis, PortfolioService
 
 __all__ = [
     "Admission",
+    "FinishedDiagnosis",
     "OpportunityDecision",
     "OpportunityPortfolio",
     "OpportunitySighting",

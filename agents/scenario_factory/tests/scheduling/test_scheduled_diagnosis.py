@@ -227,3 +227,17 @@ def test_a_scheduled_diagnosis_is_read_only(world: World) -> None:
     writing = {**blueprint.model_dump(mode="json"), "tool_allowlist": [{"tool_id": "erp.post", "side_effect": "WRITE"}]}
     with pytest.raises(ValueError, match="diagnostic_write_tool"):
         type(blueprint).sealed(**{key: value for key, value in writing.items() if key != "canonical_digest"})
+
+
+def test_a_scheduled_deployment_starts_only_through_the_guard(world: World) -> None:
+    plain = world.starter
+    schedule(world)
+    for start in (
+        lambda: plain.event(SCOPE, SCENARIO, DEPLOYMENT, event_type="invoice.received", event_id="e-1"),
+        lambda: plain.person(SCOPE, SCENARIO, DEPLOYMENT, request_id="p-1", requested_by=PERSON),
+    ):
+        assert refusal(start) == "sfx.diagnosis.guard_required"
+    world.clock.move(hours=2)
+    ticked = plain.tick(SCOPE, SCENARIO, DEPLOYMENT)
+    assert ticked.refused and not ticked.started and not world.queue.job_ids
+    assert event(world).status == "STARTED"

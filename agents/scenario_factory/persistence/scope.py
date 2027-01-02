@@ -33,6 +33,9 @@ CANDIDATE_COMPARISON_REPORT_KIND = "candidate-comparison-report"
 SANDBOX_RUN_KIND = "sandbox-run"
 CATALOG_ENTRY_KIND = "catalog-entry"
 CLONE_LINEAGE_KIND = "clone-lineage"
+#: A scenario started from a family and the reuse counted for it (SFP-S12-03).
+FAMILY_INSTANTIATION_KIND = "family-instantiation"
+FAMILY_REUSE_KIND = "family-reuse"
 ADMISSION_DOSSIER_KIND = "admission-dossier"
 RUN_REPORT_KIND = "run-report"
 VALUE_REPORT_KIND = "value-report"
@@ -103,6 +106,8 @@ RESERVED_KINDS = frozenset(
         STRATEGY_DECISION_KIND,
         REGENERATION_COMPARISON_KIND,
         FAMILY_ASSET_KIND,
+        FAMILY_INSTANTIATION_KIND,
+        FAMILY_REUSE_KIND,
         PROCESSING_RECORD_KIND,
         "customer-audit",
         DATA_HOLDING_KIND,

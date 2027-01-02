@@ -37,6 +37,8 @@ _CAS_ATTEMPTS = 100
 
 
 class DiagnosisGuard:
+    enforces_schedule: bool = True
+
     def __init__(self, *, schedules: DiagnosisScheduleService, store: ConditionalDocumentStore) -> None:
         if not document_store_survives_process_restart(store):
             raise DeploymentRefused(

@@ -41,6 +41,7 @@ DATA_STORES: tuple[DataStore, ...] = (
             "backtest/service.py",
             "candidates/service.py",
             "catalog/family_assets.py",
+            "catalog/instantiation.py",
             "catalog/reuse.py",
             "catalog/service.py",
             "deployment/incident.py",
