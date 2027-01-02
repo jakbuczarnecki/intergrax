@@ -7,6 +7,7 @@ from __future__ import annotations
 import ast
 from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 from unittest.mock import patch
 
 import pytest
@@ -344,6 +345,35 @@ def test_rebuild_keeps_the_supplied_memory_admission_evidence(tmp_path: Path) ->
     )
     rebuilt = rewire_scenario_decision_wiring(composition)
     assert rebuilt.memory_admission_evidence is evidence
+
+
+class _DenyingAuthorization:
+    """A port no test calls: only its identity matters here."""
+
+    def authorize(self, *args: object, **kwargs: object) -> object:
+        raise AssertionError("not called")
+
+
+@pytest.mark.usefixtures("_stub_scenario_llm")
+@pytest.mark.parametrize("port", [None, _DenyingAuthorization()], ids=["default", "explicit"])
+def test_side_effect_authorization_reaches_the_tool_invoker_and_survives_a_rebuild(tmp_path: Path, port: Any) -> None:
+    with patch(
+        "intergrax.applications._shared.scenario_runtime_baseline.build_declarative_invoker_for_application_host",
+        return_value=None,
+    ) as build_invoker:
+        composition = build_scenario_runtime_from_environment(
+            environment=ApplicationEnvironmentProfile.lab_defaults(profile_id="scenario.side_effect.port"),
+            registry=_echo_registry(),
+            tenant_id=_TENANT,
+            manifest=_scenario_manifest("scenario_side_effect_port"),
+            runtime_events_db_path=tmp_path / "events.db",
+            trace_db_path=tmp_path / "trace.db",
+            meaningful_side_effect_authorization=port,
+        )
+        rewire_scenario_decision_wiring(composition)
+    handed_over = [call.kwargs["meaningful_side_effect_authorization"] for call in build_invoker.call_args_list]
+    assert len(handed_over) == 2
+    assert all(item is port for item in handed_over)
 
 
 def test_build_scenario_runtime_rejects_invalid_security_assembly(tmp_path: Path) -> None:
