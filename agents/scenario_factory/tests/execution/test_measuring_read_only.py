@@ -26,7 +26,8 @@ pytestmark = pytest.mark.unit
 
 _ROOT = Path(__file__).resolve().parents[2]
 #: Only a diagnostic run produces findings; this comparison permits nothing to be written and refuses every other type.
-ONE_TYPE_ON_PURPOSE = {"discovery/finding_service.py": 1}
+#: Only a diagnosis may be scheduled: the other one refuses a schedule for every other type.
+ONE_TYPE_ON_PURPOSE = {"discovery/finding_service.py": 1, "scheduling/service.py": 1}
 TYPES = sorted(c.READ_ONLY_SCENARIO_TYPES)
 
 
