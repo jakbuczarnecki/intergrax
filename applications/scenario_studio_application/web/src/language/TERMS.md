@@ -37,6 +37,24 @@ One term for one thing. Write for business users: short sentences, no calques, n
 | round | runda |
 | provider | dostawca |
 | host | serwer |
+| language model | model językowy |
+| assumption | założenie |
+| secret reference / key reference | odwołanie do sekretu / odwołanie do klucza |
+| connection | połączenie |
+| adapter | adapter |
+| file batch | partia plików |
+| quarantine | kwarantanna |
+| purpose (of a model) | zastosowanie |
+| fallback model | model zastępczy |
+| build job | zadanie budowy |
+| evaluation / evaluation record | ocena / zapis oceny |
+| iteration | iteracja |
+| attempt | próba |
+| acceptance cases / refusal case | przypadki akceptacyjne / przypadek odmowy |
+| blocker | blokada |
+| approval inbox | skrzynka zatwierdzeń |
+| draft | szkic |
+| session | sesja |
 
 Steps: Opis, Rozpoznanie, Zrozumienie, Projekt, Konfiguracja, Zatwierdzenie, Budowa, Testy, Uruchomienie,
 Prezentacja, Ulepszanie.
