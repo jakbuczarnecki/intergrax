@@ -7,6 +7,7 @@ import { Button } from "../../components/Button";
 import { StatusChip } from "../../components/StatusChip";
 import { Table } from "../../components/Table";
 import { useDraft } from "../shared/drafts";
+import { base64 } from "../shared/files";
 import { ActionFeedback } from "../shared/parts";
 import { useAction } from "../shared/hooks";
 import { useScenario } from "../shared/scenario";
@@ -16,15 +17,6 @@ import { describeScreenTexts } from "../../language/catalog/screens/describe";
 import { useTexts } from "../../language/context";
 
 const SCAN_TONE = { PENDING: "info", SCAN_PASS: "ok", SCAN_FAIL: "danger", QUARANTINED: "warning" } as const;
-
-async function base64(file: File): Promise<string> {
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  let binary = "";
-  for (const byte of bytes) {
-    binary += String.fromCharCode(byte);
-  }
-  return btoa(binary);
-}
 
 const USES = ["DISCOVERY_ONLY", "FIXTURE_ONLY", "READ_ONLY_SNAPSHOT"] as const;
 

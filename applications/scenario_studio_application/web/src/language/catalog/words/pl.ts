@@ -136,6 +136,13 @@ export const words: Translation<typeof en> = {
     "session-state": "zapisana sesja",
   },
   other: {
+    PUBLISHED: "Opublikowany",
+    LATE: "Przyszedł za późno",
+    MISSING: "Nie przyszedł",
+    WITHDRAWN: "Wycofany",
+    SOURCE_DELETED: "Źródło usunięte",
+    VALUE_ESTIMATE: "Szacunek wartości",
+    REALIZED_VALUE: "Osiągnięta wartość",
     DISABLED: "Wyłączone",
     CUSTOMER: "Dane klienta",
     LIFECYCLE: "Historia stanów",

@@ -1049,6 +1049,46 @@ describe.each([
     await sent("register_approve_use");
   });
 
+  it("publishes, reads and withdraws a result and reads the receipts", async () => {
+    visit("/scenarios/inv/results", {
+      ...scenarioHost(),
+      handover_receipts: () => ({ scenario_id: "inv", receipts: [], next_after_artifact_id: null }),
+      handover_publish: () => ({ version: 1 }),
+      handover_read_result: () => ({
+        version: 1,
+        output_id: "matched",
+        result_key: "2027-01",
+        state: "PUBLISHED",
+        content_digest: digest("c"),
+        media_type: "text/csv",
+        data_origin: "SYNTHETIC",
+        simulated: true,
+        proof_level: null,
+        withdrawal_reason: null,
+      }),
+      handover_withdraw: () => ({ scenario_id: "inv", output_id: "matched", result_key: "2027-01", dependents: [] }),
+    });
+    const both = async (label: string, value: string) => {
+      const fields = await screen.findAllByLabelText(named(label), {}, { timeout: 5000 });
+      fields.forEach((field) => fireEvent.change(field, { target: { value } }));
+    };
+    await both("Output of the scenario", "matched");
+    await both("Key of the result", "2027-01");
+    const file = new File(["a,b"], "out.csv", { type: "text/csv" });
+    // jsdom has no File.arrayBuffer; browsers do.
+    Object.assign(file, { arrayBuffer: async () => new TextEncoder().encode("a,b").buffer });
+    fireEvent.change(screen.getByLabelText(named("File with the result")), { target: { files: [file] } });
+    await press("Publish the result");
+    await sent("handover_publish");
+    await press("Find the result");
+    await sent("handover_read_result");
+    await fill("Why", "Wrong month.");
+    await press("Withdraw the result");
+    const confirm = screen.getAllByRole("button", { name: named("Withdraw the result", "( ?L\\d)?") });
+    fireEvent.click(confirm.at(-1) as HTMLElement);
+    await sent("handover_withdraw");
+  });
+
   it("cover every operation the sources of the web name", () => {
     const code = Object.values(sources).join("\n");
     const named = operations.filter((name) => code.includes(`"${name}"`)).sort();

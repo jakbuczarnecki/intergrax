@@ -145,6 +145,13 @@ export const words = {
     "session-state": "saved session",
   },
   other: {
+    PUBLISHED: "Published",
+    LATE: "Came late",
+    MISSING: "Did not come",
+    WITHDRAWN: "Withdrawn",
+    SOURCE_DELETED: "Source deleted",
+    VALUE_ESTIMATE: "Estimate of value",
+    REALIZED_VALUE: "Value achieved",
     DISABLED: "Disabled",
     CUSTOMER: "Customer data",
     LIFECYCLE: "State history",

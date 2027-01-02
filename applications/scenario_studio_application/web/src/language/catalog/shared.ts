@@ -23,6 +23,7 @@ export const sharedTexts = defineCatalog(
     measurement: "Measurement plan",
     operation: "What runs",
     monitoring: "Monitoring",
+    results: "Results",
     mission: "Mission",
     status: {
       not_started: "Not started",
@@ -81,6 +82,7 @@ export const sharedTexts = defineCatalog(
     measurement: "Plan pomiaru",
     operation: "Co działa",
     monitoring: "Monitoring",
+    results: "Wyniki",
     mission: "Misja",
     status: {
       not_started: "Nierozpoczęty",

@@ -14,7 +14,7 @@ import { LanguageModels } from "./screens/models/Models";
 import { RegisterScreen } from "./screens/register/RegisterScreen";
 import { Opportunities } from "./screens/opportunities/Opportunities";
 import { Resume } from "./screens/resume/Resume";
-import { CockpitRoute, DossierRoute, MeasurementRoute, MonitoringRoute, OperationRoute, ProposalRoute, TimelineRoute } from "./shell/screensD";
+import { CockpitRoute, DossierRoute, MeasurementRoute, MonitoringRoute, OperationRoute, ResultsRoute, ProposalRoute, TimelineRoute } from "./shell/screensD";
 import { NotFound } from "./screens/NotBuilt";
 import { GlobalBar } from "./shell/GlobalBar";
 import { ScenarioShell } from "./shell/ScenarioShell";
@@ -51,6 +51,7 @@ export function App() {
             <Route path="/scenarios/:scenarioId/measurement" element={<MeasurementRoute />} />
             <Route path="/scenarios/:scenarioId/operation" element={<OperationRoute />} />
             <Route path="/scenarios/:scenarioId/monitoring" element={<MonitoringRoute />} />
+            <Route path="/scenarios/:scenarioId/results" element={<ResultsRoute />} />
             <Route path="/scenarios/:scenarioId/timeline" element={<TimelineRoute />} />
             <Route path="/scenarios/:scenarioId/mission" element={<CockpitRoute />} />
             <Route path="*" element={<NotFound />} />

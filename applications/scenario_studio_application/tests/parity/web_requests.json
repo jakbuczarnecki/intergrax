@@ -579,6 +579,59 @@
     }
   },
   {
+    "operation": "handover_publish",
+    "method": "POST",
+    "path": "/v1/sfx/handover_publish?workspace=workspace-a",
+    "body": {
+      "content_base64": "YSxi",
+      "data_origin": "SYNTHETIC",
+      "evidence": [],
+      "media_type": "text/csv",
+      "output_id": "matched",
+      "proof_level": null,
+      "replaces_version": null,
+      "result_key": "2027-01",
+      "run_id": null,
+      "scenario_id": "inv",
+      "simulated": true,
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "handover_read_result",
+    "method": "POST",
+    "path": "/v1/sfx/handover_read_result?workspace=workspace-a",
+    "body": {
+      "output_id": "matched",
+      "result_key": "2027-01",
+      "scenario_id": "inv",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "handover_receipts",
+    "method": "POST",
+    "path": "/v1/sfx/handover_receipts?workspace=workspace-a",
+    "body": {
+      "after_artifact_id": null,
+      "limit": 50,
+      "scenario_id": "inv",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "handover_withdraw",
+    "method": "POST",
+    "path": "/v1/sfx/handover_withdraw?workspace=workspace-a",
+    "body": {
+      "output_id": "matched",
+      "reason": "Wrong month.",
+      "result_key": "2027-01",
+      "scenario_id": "inv",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
     "operation": "intake_sources",
     "method": "POST",
     "path": "/v1/sfx/intake_sources?workspace=workspace-a",
