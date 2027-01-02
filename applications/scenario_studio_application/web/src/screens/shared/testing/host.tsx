@@ -187,6 +187,7 @@ export const blueprint: Blueprint = {
   ],
   environment_profile: "LAB",
   integration_plan_ref: null,
+  link_declaration_ref: null,
   resolution_report_ref: ref("capability-resolution", 1, "d"),
   scenario_slug: "invoice_check",
   specification_ref: ref("specification", 1, "c"),
