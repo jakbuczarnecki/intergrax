@@ -37,6 +37,14 @@ def _later_paths(side: str) -> frozenset[str]:
     return frozenset(entry["path"] for repin in _ecs_s2_01_record()["later_membership"] for entry in repin[side])
 
 
+def _no_longer_matching_paths() -> frozenset[str]:
+    return frozenset(
+        entry["path"]
+        for repin in _ecs_s2_01_record()["later_membership"]
+        for entry in repin.get("no_longer_matching", ())
+    )
+
+
 def test_ecs_s2_01_record_r10_membership_is_exactly_three_added_one_removed() -> None:
     r10 = _ecs_s2_01_record()["r10_membership"]
     basis = json.loads(_EC03_COMPAT_EXACT_DELTA.read_text(encoding="utf-8"))
@@ -49,8 +57,18 @@ def test_ecs_s2_01_record_r10_membership_is_exactly_three_added_one_removed() ->
 def test_ec04_fixture_matches_ec03_exact_accepted_membership() -> None:
     accepted = load_replay_x_accepted_shim_delta()
     expected_add, expected_remove = _ec03_accepted_sets()
-    assert frozenset(accepted.added_paths) == expected_add | _later_paths("added")
+    assert frozenset(accepted.added_paths) == (expected_add | _later_paths("added")) - _no_longer_matching_paths()
     assert frozenset(accepted.removed_paths) == expected_remove | _later_paths("removed")
+
+
+def test_ecs_s2_01_no_longer_matching_paths_were_added_earlier_and_are_absent_now() -> None:
+    current = current_compat_shim_paths()
+    added_earlier: set[str] = set()
+    for repin in _ecs_s2_01_record()["later_membership"]:
+        for entry in repin.get("no_longer_matching", ()):
+            assert entry["path"] in added_earlier
+            assert entry["path"] not in current
+        added_earlier.update(entry["path"] for entry in repin["added"])
 
 
 def test_ec04_shim_delta_gate_accepts_exact_recorded_delta() -> None:

@@ -1,0 +1,91 @@
+{
+  "acceptance_criteria": [
+    {
+      "criterion_id": "AC-01",
+      "measured_by": "Returned items carry an evidence bundle digest",
+      "statement": "Applicable experience is retrieved through the public contract."
+    },
+    {
+      "criterion_id": "AC-02",
+      "measured_by": "Result has no items",
+      "statement": "Inapplicable or foreign experience is not retrieved."
+    }
+  ],
+  "actors": [
+    {
+      "actor_id": "consumer",
+      "kind": "SYSTEM",
+      "role": "Asks for applicable experience"
+    },
+    {
+      "actor_id": "memory_owner",
+      "kind": "HUMAN",
+      "role": "Consents to publication of experience"
+    }
+  ],
+  "artifact_id": "adaptive_experience_use:business_scenario_specification",
+  "authority_level_requested": "L2",
+  "business_rules": [
+    {
+      "deterministic": true,
+      "rule_id": "BR-01",
+      "statement": "Experience is advisory and carries its evidence digest."
+    },
+    {
+      "deterministic": true,
+      "rule_id": "BR-02",
+      "statement": "Stale, low-confidence or foreign-scope experience is not returned."
+    }
+  ],
+  "canonical_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+  "created_at": "2026-12-26T09:30:39.000000Z",
+  "created_by": {
+    "actor_kind": "AGENT",
+    "principal_id": "sfx-ide-agent"
+  },
+  "decision_points": [],
+  "discovery_record_ref": {
+    "artifact_id": "adaptive_experience_use:discovery_record",
+    "canonical_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "schema_id": "sfx.discovery_record.v1",
+    "version": 1
+  },
+  "field_provenance": {
+    "acceptance_criteria": "DEFAULT",
+    "actors": "DEFAULT",
+    "business_rules": "DEFAULT",
+    "decision_points": "DEFAULT",
+    "inputs": "DEFAULT",
+    "integrations_required": "DEFAULT",
+    "objective": "DEFAULT",
+    "outputs": "DEFAULT",
+    "title": "DEFAULT"
+  },
+  "inputs": [
+    {
+      "data_classification": "INTERNAL",
+      "description": "Scoped retrieval at an explicit reference time",
+      "input_id": "experience_request"
+    }
+  ],
+  "integrations_required": [],
+  "non_functional": {
+    "latency_p95_target_ms": null,
+    "volume_per_day": null
+  },
+  "objective": "Retrieve qualified experience of an earlier design search only where it applies.",
+  "outputs": [
+    {
+      "description": "Advisory experience with its evidence reference; grants no execution",
+      "output_id": "experience_result"
+    }
+  ],
+  "scenario_id": "adaptive_experience_use",
+  "scenario_slug": "adaptive_experience_use",
+  "schema_version": "sfx.business_scenario_specification.v1",
+  "tenant_id": "local",
+  "title": "Adaptive harness experience use",
+  "version": 1,
+  "work_item_id": "local:adaptive_experience_use",
+  "workspace_id": "local"
+}

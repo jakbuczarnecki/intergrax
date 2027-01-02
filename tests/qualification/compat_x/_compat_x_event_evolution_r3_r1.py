@@ -101,6 +101,7 @@ class RuntimeEventReaderClassificationEvidence(str, Enum):  # noqa: UP042 - keep
     TASK_MEMORY_VIEW_EVENT_EMISSION = "task_memory_view_event_emission"
     SECURITY_AUDIT_TRAIL_EVENT_RECORDER = "security_audit_trail_event_recorder"
     ADAS_STAGE_LIFECYCLE_BUS_SINK_EVENT_EMISSION = "adas_stage_lifecycle_bus_sink_event_emission"
+    ADAS_DATA_LIFECYCLE_BUS_SINK_EVENT_EMISSION = "adas_data_lifecycle_bus_sink_event_emission"
 
 
 _NON_PERSISTED_CONSTRUCTION_EVIDENCE: Final = frozenset(
@@ -129,6 +130,7 @@ _NON_PERSISTED_CONSTRUCTION_EVIDENCE: Final = frozenset(
         RuntimeEventReaderClassificationEvidence.TASK_MEMORY_VIEW_EVENT_EMISSION,
         RuntimeEventReaderClassificationEvidence.SECURITY_AUDIT_TRAIL_EVENT_RECORDER,
         RuntimeEventReaderClassificationEvidence.ADAS_STAGE_LIFECYCLE_BUS_SINK_EVENT_EMISSION,
+        RuntimeEventReaderClassificationEvidence.ADAS_DATA_LIFECYCLE_BUS_SINK_EVENT_EMISSION,
     }
 )
 
@@ -314,6 +316,11 @@ _CONSTRUCTOR_POSITIVE_EVIDENCE_RULES: Final = (
         "runtime/adaptive/agent_design_search/stage_lifecycle.py",
         "emit",
         RuntimeEventReaderClassificationEvidence.ADAS_STAGE_LIFECYCLE_BUS_SINK_EVENT_EMISSION,
+    ),
+    (
+        "runtime/adaptive/agent_design_search/data_lifecycle.py",
+        "emit",
+        RuntimeEventReaderClassificationEvidence.ADAS_DATA_LIFECYCLE_BUS_SINK_EVENT_EMISSION,
     ),
 )
 

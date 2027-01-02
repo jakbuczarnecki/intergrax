@@ -1071,6 +1071,7 @@ def test_c06_eight_adas_contract_field_inventories() -> None:
             "objective",
             "baseline_scenario_outputs",
             "candidate_scenario_outputs",
+            "eval_thresholds",
             "sealed",
         },
         AdasW1SelectionAccountingEvidence: {
@@ -1666,7 +1667,7 @@ def test_w2_unbounded_or_over_cap_limits_rejected() -> None:
         {"max_candidates": 0},
         {"max_candidates": True},
         {"max_search_iterations": 2},
-        {"max_root_executions": 5},
+        {"max_root_executions": adas_contracts.W2_MAX_ROOT_EXECUTIONS + 1},
         {"max_root_executions": 1},
         {"max_parallel_trials": 3},
         {"max_parallel_trials": 0},

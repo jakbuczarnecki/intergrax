@@ -209,6 +209,7 @@ def materialize_runtime_config(
         env,
         evaluation_governance_bridge=evaluation_wiring.governance_bridge,
         tenant_id=request.tenant_id,
+        stage_approvals=composition.stage_approvals if composition is not None else None,
     )
     apply_evaluation_profiles_from_environment(
         config,
@@ -222,6 +223,7 @@ def materialize_runtime_config(
         tenant_id=request.tenant_id,
         task_class=str(request.metadata.get("task_class", "")),
         routing_key=str(request.run_id),
+        workspace_id=request.workspace_id,
     )
     apply_integration_profiles_from_environment(config, env)
     apply_catalog_profiles_from_environment(config, env)

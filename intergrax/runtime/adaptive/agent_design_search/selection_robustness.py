@@ -132,6 +132,10 @@ class RobustnessPolicy(BaseModel):
             raw.append(self.validation_dataset.content_digest)
         return frozenset(ref for ref in (_normalise(item) for item in raw) if ref.strip())
 
+    def covers_held_out_text(self, text: str) -> bool:
+        """True when a candidate carrying ``text`` would be found as leakage."""
+        return _normalise(text) in self.held_out_references()
+
     def record(self) -> dict[str, Any]:
         """Thresholds and partition identity for the sealed selection record; no held-out content."""
         references = sorted(self.held_out_references())

@@ -33,6 +33,8 @@ class AdasStopReason(str, Enum):  # noqa: UP042
     OBJECTIVE_REACHED = "objective_reached"
     INVALID_CANDIDATES = "invalid_candidates"
     INSUFFICIENT_EXPECTED_IMPROVEMENT = "insufficient_expected_improvement"
+    # No remaining candidate (untried, undominated, affordable) can be expected to beat the baseline.
+    NO_CANDIDATE_CAN_BEAT_BASELINE = "no_candidate_can_beat_baseline"
 
 
 _ACCOUNTING_REFUSALS = frozenset(
@@ -113,8 +115,10 @@ class AdasContinuationDecision:
         return self.stop_reason is None
 
 
-def expected_improvement(history: Sequence[AdasTrialObservation], assumptions: AdasValueAssumptions) -> float:
-    """Prior-smoothed chance that a trial improves, times the observed (or prior) gain."""
+def improvement_estimate(
+    history: Sequence[AdasTrialObservation], assumptions: AdasValueAssumptions
+) -> tuple[float, float]:
+    """Prior-smoothed chance that a trial improves, and the observed (or prior) gain."""
     gains = [
         item.utility_delta
         for item in history
@@ -125,7 +129,55 @@ def expected_improvement(history: Sequence[AdasTrialObservation], assumptions: A
     weight = assumptions.prior_weight
     probability = (len(gains) + assumptions.prior_success_probability * weight) / (len(history) + weight)
     gain = sum(gains) / len(gains) if gains else assumptions.prior_gain
+    return probability, gain
+
+
+def expected_improvement(history: Sequence[AdasTrialObservation], assumptions: AdasValueAssumptions) -> float:
+    """Prior-smoothed chance that a trial improves, times the observed (or prior) gain."""
+    probability, gain = improvement_estimate(history, assumptions)
     return probability * gain
+
+
+def _unsafe(history: Sequence[AdasTrialObservation]) -> tuple[AdasStopReason, str] | None:
+    unsafe = next((item for item in history if item.unsafe), None)
+    if unsafe is None:
+        return None
+    return AdasStopReason.SAFETY_FAILURE, f"safety failure on candidate {unsafe.candidate_id}"
+
+
+def _objective_reached(history: Sequence[AdasTrialObservation]) -> bool:
+    return any(
+        item.selection_outcome is SearchSelectionOutcome.SELECT_CANDIDATE and not item.invalid for item in history
+    )
+
+
+def _too_many_invalid(
+    history: Sequence[AdasTrialObservation], assumptions: AdasValueAssumptions
+) -> tuple[AdasStopReason, str] | None:
+    trailing = 0
+    for item in reversed(history):
+        if not item.invalid:
+            break
+        trailing += 1
+    if trailing < assumptions.max_consecutive_invalid:
+        return None
+    return AdasStopReason.INVALID_CANDIDATES, f"{trailing} consecutive invalid candidates"
+
+
+def arm_stop_reason(
+    history: Sequence[AdasTrialObservation], assumptions: AdasValueAssumptions, *, stop_on_objective: bool
+) -> AdasStopReason | None:
+    """The evidence stop that keeps a further arm from starting, in ``decide_continuation`` order.
+
+    Budget is not part of it: admission refuses an arm that does not fit.
+    """
+    unsafe = _unsafe(history)
+    if unsafe is not None:
+        return unsafe[0]
+    if stop_on_objective and _objective_reached(history):
+        return AdasStopReason.OBJECTIVE_REACHED
+    invalid = _too_many_invalid(history, assumptions)
+    return None if invalid is None else invalid[0]
 
 
 def decide_continuation(
@@ -133,30 +185,31 @@ def decide_continuation(
     budget: AdasBudgetVerdict,
     history: Sequence[AdasTrialObservation],
     assumptions: AdasValueAssumptions,
+    stop_on_objective: bool = True,
 ) -> AdasContinuationDecision:
-    """Deterministic precedence: safety, budget, objective, invalid candidates, expected value."""
+    """Deterministic precedence: safety, budget, objective, invalid candidates, expected value.
+
+    A reached objective ends the exploration of further candidates. Only the re-evaluation of a
+    composite of already successful candidates passes ``stop_on_objective=False``.
+    """
 
     def stop(reason: AdasStopReason, detail: str, value: float | None = None) -> AdasContinuationDecision:
         return AdasContinuationDecision(reason, detail, value)
 
-    unsafe = next((item for item in history if item.unsafe), None)
+    unsafe = _unsafe(history)
     if unsafe is not None:
-        return stop(AdasStopReason.SAFETY_FAILURE, f"safety failure on candidate {unsafe.candidate_id}")
+        return stop(*unsafe)
     if not budget.admitted or budget.remaining is None:
         refusal = budget.refusal or AdasBudgetRefusal.ACCOUNTING_UNKNOWN
         reason = (
             AdasStopReason.ACCOUNTING_UNRELIABLE if refusal in _ACCOUNTING_REFUSALS else AdasStopReason.BUDGET_EXHAUSTED
         )
         return stop(reason, refusal.value)
-    if any(item.selection_outcome is SearchSelectionOutcome.SELECT_CANDIDATE and not item.invalid for item in history):
+    if stop_on_objective and _objective_reached(history):
         return stop(AdasStopReason.OBJECTIVE_REACHED, "a candidate met the objective")
-    trailing_invalid = 0
-    for item in reversed(history):
-        if not item.invalid:
-            break
-        trailing_invalid += 1
-    if trailing_invalid >= assumptions.max_consecutive_invalid:
-        return stop(AdasStopReason.INVALID_CANDIDATES, f"{trailing_invalid} consecutive invalid candidates")
+    invalid = _too_many_invalid(history, assumptions)
+    if invalid is not None:
+        return stop(*invalid)
 
     value = expected_improvement(history, assumptions)
     if value < assumptions.min_expected_improvement:

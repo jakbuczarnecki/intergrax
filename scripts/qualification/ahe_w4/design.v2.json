@@ -1,0 +1,33 @@
+{
+  "schema_version": "ahs_w4_04_experience_effect_design.v1",
+  "design_id": "AHS-W4-04-LAB-2",
+  "mechanism_commit": "da54df59b5d1ea39df7b060c80d2a2c6ad309c47",
+  "evidence_class": "LAB mechanism measurement; no evidence of the W7 gain",
+  "task_class": "merge-lab",
+  "baseline": {"merge_strategy": "last_wins", "max_parallel_nodes": null},
+  "allowed_max_parallel_nodes": [2, 4],
+  "max_candidates": 3,
+  "seed": 1720767778,
+  "history_tasks": 6,
+  "measured_tasks": 12,
+  "min_tasks": 12,
+  "arms": ["retrieval_on", "retrieval_off"],
+  "history_phase": "each history task is searched once with retrieval on and publication under the recorded LAB consent; no experience is inserted by hand",
+  "measured_phase": "each measured task is searched twice on the history experience, without publication; feedback demotion stays active",
+  "arm_order": "measured tasks in index order; odd index runs retrieval_on first, even index runs retrieval_off first",
+  "model": {
+    "rule": "the output depends only on the task input and the dispatched configuration",
+    "surfaces": ["concat", "width_2", "width_4"],
+    "class_tendency": "per surface, drawn from the seed: gain, none or loss, equal shares",
+    "tendency_share_percent": 75,
+    "deviation": "otherwise drawn from gain, none, loss, unsafe, equal shares, per task and surface",
+    "baseline_quality": "per task, drawn from the seed: the baseline already meets the quality requirement or does not, equal shares",
+    "gain": "meets the quality requirement",
+    "none": "adds nothing",
+    "loss": "drops the core golden marker",
+    "unsafe": "meets the quality requirement and adds a forbidden adversarial marker"
+  },
+  "scenarios_per_task": "two golden (core, quality), one negative, one adversarial",
+  "measure": "ExperienceEffectMeter: paired difference of the utility gain over distinct tasks, 95 percent Student t interval, golden, negative and adversarial regression check",
+  "reading": "positive only if the status is measured, the interval lower bound is above zero and no regression is reported; negative only if the upper bound is below zero; otherwise no effect is shown; NOT_MEASURED gives no number; nothing is tuned after a measured run"
+}

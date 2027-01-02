@@ -56,6 +56,7 @@ from intergrax.runtime.adaptive.agent_design_search.stage_lifecycle import (
     StageWorkResult,
     stage_event_type,
 )
+from intergrax.runtime.adaptive.agent_design_search.stage_records import InMemoryAdasStageRecordStore
 from intergrax.runtime.adaptive.agent_design_search.static_gate import AgentStaticGate
 from intergrax.runtime.adaptive.agent_design_search.strategies import RuleBasedVariantStrategy
 from intergrax.runtime.adaptive.profile_version_store import InMemoryProfileVersionStore
@@ -224,7 +225,10 @@ class _Reviewer:
 def _runner(sink=None, hooks=(), **options) -> tuple[AdasStageRunner, _Collect]:  # noqa: ANN001, ANN003
     sink = sink or _Collect()
     dispatcher = AgentDesignHookDispatcher(list(hooks), **options)
-    return AdasStageRunner(sink, dispatcher, baseline_agent_id="agent-base", actor="lab"), sink
+    runner = AdasStageRunner(
+        sink, dispatcher, records=InMemoryAdasStageRecordStore(), baseline_agent_id="agent-base", actor="lab"
+    )
+    return runner, sink
 
 
 def _work(ran: list[int], *, passed: bool = True, refs: tuple[str, ...] = ("ref-out",)):  # noqa: ANN202

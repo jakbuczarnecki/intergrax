@@ -1,6 +1,6 @@
 {
   "schema_version": 4,
-  "price_ref": "INTERGRAX-MODEL-PRICES-v3-2026-12-13",
+  "price_ref": "INTERGRAX-MODEL-PRICES-v4-2026-12-26",
   "models": {
     "anthropic:claude-3-5-haiku-latest": {
       "provider": "anthropic",
@@ -28,6 +28,15 @@
       "input_per_1k": null,
       "output_per_1k": null,
       "note": "Azure prices differ by deployment type and were not verified from an official Azure source; a reseller listing is not accepted as evidence."
+    },
+    "claude:claude-haiku-4-5-20251001": {
+      "provider": "claude",
+      "model_id": "claude-haiku-4-5-20251001",
+      "source_url": "https://platform.claude.com/docs/en/models/haiku-4-5/overview",
+      "retrieved_on": "2026-12-26",
+      "input_per_1k": 0.001,
+      "output_per_1k": 0.005,
+      "note": "Standard tier, USD per 1M tokens / 1000. Status Active (legacy), retirement not sooner than 2026-10-15 (already passed); the source states no retirement date. Temperature 0 was not tried in a live call."
     },
     "cohere:command-r-plus": {
       "provider": "cohere",
@@ -254,6 +263,15 @@
       "output_per_1k": null,
       "note": "Not on the vendor's current pricing page (retired or renamed); no price verified."
     },
+    "openai:gpt-5.4-mini-2026-03-17": {
+      "provider": "openai",
+      "model_id": "gpt-5.4-mini-2026-03-17",
+      "source_url": "https://developers.openai.com/api/docs/pricing",
+      "retrieved_on": "2026-12-26",
+      "input_per_1k": 0.00075,
+      "output_per_1k": 0.0045,
+      "note": "Standard tier, USD per 1M tokens / 1000. The source prices the model, not this snapshot separately, and states no shutdown date; temperature support is not stated on the model page."
+    },
     "openrouter:openai/gpt-4o-mini": {
       "provider": "openrouter",
       "model_id": "openai/gpt-4o-mini",
@@ -309,5 +327,5 @@
       "note": "Not on the vendor's current pricing page (retired or renamed); no price verified."
     }
   },
-  "digest": "e47ef905754082e73da2f07b7d87e75fbd987b8d616a5bc8d2162e312fa915f4"
+  "digest": "8d786cbfdd89bdad15662a821d1a9d6ead128e89e38d65a9789bb683bd92d405"
 }
