@@ -89,6 +89,13 @@ DATA_STORES: tuple[DataStore, ...] = (
         ("discovery/finding_service.py",),
     ),
     DataStore(
+        "sfx.proposal_packages",
+        "SFX proposal, on SFX persistence",
+        "NOT_PROVEN",
+        "masked copies of finding statements and record texts; append-only records, not erased",
+        ("proposal/service.py", "proposal/export.py"),
+    ),
+    DataStore(
         "sfx.deployment_starts",
         "SFX deployment, on the platform conditional document store and task queue",
         "NO_CUSTOMER_CONTENT",

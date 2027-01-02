@@ -94,6 +94,17 @@ def _dossier_assembly(document: Mapping[str, object]) -> Iterator[Claim]:
         yield from _dossier(_object(document["dossier"], "dossier"))
 
 
+def _proposal_package(document: Mapping[str, object]) -> Iterator[Claim]:
+    """Every statement says its proof level (or that it has none) and names its source record."""
+    for item in _array(document.get("statements"), "statements"):
+        statement = _object(item, "statements")
+        if "proof_level" not in statement:
+            raise DocumentRefused("a statement does not say its proof level")
+        _object(statement.get("source_ref"), "statements/source_ref")
+    # A stated level is checked with its evidence by the validator itself.
+    yield from ()
+
+
 def _package_record(files: Mapping[str, bytes], name: str) -> Mapping[str, object]:
     content = files.get(f"records/{name}.json")
     if content is None:
@@ -136,6 +147,7 @@ DOCUMENT_RULES: Final[Mapping[str, Callable[[Mapping[str, object]], Iterator[Cla
     "sfx.diagnostic_findings_report.v1": _findings_report,
     "sfx.dossier_request.v1": _dossier_assembly,
     "sfx.poc_package_view.v1": _package_view,
+    "sfx.proposal_package.v1": _proposal_package,
     "sfx.scenario_admission_dossier.v1": _dossier,
     "sfx.scenario_run_report.v1": _run_report,
     "sfx.scenario_value_report.v1": _value_report,
@@ -222,6 +234,7 @@ LEVEL_FREE_SCHEMAS: Final[frozenset[str]] = frozenset(
         "sfx.production_alert.v1",
         "sfx.production_evaluation_record.v1",
         "sfx.production_indicator_plan.v1",
+        "sfx.proposal_approval_ref.v1",
         "sfx.regeneration_comparison_record.v1",
         "sfx.rejection_list_view.v1",
         "sfx.rejection_view.v1",

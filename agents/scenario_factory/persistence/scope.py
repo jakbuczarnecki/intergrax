@@ -65,6 +65,8 @@ PRODUCTION_ALERT_KIND = "production-alert"
 MEASUREMENT_PLAN_KIND = "measurement-plan"
 #: One back-test run (SFP-S10-01); written only by the harness.
 BACK_TEST_RUN_KIND = "back-test"
+#: The proposal package of a scenario (SFP-S8-08); written only by its service.
+PROPOSAL_PACKAGE_KIND = "proposal-package"
 RESERVED_KINDS = frozenset(
     {
         LIFECYCLE_KIND,
@@ -111,6 +113,7 @@ RESERVED_KINDS = frozenset(
         PRODUCTION_ALERT_KIND,
         MEASUREMENT_PLAN_KIND,
         BACK_TEST_RUN_KIND,
+        PROPOSAL_PACKAGE_KIND,
     }
 )
 

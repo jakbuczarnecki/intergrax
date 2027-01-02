@@ -32,6 +32,8 @@ GUARDED = {
     "value/opportunity.py::render_opportunity_assessment",
     "resolution/strategy.py::render_strategy_comparison",
     "discovery/finding_report.py::render_findings_report",
+    "proposal/export.py::ProposalExport",
+    "proposal/render.py::render_proposal_package",
 }
 #: Paths that only pass on what a guarded type holds.
 COVERED = {
@@ -40,6 +42,8 @@ COVERED = {
     "cli/main.py::_render": "prints an SfxResult",
     "dossier/export.py::DossierExportService.export": "returns DossierExport",
     "dossier/operations.py::dossier_handlers._export": "returns SfxResult",
+    "proposal/export.py::ProposalExport.write": "writes a checked ProposalExport",
+    "proposal/export.py::ProposalExportService.export": "returns ProposalExport",
     "reporting/bundle.py::PocPackage.write": "writes a checked PocPackage",
     "reporting/render.py::render_markdown": "takes a checked BusinessRunReport",
     "services/package_export.py::export_package": "builds a PocPackage and returns SfxResult",
@@ -66,6 +70,7 @@ NOT_AN_EXPORT = {
     "evaluation/contracts.py::ScenarioEvaluationReport",
     "execution/ports.py::DeliveredPackage",
     "intake/read_pdf.py::_parse",
+    "proposal/contracts.py::ProposalPackage",
     "safety/dependencies.py::_audit",
     "safety/results.py::SafetyReport",
     "safety/sast.py::semgrep_findings",
