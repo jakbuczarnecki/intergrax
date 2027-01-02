@@ -2,7 +2,7 @@
 
 Specification: `docs/project/maintainers/delivery-specifications/ADAPTIVE_HARNESS_DELIVERY_SPECIFICATION.md` (AHS-W7-01; contracts C-DEC, C-DOC; evidence V-DEC, V-DOC; H7, H14; X-6; gate W7-PIN, specification line 104).
 
-**Status: VERSION 1 APPROVED 2026-12-14; FURTHER DECISIONS 2026-12-27 AND 2027-01-01; NOT FROZEN.** The Operator, acting as Architect, approved the methodological direction (section 0) and, on 2026-12-14, version 1 as then written. That approval covers every value marked **PROPOSED** in this document; the labels are kept to show which values the author chose. The body was edited after 2026-12-14, and the edited body needs one Architect approval immediately before the freeze digest is recorded. The document is not frozen and not executed. No measurement run, model call or spend is authorized by it. Pins are filled in section 6; approvals and the digest are recorded in the last section, by the Architect.
+**Status: version 1 approved 2026-12-14; further decisions 2026-12-27 and 2027-01-01.** The freeze state, the approvals and the digests are recorded in the last section. The Operator, acting as Architect, approved the methodological direction (section 0) and, on 2026-12-14, version 1 as then written. That approval covers every value marked **PROPOSED** in this document; the labels are kept to show which values the author chose. The body was edited after 2026-12-14; the approval of the edited body is recorded in the last section. No measurement run, model call or spend is authorized by this document. Pins are filled in section 6; approvals and the digests are recorded in the last section, by the Architect.
 
 ## 0. Approved decisions and conventions
 
@@ -230,7 +230,7 @@ The Architect approves only a protocol whose pins are filled (the tooling's `fre
 
 | Pin | Value |
 |---|---|
-| Code SHA under measurement (W7-PIN) | UNSET (policy 6.1) |
+| Code SHA under measurement (W7-PIN) | `2fb8de3c775a372f31faec3584a3dd2d4da04e72` (policy 6.1) |
 | Model id, revision | provider `ollama`, model id `llama3.1:8b`, revision `sha256:46e0c10c039e019119339687c3c1757cc81b9da49709a3b3924863ba87ca666e` (policy 6.3) |
 | Context window per request (`num_ctx`) | 16384 |
 | Model server | Ollama 0.40.26 on a loopback address, the measuring computer itself |
@@ -242,7 +242,7 @@ The Architect approves only a protocol whose pins are filled (the tooling's `fre
 | Caps | section 5.5 (approved 2026-12-14) |
 | Tokens per root execution ceiling (campaign manifest) | 23 000 (5.5) |
 | Search seeds | 101, 102, 103 (**PROPOSED**); run-order seed 7001; bootstrap seed 20260701 |
-| Holdout custodian; independent evaluator | agent session `local_b3bf6194-2ff4-4e09-a16b-b836c404a4f3` ("w7-custodian"); agent session `local_199d7d5a-7ab9-4d87-94ac-d3fc83af89c9` (independence statement owed) (roles in section 7) |
+| Holdout custodian; independent evaluator | agent session `local_b3bf6194-2ff4-4e09-a16b-b836c404a4f3` ("w7-custodian"); agent session `local_199d7d5a-7ab9-4d87-94ac-d3fc83af89c9` (independence statement recorded in the last section) (roles in section 7) |
 
 ### 6.1 Code SHA policy (W7-PIN) (**PROPOSED**)
 
@@ -253,7 +253,7 @@ The Architect approves only a protocol whose pins are filled (the tooling's `fre
 
 ### 6.2 Protocol digest computation (**PROPOSED**)
 
-1. Fill every pin of the table of this section; no cell of that table may stay marked as open. At this draft one cell is still open, the code SHA; it is filled at the freeze.
+1. Fill every pin of the table of this section; no cell of that table may stay marked as open.
 2. Normalise the file to UTF-8 with LF line endings.
 3. Document digest = SHA-256 of the exact bytes from the first byte up to and excluding the line `## Approval and freeze`, computed with the command in that section by the Architect and by the independent evaluator separately; both values must be equal.
 4. Compute the tooling `Protocol.digest` (JSON form, excluding `approval`) from the same pins; the approval record binds both digests to protocol version 1.
@@ -313,7 +313,7 @@ W7-PIN (specification line 104) records the frozen protocol digest and the code 
 **Holders (decided 2026-12-27).** By the Operator's decision both roles are held by separate agent sessions.
 
 - Holdout custodian: agent session `local_b3bf6194-2ff4-4e09-a16b-b836c404a4f3` ("w7-custodian"), started on 2026-12-27 by the campaign orchestrator with fresh context (it received a written brief, not the campaign conversation). Its independence statement is recorded in [`W7_HOLDOUT_CUSTODY_RECORD.md`](W7_HOLDOUT_CUSTODY_RECORD.md). That record names the session `6215eeeb-f9dc-4bc3-bcf8-b8c229020367`: this is the Claude Code id of the same session as `local_b3bf6194-2ff4-4e09-a16b-b836c404a4f3` (the desktop app reports both ids for it), not a second principal. Campaign sessions must not open, search or export the custodian session's transcript before the release.
-- Independent evaluator: a different fresh agent session, `local_199d7d5a-7ab9-4d87-94ac-d3fc83af89c9` ("Independent evaluator: AHE-W7 measurement"). Its session id is recorded in section 6 before the digest is computed. Its independence statement is owed.
+- Independent evaluator: a different fresh agent session, `local_199d7d5a-7ab9-4d87-94ac-d3fc83af89c9` ("Independent evaluator: AHE-W7 measurement"). Its session id is recorded in section 6 before the digest is computed. Its independence statement is recorded in the last section.
 
 Limits of this arrangement. The sessions are started and briefed by the campaign orchestrator, run on the same computer and account, and may use the same model family as the orchestrator. Holdout secrecy and the no-write rule (requirement 3) are therefore procedural and not technically enforced. Independence here means separate context and no part in the implementation or operation, not a separate person or organization. The W7 dossier (section 8) must repeat these limits.
 
@@ -370,8 +370,8 @@ The Architect is asked to approve exactly the following. Items 1 to 7 are the co
 5. Control form: blind uniform draw from the admitted space at equal budget, with the limitation of the 7-alternative space accepted (section 4).
 6. Cost basis and caps: the assumptions of 5.1 (k, o, t, c), the estimate of 5.3, and caps of 2 700 executions, 63 M tokens, 311 notional units and 24 h (5.5).
 7. The pin policies: code SHA (6.1), digest computation (6.2), model pin structure with temperature 0 and 4096 output tokens (6.3), seeds 101, 102, 103, and the role requirements of section 7.
-8. The independence statement of the independent evaluator (to be supplied; its session id is recorded in section 6; the custodian's statement is recorded in `W7_HOLDOUT_CUSTODY_RECORD.md`). The holders of both roles are decided (2026-12-27, section 7), as are the model id and revision (2027-01-01 under delegation, section 6); new vendors are reserved to the Operator.
-9. The W7-PIN SHA, once available (the three dataset digests are filled and the price table pin was decided 2027-01-01 under delegation, section 6). Freezing waits for the SHA; the digest is then computed by the procedure of 6.2.
+8. The independence statement of the independent evaluator (recorded in the last section; its session id is recorded in section 6; the custodian's statement is recorded in `W7_HOLDOUT_CUSTODY_RECORD.md`). The holders of both roles are decided (2026-12-27, section 7), as are the model id and revision (2027-01-01 under delegation, section 6); new vendors are reserved to the Operator.
+9. The W7-PIN SHA (section 6; the three dataset digests are filled and the price table pin was decided 2027-01-01 under delegation). The digest is computed by the procedure of 6.2.
 
 Approval of this document does not authorize any measurement run, model call or spend.
 
@@ -450,6 +450,10 @@ Factual entry, 2027-01-02. Not a decision and not an approval. The evaluator ses
 
 Factual entry, 2027-01-02 (class-fit check). Not a decision and not an approval. Record: [`AHS_W7_CLASS_FIT_RECORD.json`](AHS_W7_CLASS_FIT_RECORD.json), a byte-identical copy (SHA-256 `2567fb941daa04bead540cd0301115ccb9fe58074519978c080cd2e01c39a712`), `measured_run: false`. Run on 2027-01-02 on a clean `f530dfec71fd2a60008dd5d29da40adb6130bfb8` (as reported by the campaign; the record itself carries no code SHA), model `llama3.1:8b`, search partition only, 8 configurations x 30 tasks = 240 executions, no errors. The holdout was not opened. The tool needs a protocol that pins a code SHA, so the run used a run-local protocol and manifest outside the repository that name this SHA, with no approval and an all-zero document digest. This file pins no code SHA, and `f530dfec71` is not W7-PIN. Accounting settings: `INTERGRAX_PRICE_TABLE` = the pinned LAB table (`scripts/qualification/ahe_w7/lab_reference_price_table.json`), its table digest `436c29892ddd9df1f24907ce662621cdd03afda7a639b93af161e3eac2c42372`, `INTERGRAX_PRICE_TABLE_LAB_OVERRIDE=1`, `INTERGRAX_ENV=dev`, `INTERGRAX_ADAS_LAB=1`. Passed of 10 per class, `concat` then `last_wins`: multi-step workflow 1-2 / 3; tool selection 2 / 4; policy-constrained action 1 / 6. In each class an admitted surface changes deterministic success, so no class meets the replacement condition of section 1 and none is replaced. Limits: the multi-step difference is 1 or 2 tasks of 10 and may be noise; the width changes success by at most one task (multi-step, `concat`, width unset), so the merge strategy is the only surface with a visible effect on success; mean latency against `concat` with the width unset ranges from -4.9% to +16.0% per class, from a single run. The favourable configuration on the search partition was therefore known before the freeze. No threshold, arm, seed or cap changed because of it, and no digest of section 6 is filled.
 
+Decision entry, 2027-01-02 (approval of the final body). The body of this document (everything before this section, as it stands in the commit that adds this entry) is approved by the campaign orchestrator session `local_735061ad-3ee7-45fb-8032-bd44364bc6b1`, acting as Architect under the Operator's delegation of 2026-12-27. These are not the Operator's own words, and the Operator may revoke it. W7-PIN is `2fb8de3c775a372f31faec3584a3dd2d4da04e72`. The class-fit check ran at `f530dfec71fd2a60008dd5d29da40adb6130bfb8`. The pin differs from that commit only in files under `docs/` and in one test file, `tests/unit/architecture/test_ahs_w8_adas_consumer_boundary.py` (verified with `git diff --name-status f530dfec71fd2a60008dd5d29da40adb6130bfb8 2fb8de3c775a372f31faec3584a3dd2d4da04e72`), so the check is input-equivalent at the pin and is not repeated. This overtakes the statement of the class-fit entry that this file pins no code SHA.
+
+Factual entry, 2027-01-02 (independence statement and freeze state). The independent evaluator `local_199d7d5a-7ab9-4d87-94ac-d3fc83af89c9` states in [`AHE_GATE_EQUIVALENCE_INDEPENDENT_REVIEW.md`](../AHE_GATE_EQUIVALENCE_INDEPENDENT_REVIEW.md): "I took no part in implementing or operating Adaptive Harness and wrote no candidate, experience record or rubric." Freeze state at this entry: the body is approved and the code SHA is pinned; no digest is recorded, so the protocol is not yet frozen. The digests are recorded by a later commit.
+
 Digest. The protocol digest is the SHA-256 of the protocol body: the exact bytes of this file from its first byte up to, and excluding, the line `## Approval and freeze` (UTF-8, LF line endings). The digest is computed after the pins of section 6 are filled and is recorded here by the Architect. Verification command (prints the digest of the body of a file):
 
 ```text
@@ -463,7 +467,7 @@ The machine `Protocol` in `scripts/qualification/ahe_w7/protocol.py` has its own
 | Protocol version | 1 |
 | Document digest (SHA-256 of the body above this section) | `PLACEHOLDER: not computed, to be recorded at approval` |
 | Tooling `Protocol.digest` | `PLACEHOLDER: not computed` |
-| Code SHA under measurement (W7-PIN) | `PLACEHOLDER` |
+| Code SHA under measurement (W7-PIN) | `2fb8de3c775a372f31faec3584a3dd2d4da04e72` |
 | Price table `price_ref` and digest (2026-12-27, **superseded 2027-01-01**) | `INTERGRAX-MODEL-PRICES-v4-2026-12-26`, `8d786cbfdd89bdad15662a821d1a9d6ead128e89e38d65a9789bb683bd92d405` |
 | Model and price table pin, 2027-01-01 (orchestrator under delegation; no Anthropic API key available) | `ollama` `llama3.1:8b` `sha256:46e0c10c039e019119339687c3c1757cc81b9da49709a3b3924863ba87ca666e`, `num_ctx` 16384; `AHE-W7-LAB-NOTIONAL-2027-01-01-llama3.1-8b (notional LAB reference rates, not a vendor price)`, `436c29892ddd9df1f24907ce662621cdd03afda7a639b93af161e3eac2c42372` |
 | Approving authority | Operator, also acting as Architect (version 1 and caps approved 2026-12-14; freeze still pending) |
