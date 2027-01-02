@@ -173,3 +173,26 @@ English translation: "I accept the recommendations concerning publication, full 
 | OPD-145 | Architecture reopen | The ten reopen records `PUBLICATION/ARCHITECTURE_REOPEN_DRAFT_*.md` are approved: the ten changed areas are reopened for requalification. There is no re-freeze of the whole. | The exception records HPX-0001 to HPX-0013 are **not** approved by this answer. They go to the Operator separately, with their evidence. An area beyond the ten needs a new decision. |
 | OPD-146 | Full CI (answers the standing rule of 2026-12-27) | One set of runs on the final candidate: the profiles `full` and `enterprise`, once each. After repairs only the affected tests are run again. | No further full run without a new consent. |
 | OPD-147 | Docker, one local session of about three hours | The PostgreSQL 16.6 and RabbitMQ 3.13 images already on the disk. Scope: the two new cases of `ECS-S5-34/V4H_RECORD.md` and one repetition of the one-hour WL-7. | The conditions of OPD-140 apply: nothing is pulled, no other image, vendor, service or host, no 4 h test, containers of other projects are not touched, and the test containers and their data are removed at the end. |
+
+## 11. Decisions of 2027-01-02 (OPD-148 to OPD-157)
+
+On 2027-01-01 the orchestrator put ten numbered recommendations to the Operator and asked (Polish, verbatim): "Czy przyjmujesz rekomendacje 1–10?" On 2027-01-02 it reminded the Operator that this list still waited. The Operator's answer in chat, 2027-01-02, verbatim:
+
+> "zastosuj rekomendowane odpowiedzi"
+
+English translation: "apply the recommended answers." It is read as the acceptance of all ten recommendations as they were put, and of nothing else. "Row" names the question in `ECS-S5-42/OPERATOR_QUESTIONS.md` at `9aac1dbd1a93c21da423050f6a6a1cb20f6172fe`; the reopening condition of an accepted limitation is the one stated in that row. The owner of every accepted limitation is the Operator (OPD-03).
+
+| Id | Point | Row | Decision | Condition and limit |
+|---|---|---|---|---|
+| OPD-148 | 1 | A18 | ENT-AUDIT runs once as a separate CI job. `prod_q`, the Local Workspace tests and DUP-X run once locally, one directory at a time. | On the final candidate. Adds to OPD-131, OPD-132 and OPD-146; no other CI run is allowed by it. |
+| OPD-149 | 2 | A20 | The three `pdc_x` nodes (KR-31), the ext4 node and the two EBH-7 nodes do not count against the campaign. | Each is shown openly as red in the joint record, never as passed. Any other red node counts. |
+| OPD-150 | 3 | A1 | Accepted limitation: the durable task queue has no admission limit. | Reopening condition of the row. |
+| OPD-151 | 4 | A4 | Accepted for publication: the governance audit trail of the shipped hosts is in memory and is lost at restart. | A durable trail is required before a deployment that needs it. |
+| OPD-152 | 5 | A2, A5, A6 | Accepted limitations: old Kafka messages, the incomplete scheduler report and the other limits of row A2; the remaining DynamoDB behaviour; the PostgreSQL cases and timeouts of row A6. | Reopening conditions of the rows. |
+| OPD-153 | 6 | A7, A8, A9 | The performance evidence is sufficient: Celery in the WL-6 evidence, old runs without an environment description, no RabbitMQ exhaustion case. | Celery is evidence only, not a product dependency. |
+| OPD-154 | 7 | A10 | The surfaces without a verdict get one joint independent review on the final candidate. | One review, not one per surface. It gives no status by itself. |
+| OPD-155 | 8 | A11 | The change of the COMPAT-X classifier is authorised. | No check is weakened. |
+| OPD-156 | 9 | A21 | Accepted: the images of the legal, research, dispute_sim and governed_contractor hosts start a placeholder. | Repair before the first deployment; until then the images are not deployable. |
+| OPD-157 | 10 | A22 | Accepted for local use only: the Local Workspace host without login takes the identity from the request body. | The host is not exposed to a network in that mode. |
+
+Not covered by this answer: rows A14, A19 and A24, the findings of `ECS-S5-42/INDEPENDENT_DELTA_FIXAC.md`, every row of list B, and the exception records of the campaign, which go to the Operator separately with their evidence.
