@@ -50,6 +50,7 @@ from ..customer.contracts import (
     CustomerClosureRequest,
     CustomerProfile,
 )
+from ..customer_map.contracts import CustomerMap, DiagnosisDelta, NextStepProposal, RediagnosisRequest
 from ..customer_model.contracts import CustomerDomainModel
 from ..deployment.contracts import DeploymentRecord
 from ..deployment.incident_contracts import IncidentRecord
@@ -193,6 +194,10 @@ OWNER_CONTRACTS: Final[tuple[type[SfxRecord], ...]] = (
     ScenarioOwnerDeclaration,
     ScenarioLinkDeclaration,
     CustomerDomainModel,
+    CustomerMap,
+    DiagnosisDelta,
+    NextStepProposal,
+    RediagnosisRequest,
     ProductionAlert,
     ProductionEvaluationRecord,
     ProductionIndicatorPlan,

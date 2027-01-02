@@ -1,0 +1,291 @@
+{
+  "$defs": {
+    "Amount": {
+      "additionalProperties": false,
+      "properties": {
+        "amount": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Amount",
+          "type": "string"
+        },
+        "currency": {
+          "pattern": "^[A-Z]{3}$",
+          "title": "Currency",
+          "type": "string"
+        }
+      },
+      "required": [
+        "currency",
+        "amount"
+      ],
+      "title": "Amount",
+      "type": "object"
+    },
+    "CandidateLink": {
+      "additionalProperties": false,
+      "description": "A link the next scenario could have. It is a candidate: nobody has confirmed it.",
+      "properties": {
+        "basis": {
+          "enum": [
+            "FOUND_BY",
+            "SAME_NAME_AS_SOURCE"
+          ],
+          "title": "Basis",
+          "type": "string"
+        },
+        "confirmed": {
+          "const": false,
+          "default": false,
+          "title": "Confirmed",
+          "type": "boolean"
+        },
+        "kind": {
+          "enum": [
+            "RESULT",
+            "EVENT"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "meaning": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Meaning",
+          "type": "string"
+        },
+        "output_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Output Id",
+          "type": "string"
+        },
+        "source_scenario_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Source Scenario Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "basis",
+        "source_scenario_id",
+        "output_id",
+        "kind",
+        "meaning"
+      ],
+      "title": "CandidateLink",
+      "type": "object"
+    },
+    "NextStepCandidate": {
+      "additionalProperties": false,
+      "properties": {
+        "amounts": {
+          "items": {
+            "$ref": "#/$defs/Amount"
+          },
+          "title": "Amounts",
+          "type": "array"
+        },
+        "candidate_links": {
+          "items": {
+            "$ref": "#/$defs/CandidateLink"
+          },
+          "title": "Candidate Links",
+          "type": "array"
+        },
+        "evidence_refs": {
+          "items": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Evidence Refs",
+          "type": "array"
+        },
+        "findings": {
+          "items": {
+            "$ref": "#/$defs/PortfolioFinding"
+          },
+          "minItems": 1,
+          "title": "Findings",
+          "type": "array"
+        },
+        "first_seen": {
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$",
+          "title": "First Seen",
+          "type": "string"
+        },
+        "opportunity_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Opportunity Id",
+          "type": "string"
+        },
+        "proof_level": {
+          "const": "TECHNICAL",
+          "title": "Proof Level",
+          "type": "string"
+        },
+        "rank": {
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "title": "Rank",
+          "type": "integer"
+        },
+        "runs_seen": {
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "title": "Runs Seen",
+          "type": "integer"
+        },
+        "state": {
+          "enum": [
+            "NEW",
+            "ASSESSED",
+            "ACCEPTED",
+            "DECLINED"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "unknowns": {
+          "items": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Unknowns",
+          "type": "array"
+        }
+      },
+      "required": [
+        "rank",
+        "opportunity_id",
+        "state",
+        "findings",
+        "proof_level",
+        "evidence_refs",
+        "amounts",
+        "runs_seen",
+        "first_seen",
+        "candidate_links",
+        "unknowns"
+      ],
+      "title": "NextStepCandidate",
+      "type": "object"
+    },
+    "PortfolioFinding": {
+      "additionalProperties": false,
+      "properties": {
+        "finding_digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Finding Digest",
+          "type": "string"
+        },
+        "finding_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Finding Id",
+          "type": "string"
+        },
+        "line_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Line Id",
+          "type": "string"
+        },
+        "run_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Run Id",
+          "type": "string"
+        },
+        "scenario_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Scenario Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "scenario_id",
+        "run_id",
+        "finding_id",
+        "finding_digest",
+        "line_id"
+      ],
+      "title": "PortfolioFinding",
+      "type": "object"
+    }
+  },
+  "$id": "sfx.next_step_proposal.v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Possible next scenarios from the portfolio, in a stated order. A person chooses.",
+  "properties": {
+    "candidates": {
+      "items": {
+        "$ref": "#/$defs/NextStepCandidate"
+      },
+      "title": "Candidates",
+      "type": "array"
+    },
+    "canonical_digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Canonical Digest",
+      "type": "string"
+    },
+    "ordering_rule": {
+      "maxLength": 500,
+      "minLength": 1,
+      "title": "Ordering Rule",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "sfx.next_step_proposal.v1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "statement": {
+      "maxLength": 500,
+      "minLength": 1,
+      "title": "Statement",
+      "type": "string"
+    },
+    "tenant_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Tenant Id",
+      "type": "string"
+    },
+    "workspace_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Workspace Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "canonical_digest",
+    "schema_version",
+    "tenant_id",
+    "workspace_id",
+    "ordering_rule",
+    "statement",
+    "candidates"
+  ],
+  "title": "NextStepProposal",
+  "type": "object"
+}

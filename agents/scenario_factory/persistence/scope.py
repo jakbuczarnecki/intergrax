@@ -81,6 +81,9 @@ OPPORTUNITY_BUILD_KIND = "opportunity-build"
 DIAGNOSIS_SCHEDULE_KIND = "diagnosis-schedule"
 #: What a scenario uses from and offers to other scenarios (SFP-S16-02); written only by its service.
 LINK_DECLARATION_KIND = "link-declaration"
+#: A diagnosis repeated after a measured effect and its result (SFP-S16-06).
+REDIAGNOSIS_REQUEST_KIND = "rediagnosis-request"
+DIAGNOSIS_DELTA_KIND = "diagnosis-delta"
 #: Opening and closing a customer (SFP-S13-08); written only by their services.
 CUSTOMER_PROFILE_KIND = "customer-profile"
 CUSTOMER_CLOSURE_REQUEST_KIND = "customer-closure-request"
@@ -139,6 +142,8 @@ RESERVED_KINDS = frozenset(
         OPPORTUNITY_BUILD_KIND,
         DIAGNOSIS_SCHEDULE_KIND,
         LINK_DECLARATION_KIND,
+        REDIAGNOSIS_REQUEST_KIND,
+        DIAGNOSIS_DELTA_KIND,
         CUSTOMER_MODEL_KIND,
         BACK_TEST_RUN_KIND,
         PROPOSAL_PACKAGE_KIND,
