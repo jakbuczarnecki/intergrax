@@ -55,6 +55,18 @@ One term for one thing. Write for business users: short sentences, no calques, n
 | approval inbox | skrzynka zatwierdzeń |
 | draft | szkic |
 | session | sesja |
+| platform part | element platformy |
+| capability report | raport o możliwościach |
+| best candidate | najlepszy kandydat |
+| measure | miara |
+| blueprint / design | schemat projektu / projekt |
+| maturity | dojrzałość |
+| admission | dopuszczenie |
+| qualification | kwalifikacja |
+| certify | certyfikować |
+| verdict | werdykt |
+| value report | raport o wartości |
+| comparison | porównanie |
 
 Steps: Opis, Rozpoznanie, Zrozumienie, Projekt, Konfiguracja, Zatwierdzenie, Budowa, Testy, Uruchomienie,
 Prezentacja, Ulepszanie.

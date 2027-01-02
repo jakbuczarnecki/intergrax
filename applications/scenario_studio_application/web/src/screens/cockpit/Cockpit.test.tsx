@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { screen, waitFor, within } from "@testing-library/react";
-import { describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
+import { LanguageProvider } from "../../language/context";
 import { Button } from "../../components/Button";
 import type { Schemas } from "../shared/api";
 import {
@@ -852,5 +853,42 @@ describe("the codes the server writes for a mission", () => {
     expect(table.textContent).toContain("Below the limit set for the total cost");
     expect(within(table).getByText("a_reason_added_later").closest("details")).toBeTruthy();
     expect(shownCodes()).toEqual([]);
+  });
+});
+
+describe("in Polish", () => {
+  afterEach(() => vi.restoreAllMocks());
+  const openPolish = (overrides: Handlers = {}) => {
+    vi.spyOn(navigator, "languages", "get").mockReturnValue(["pl-PL"]);
+    return renderSignedIn(
+      <LanguageProvider>
+        <Cockpit scenarioId="REF-1" />
+      </LanguageProvider>,
+      handlers(overrides),
+    );
+  };
+
+  test("the mission is read and paused, with the same request as in English", async () => {
+    const calls = openPolish({ mission_pause: () => status({ state: "PAUSED", reason: "Wrong goal" }) });
+    await screen.findByRole("table", { name: "Jak mierzyć sukces" }, { timeout: 5000 });
+    expect(screen.getByRole("heading", { level: 1, name: "Misja" })).toBeTruthy();
+    expect(within(await part("Stan misji")).getByText("Aktywna")).toBeTruthy();
+    expect(screen.getAllByText("SANDBOX / NIE PRODUKCJA").length).toBeGreaterThan(0);
+    type("Powód (wymagany): wstrzymanie misji", "Checked by a person");
+    click("Wstrzymaj misję");
+    click("Tak, wstrzymaj");
+    expect(await screen.findByText("Odpowiedź serwera: Wstrzymana. Zapisany powód: Wrong goal.")).toBeTruthy();
+    expect(calls.find((call) => call.operation === "mission_pause")?.body).toMatchObject({
+      reason: "Checked by a person",
+    });
+    expect(calls.find((call) => call.operation === "mission_status")?.body).toMatchObject({
+      reason: "Read by the Studio",
+    });
+  });
+
+  test("a grant that cannot be read is an error in the language of the person", async () => {
+    openPolish({ autonomy_read: () => refuse("sfx.port.unavailable", "The grant store is not available.", 503) });
+    const limits = await part("Upoważnienie i limity");
+    expect(await within(limits).findByRole("button", { name: "Spróbuj ponownie" })).toBeTruthy();
   });
 });

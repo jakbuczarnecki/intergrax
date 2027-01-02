@@ -550,7 +550,7 @@ describe.each([
         fireEvent.change(control, { target: { value } });
       }
     }
-    await fill(/^Currency/, "EUR");
+    await fill(named("Currency", ".*"), "EUR");
     await press("Record the value estimate");
     await sent("value_estimate");
     await sent("read_evidence");
@@ -755,7 +755,7 @@ describe.each([
     await press("Compare the evaluated candidates");
     await press("Yes, compare and record");
     await sent("compare_candidates");
-    await press(/^Show/);
+    await press(named("Show", " .*"));
     await sent("read_comparison");
   });
 

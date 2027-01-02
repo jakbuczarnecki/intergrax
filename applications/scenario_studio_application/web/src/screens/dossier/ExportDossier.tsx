@@ -7,6 +7,8 @@ import { latestOfKind, listArtifacts, type Scope } from "../shared/api";
 import { useAction } from "../shared/hooks";
 import { ActionFeedback, Tech } from "../shared/parts";
 import { versionRef } from "../shared/authoring";
+import { useTexts } from "../../language/context";
+import { dossierScreenTexts } from "../../language/catalog/screens/dossier";
 import { type Admission } from "./records";
 
 export function Export({ scope, dossier }: { scope: Scope; dossier: Admission }) {
@@ -15,6 +17,7 @@ export function Export({ scope, dossier }: { scope: Scope; dossier: Admission })
   const [reason, setReason] = useState("");
   const [exported, setExported] = useState<string>();
   const action = useAction();
+  const t = useTexts(dossierScreenTexts);
 
   function approveAndExport() {
     setAsking(false);
@@ -23,7 +26,7 @@ export function Export({ scope, dossier }: { scope: Scope; dossier: Admission })
       const [current] = await latestOfKind<Admission>(scope, artifacts, "admission-dossier");
       if (current?.canonical_digest !== dossier.canonical_digest) {
         return {
-          blocked: `Not approved: the current dossier is not the version you reviewed (version ${dossier.version}). Reload the page and review it again.`,
+          blocked: t.notApproved(dossier.version),
         };
       }
       const options = { workspace: scope.workspace };
@@ -49,7 +52,7 @@ export function Export({ scope, dossier }: { scope: Scope; dossier: Admission })
       };
       const answer = await scope.client.call("dossier_export", request, options);
       setExported("canonical_json" in answer ? String(answer.canonical_json) : undefined);
-      return `Dossier version ${dossier.version} approved for export and exported.`;
+      return t.exported(dossier.version);
     });
   }
 
@@ -62,34 +65,34 @@ export function Export({ scope, dossier }: { scope: Scope; dossier: Admission })
           setAsking(true);
         }}
       >
-        Approve and export
+        {t.approveExport}
       </Button>
-      <p className="muted">Records your approval of exactly this version. The server refuses the person who asked for it.</p>
-      <Dialog open={asking} title="Approve the export of this dossier" onClose={() => setAsking(false)}>
+      <p className="muted">{t.approveHint}</p>
+      <Dialog open={asking} title={t.approveTitle} onClose={() => setAsking(false)}>
         <p>
-          Version {dossier.version}, digest <code>{dossier.canonical_digest}</code>
+          {t.versionDigest(dossier.version)} <code>{dossier.canonical_digest}</code>
         </p>
-        <p>Effect: sandbox only. This is not an admission.</p>
-        <TextArea label="Reason" hint="Recorded with your decision; required." maxLength={2000} value={reason} onChange={setReason} />
+        <p>{t.effect}</p>
+        <TextArea label={t.reason} hint={t.reasonHint} maxLength={2000} value={reason} onChange={setReason} />
         <Checkbox checked={confirmed} onChange={setConfirmed}>
           {" "}
-          I reviewed this version and I approve its export
+          {t.reviewedExport}
         </Checkbox>
         <p>
           <Button
             disabledReason={
-              !reason.trim() ? "Give a reason first." : confirmed ? undefined : "Tick the confirmation first."
+              !reason.trim() ? t.giveReason : confirmed ? undefined : t.tickFirst
             }
             onClick={approveAndExport}
           >
-            Approve version {dossier.version}
+            {t.approveVersion(dossier.version)}
           </Button>
         </p>
       </Dialog>
       <ActionFeedback action={action} />
       {exported ? (
         <Tech>
-          <p>Exported content (canonical form):</p>
+          <p>{t.exportedContent}</p>
           <pre>{exported}</pre>
         </Tech>
       ) : null}

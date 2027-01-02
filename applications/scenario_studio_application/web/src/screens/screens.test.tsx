@@ -1373,6 +1373,52 @@ describe("SCR-06 configure", () => {
   });
 });
 
+describe("SCR-05 design in Polish", () => {
+  const polish = () => vi.spyOn(navigator, "languages", "get").mockReturnValue(["pl-PL"]);
+  afterEach(() => vi.restoreAllMocks());
+
+  it("walks the design and publishes a version with the same request as in English", async () => {
+    polish();
+    const calls = serve(
+      scenarioHost(["problem-statement", "discovery", "specification"], { store_blueprint: () => ({ version: 1 }) }),
+    );
+    open("/scenarios/inv/design");
+
+    const rule = await screen.findByLabelText("Sposób realizacji: Unknown supplier is rejected");
+    expect(screen.getByRole("heading", { level: 1, name: "Projekt" })).toBeTruthy();
+    fireEvent.change(rule, { target: { value: "REUSE_AS_IS" } });
+    fireEvent.change(screen.getByLabelText("Rodzaj elementu: Unknown supplier is rejected"), {
+      target: { value: "tool" },
+    });
+    fireEvent.change(screen.getByLabelText("Nazwa elementu: Unknown supplier is rejected"), {
+      target: { value: "rules.check" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /^Opublikuj wersję projektu/ }));
+
+    expect(await screen.findByText("Opublikowano wersję projektu 1. Wymaga zatwierdzenia.")).toBeTruthy();
+    expect(calls.find((call) => call.operation === "store_blueprint")?.body["claims"]).toEqual([
+      {
+        requirement_id: "BR-001",
+        resolution: "REUSE_AS_IS",
+        kind: "tool",
+        logical_id: "rules.check",
+        source_id: null,
+        evidence_ref: null,
+      },
+    ]);
+  });
+
+  it("says in Polish that a design cannot be read", async () => {
+    polish();
+    serve(scenarioHost(undefined, { read_version: () => new Refusal(503, "sfx.port.unavailable", "The store is down.") }));
+    open("/scenarios/inv/design");
+
+    const alerts = await screen.findAllByRole("alert");
+    expect(alerts[0]?.textContent).toContain("Potrzebna usługa jest niedostępna. Spróbuj później.");
+    expect(screen.queryByRole("group", { name: "Schemat projektu" })).toBeNull();
+  });
+});
+
 describe("SCR-14 resume", () => {
   it("shows the saved step and what changed since", async () => {
     serve(
