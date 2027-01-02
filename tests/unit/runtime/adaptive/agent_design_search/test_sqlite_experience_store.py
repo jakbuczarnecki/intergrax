@@ -37,6 +37,13 @@ pytestmark = pytest.mark.unit
 _SCOPE = ProceduralMemoryScope(tenant_id="tenant-a", user_id="user-a", workspace_id="ws-a")
 
 
+@pytest.fixture(autouse=True)
+def _lab_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The ADAS SQLite store is LAB-only (AHS-W4-02); these tests exercise it in LAB."""
+    monkeypatch.setenv("INTERGRAX_ENV", "dev")
+    monkeypatch.setenv("INTERGRAX_ADAS_LAB", "1")
+
+
 def _record(source: str = "mem-1", *, revision: int = 1, title: str = "t") -> ProcedureRecord:
     return ProcedureRecord(
         procedure_id=procedure_id_for_source_memory(_SCOPE, source),

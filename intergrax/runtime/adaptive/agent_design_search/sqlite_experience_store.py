@@ -4,6 +4,7 @@
 
 LAB-only reference index (AHS-XP-03): no production path may write trusted experience here;
 the Memory-owned port in ``intergrax.memory.trusted_experience_service`` is the trusted store.
+The store refuses to be constructed outside the LAB environment (AHS-W4-02).
 Persistence only: Memory governance admits every write through ``ProceduralMemoryService``,
 publication consent stays with ``ExperienceAuthorityPort`` and recall re-corroborates evidence.
 Revision and supersession rules are Memory's reference store applied inside one transaction.
@@ -13,13 +14,14 @@ from __future__ import annotations
 
 import json
 import sqlite3
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
 from pydantic import TypeAdapter, ValidationError
 
+from intergrax.memory.contracts.experience_consent import ExperienceEnvironment, experience_environment_from_env
 from intergrax.memory.contracts.procedural_memory import (
     ProceduralMemoryScope,
     ProcedureMemoryViolation,
@@ -94,7 +96,14 @@ def _decode(payload: str, procedure_id: str) -> ProcedureRecord:
 class SQLiteAdasExperienceStore:
     """Durable, scope-isolated procedural projections using stdlib sqlite3."""
 
-    def __init__(self, db_path: Path) -> None:
+    def __init__(
+        self,
+        db_path: Path,
+        *,
+        environment: Callable[[], ExperienceEnvironment] = experience_environment_from_env,
+    ) -> None:
+        if environment() is not ExperienceEnvironment.LAB:
+            raise ProcedureMemoryViolation("the ADAS experience store is LAB-only; use the Memory experience port")
         self._db_path = Path(db_path)
         self._connection: sqlite3.Connection | None = None
 

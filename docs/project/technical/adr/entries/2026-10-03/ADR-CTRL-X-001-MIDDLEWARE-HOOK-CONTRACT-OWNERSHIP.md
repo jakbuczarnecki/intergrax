@@ -2,11 +2,11 @@
 
 | Field | Value |
 |-------|-------|
-| **Status** | Accepted — independent architecture audit |
+| **Status** | Accepted - independent architecture audit |
 | **Date** | 2026-10-03 |
 | **Baseline HEAD** | `07ef4d57a46e3d5a06bfc7a7d95cdfcd930e9b38` (accepted against exact SHA) |
-| **Parent** | CTRL-X — Enterprise Control-Plane Recertification |
-| **Trigger** | CTRL-X-R2 independent audit — unauthorized ownership move, untyped hook context boundary, unowned security test debt, insufficient wide-pyright semantic classification |
+| **Parent** | CTRL-X - Enterprise Control-Plane Recertification |
+| **Trigger** | CTRL-X-R2 independent audit - unauthorized ownership move, untyped hook context boundary, unowned security test debt, insufficient wide-pyright semantic classification |
 | **Deciders** | Architecture / independent audit (not Cursor) |
 | **Related** | `UNIFIED_EXECUTION_RUNTIME.md` · `TIER3_APPLICATION_ENVIRONMENT.md` · `RELIABILITY_FAILURE_AND_HITL.md` · `CTRL_X_ENTERPRISE_CONTROL_PLANE_RECERTIFICATION.md` · CX-01 semantic boundary modules |
 
@@ -31,7 +31,7 @@ This ADR **refines** that D1 interpretation:
 | Host attachment contract | Tier-0 `HostOrchestrationMiddlewarePipelinePort.attach_runtime_middleware_if_absent` |
 | `intergrax.runtime.hooks.hook_point.HookPoint` | **Deprecated compatibility alias** only; canonical = `intergrax/contracts/middleware_hook_point.py` (removal gate: **COMPAT-X**) |
 
-`intergrax/runtime/hooks/**` remains the **runtime owner zone** for **hook execution behavior**, pipeline-facing concrete carriers (`HookContext` / `HookResult` defaults), and middleware invocation — **not** for sole ownership of shared cross-layer hook vocabulary.
+`intergrax/runtime/hooks/**` remains the **runtime owner zone** for **hook execution behavior**, pipeline-facing concrete carriers (`HookContext` / `HookResult` defaults), and middleware invocation - **not** for sole ownership of shared cross-layer hook vocabulary.
 
 No dual-owner wording: each row above has exactly one semantic owner.
 
@@ -45,7 +45,7 @@ CTRL-X recertifies twelve enterprise control planes. R1 closed production securi
 Independent audit **blocked** CTRL-X-R1, CTRL-X-R2, and the CTRL-X parent because:
 
 1. **HookPoint ownership** moved from runtime to contracts without an ADR.
-2. **`HostOrchestrationMiddlewareHookContext.runtime_state`** exposes `Mapping[str, object]` as a cross-layer semantic boundary — incompatible with freeze typing policy (FRZ-TYP-01/03).
+2. **`HostOrchestrationMiddlewareHookContext.runtime_state`** exposes `Mapping[str, object]` as a cross-layer semantic boundary - incompatible with freeze typing policy (FRZ-TYP-01/03).
 3. **Fifteen security unit failures** are baselined as identical on A/B/C but lack canonical roadmap owners.
 4. **Wide pyright (128 diagnostics)** are accounted mechanically; semantic boundary vs implementation-local classification relies too heavily on path/plane heuristics.
 
@@ -112,7 +112,7 @@ Security invariants already accepted (must preserve):
 | `d14078854` | R2: contract-pure middleware attach, `HookPoint` → contracts, alternate port proof |
 | `309baa998` | R2 typing alignment (HookContext import cleanup) |
 
-**Before R2:** `HookPoint` lived in `intergrax/runtime/hooks/hook_point.py`. Host registration protocols used a **parallel** representation; pyright mismatches arose because runtime middleware referenced runtime `HookPoint` while host contracts could not import runtime — motivating a **single shared enum** without an ADR.
+**Before R2:** `HookPoint` lived in `intergrax/runtime/hooks/hook_point.py`. Host registration protocols used a **parallel** representation; pyright mismatches arose because runtime middleware referenced runtime `HookPoint` while host contracts could not import runtime - motivating a **single shared enum** without an ADR.
 
 **After R2:** Enum moved to `intergrax/contracts/middleware_hook_point.py`; runtime re-exports. Context/result remain split: Protocols in contracts, Pydantic models in runtime. `RuntimeMiddleware` already uses contract `HookPoint` + `HostOrchestrationMiddlewareHookContext`.
 
@@ -195,7 +195,7 @@ Forbidden: `isinstance(..., MiddlewarePipeline)` in production composition.
 
 ## 11 Options considered
 
-### Option A — Hook semantics owned by Tier-0 contracts
+### Option A - Hook semantics owned by Tier-0 contracts
 
 Contracts own: `HookPoint`, hook context/result **protocols**, middleware registration protocol, pipeline **port**. Runtime implements pipeline, concrete context/result models, plugins.
 
@@ -203,16 +203,16 @@ Contracts own: `HookPoint`, hook context/result **protocols**, middleware regist
 - **Cons:** Public ABI in contracts grows; requires COMPAT-X discipline.
 - **Verdict:** **Selected** (§13).
 
-### Option B — Hook semantics remain runtime-owned
+### Option B - Hook semantics remain runtime-owned
 
 - **Cons:** Requires `contracts → runtime` or duplicate enum.
 - **Verdict:** **Rejected**.
 
-### Option C — Neutral domain contract package
+### Option C - Neutral domain contract package
 
-- **Verdict:** **Rejected** — unnecessary layer.
+- **Verdict:** **Rejected** - unnecessary layer.
 
-### Option D — Explicit public adapter
+### Option D - Explicit public adapter
 
 - **Verdict:** **Rejected** publicly; private pipeline normalization only.
 
@@ -341,7 +341,7 @@ Middleware does not become Governance or Execution authority. Hook results do no
 
 ## 19 Tenant implications
 
-Tenant on **execution subject facet** when applicable; explicit absence otherwise. `OnlineEvaluationObservation` lacks `tenant_id` — **TENANT-X OPEN**.
+Tenant on **execution subject facet** when applicable; explicit absence otherwise. `OnlineEvaluationObservation` lacks `tenant_id` - **TENANT-X OPEN**.
 
 ---
 
@@ -379,7 +379,7 @@ Plugins use registration protocol + Tier-0 hook contracts; no `MiddlewarePipelin
 | `tests/unit/runtime/security/test_p0_safety_8_retry_redelivery_authorization.py::test_plugin_default_side_effect_retry_safety_is_single_attempt` | Plugin default retry safety | same governance frame | same missing governance identity fixture | yes | yes | same | runtime/governance | **QUAL-X** | FRZ-CTL-02; FRZ-REL-02; FRZ-REL-07; FRZ-SEC-04 | no | Bind governance identity | pytest |
 | `tests/unit/runtime/security/test_p0_safety_8_retry_redelivery_authorization.py::test_idempotency_key_preserved_across_retry_attempts` | Idempotency across retries | same governance frame | same missing governance identity fixture | yes | yes | same | runtime/governance | **QUAL-X** | FRZ-CTL-02; FRZ-REL-02; FRZ-REL-03; FRZ-SEC-04 | no | Bind governance identity | pytest |
 | `tests/unit/runtime/security/test_sec_ent.py::test_resolve_encryptor_uses_valid_secrets_store` | Encryptor resolution happy path | `prebuilt_category_guard.py:19` `TypeError` … expected `SecretsStoreIntegrationContract` | `_FakeSecretsStore` in test is not a `SecretsStoreIntegrationContract`; `IntegrationProfile.instance_for_category` correctly fail-closed via guard | yes | yes | `SecretsStoreIntegrationContract` + `resolve_restricted_payload_encryptor` | integrations/contracts + `security_runtime_bridge` | **QUAL-X** | FRZ-CTL-01; FRZ-SEC-02; FRZ-SEC-03 | no | Replace fake with contract-conformant test store or use harness integration profile (CONFIG-X profile path supporting relevance) | pytest; `integration_profile.py:203-207` |
-| `tests/unit/runtime/security/test_sec_ent.py::test_resolve_encryptor_fails_closed_on_resolution_error` | Encryptor fail-closed on resolve error | `test_sec_ent.py:113` DID NOT RAISE `RestrictedPayloadEncryptorResolutionError` | Patch targets `integrations.registry.factory.resolve_from_profile` but resolver imports bound name in `security_runtime_bridge` — patch ineffective; production wrap in `resolve_restricted_payload_encryptor` lines 72-77 is correct | yes | yes | `RestrictedPayloadEncryptorResolutionError` contract | applications `_shared/security_runtime_bridge` | **QUAL-X** | FRZ-CTL-01; FRZ-SEC-02; FRZ-SEC-07 | no | Patch `security_runtime_bridge.resolve_from_profile` or use integration test double | `security_runtime_bridge.py:72-77`; test lines 109-114 |
+| `tests/unit/runtime/security/test_sec_ent.py::test_resolve_encryptor_fails_closed_on_resolution_error` | Encryptor fail-closed on resolve error | `test_sec_ent.py:113` DID NOT RAISE `RestrictedPayloadEncryptorResolutionError` | Patch targets `integrations.registry.factory.resolve_from_profile` but resolver imports bound name in `security_runtime_bridge` - patch ineffective; production wrap in `resolve_restricted_payload_encryptor` lines 72-77 is correct | yes | yes | `RestrictedPayloadEncryptorResolutionError` contract | applications `_shared/security_runtime_bridge` | **QUAL-X** | FRZ-CTL-01; FRZ-SEC-02; FRZ-SEC-07 | no | Patch `security_runtime_bridge.resolve_from_profile` or use integration test double | `security_runtime_bridge.py:72-77`; test lines 109-114 |
 | `tests/unit/runtime/security/test_sec_ent.py::test_resolve_encryptor_fails_closed_on_conformance_error` | Encryptor conformance fail-closed | `prebuilt_category_guard.py:19` `TypeError` for `object` | Guard raises before `resolve_restricted_payload_encryptor` conformance `except` maps to `RestrictedPayloadEncryptorResolutionError` | yes | yes | same | integrations guard + bridge | **QUAL-X** | FRZ-CTL-01; FRZ-SEC-02; FRZ-SEC-03 | no | Expect `TypeError` at profile bind or use invalid conformant instance post-resolve | pytest; bridge `78-83` |
 | `tests/unit/runtime/security/test_sec_ent.py::test_harness_envelope_encryptor_not_selected_by_resolver` | Harness encryptor exclusion | `test_sec_ent.py:134` DID NOT RAISE | Same ineffective patch as resolution-error test; resolver path does not surface harness encryptor | yes | yes | `resolve_restricted_payload_encryptor` | applications `_shared/security_runtime_bridge` | **QUAL-X** | FRZ-CTL-01; FRZ-SEC-02; FRZ-SEC-03 | no | Fix patch target / assert bridge error after controlled resolve failure | test lines 130-135 |
 | `tests/unit/runtime/security/test_sec_ent.py::test_defense_middleware_blocks_cross_tenant_scope` | Cross-tenant defense block | `execution_identity.py:157` `active execution identity required` | `_tenant_scope_valid` would block mismatch, but `emit_defense_blocked` → `build_platform_signal_event` → `require_active_execution_identity` fails first; tenant middleware logic not exercised to assertion | yes | yes | `PluginSecurityDefenseMiddleware` + platform signal spine | runtime/security `defense_plugin.py:86-95`; `spine_consolidation.py:187` | **QUAL-X** | FRZ-CTL-01; FRZ-TEN-01; FRZ-TEN-02; FRZ-TEN-03 | no | Wrap test in `canonical_execution_identity_scope`; TENANT-X unchanged for missing `tenant_id` on evaluation observations (§25) | pytest; `defense_plugin.py:134-139` |
@@ -422,7 +422,7 @@ All of: internal implementation symbol; no cross-tier contract; no authority/ten
 
 Evaluation plane = `EvaluationProfile` + `OnlineEvaluationRegistry`. `evaluate_agent_promotion` separate. Decision Verification separate. Evaluation does not own Execution.
 
-`OnlineEvaluationObservation` has no `tenant_id` — TENANT-X debt **OPEN**.
+`OnlineEvaluationObservation` has no `tenant_id` - TENANT-X debt **OPEN**.
 
 ---
 
@@ -463,21 +463,21 @@ Ownership answered; one hook model; typed boundary; 15 tests owned; pyright rule
 
 Self-audit: no second owner; no contracts→runtime; no public runtime leak; no boundary bag; replaceability intact; single HookPoint; no authority/tenant expansion; deprecated alias has COMPAT-X exit.
 
-## CTRL-X-ADR1-Q1-FIX — Final acceptance readiness
+## CTRL-X-ADR1-Q1-FIX - Final acceptance readiness
 
 | Check | State |
 |-------|-------|
 | Q1-A consistency issue | **resolved** |
 | Q1-B roadmap ownership issue | **resolved** |
 | FRZ mapping error (§22 security matrix) | **resolved** |
-| 15 security failures — roadmap owner **QUAL-X** | **15** |
-| 15 security failures — **CTRL-X** blockers | **0** |
+| 15 security failures - roadmap owner **QUAL-X** | **15** |
+| 15 security failures - **CTRL-X** blockers | **0** |
 | Incorrect **FRZ-CTL-04** mappings in §22 matrix | **0** |
 | Architecture decisions unresolved | **0** |
 | Unclassified ADR findings | **0** |
 | Production changes required before ADR acceptance | **0** |
 
-ADR status remains **Proposed** until independent audit **Accepts** — this section is documentary readiness only.
+ADR status remains **Proposed** until independent audit **Accepts** - this section is documentary readiness only.
 
 ---
 
@@ -486,7 +486,7 @@ ADR status remains **Proposed** until independent audit **Accepts** — this sec
 
 ## Compliance
 
-Tier boundaries preserved. FRZ-CTL-01 (Security), FRZ-CTL-04 (Evaluation §25 tenant debt), FRZ-TYP-01/03, FRZ-TEN debt tracked — no PASS promotion from this ADR alone.
+Tier boundaries preserved. FRZ-CTL-01 (Security), FRZ-CTL-04 (Evaluation §25 tenant debt), FRZ-TYP-01/03, FRZ-TEN debt tracked - no PASS promotion from this ADR alone.
 
 ---
 

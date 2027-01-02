@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| **Status** | **Accepted** — W5-E freezes OTLP SDK adapter behind `OtlpTransportPort` |
+| **Status** | **Accepted** - W5-E freezes OTLP SDK adapter behind `OtlpTransportPort` |
 | **Date** | 2026-09-12 |
 | **Baseline** | W5-E on `development` (`601454af605bd01556f5df7fc8bd43e8de3b032f`) |
 | **Related** | W5-D exporter composition · [`ENTERPRISE_EXECUTION_SCALE_RESILIENCE_W5_E_OTLP_TRANSPORT_INVENTORY.md`](../qualification/ENTERPRISE_EXECUTION_SCALE_RESILIENCE_W5_E_OTLP_TRANSPORT_INVENTORY.md) |
@@ -22,7 +22,7 @@ OpenTelemetry is an **infrastructure adapter**, not a core runtime dependency.
 | Layer | Role |
 |-------|------|
 | `intergrax/contracts/observability_export.py` | `OtlpTransportPort`, `OtlpExportConfiguration`, `OtlpProtocol` |
-| `intergrax/runtime/observability/exporters/otlp/` | `OtlpTransport` — `RuntimeEvent` → OTLP representation → SDK exporter |
+| `intergrax/runtime/observability/exporters/otlp/` | `OtlpTransport` - `RuntimeEvent` → OTLP representation → SDK exporter |
 | `ApplicationEnvironmentWiring` | Selects OTLP when profile + endpoint resolve; injects transport into `ObservabilityExportSinkFactory` |
 
 ```text

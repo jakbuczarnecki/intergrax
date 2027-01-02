@@ -12,7 +12,7 @@
 
 > When implementing this layer, read **only** the architecture doc and **this plan hub**.
 
-**Last updated:** 2026-09-13 — post-certification documentation consistency closure (`INTEGRAx-POST-CERTIFICATION-DOCUMENTATION-CONSISTENCY-CLOSURE`).
+**Last updated:** 2026-09-13 - post-certification documentation consistency closure (`INTEGRAx-POST-CERTIFICATION-DOCUMENTATION-CONSISTENCY-CLOSURE`).
 
 ---
 
@@ -25,7 +25,7 @@
 - **Skip** **Done** / closed unless re-validating a cited gap.
 - **Architecture hub:** [`architecture/DECISION_SYSTEM.md`](../../architecture/DECISION_SYSTEM.md) read-scope block only.
 - **Paired architecture:** [`DECISION_VERIFICATION.md`](../../architecture/DECISION_VERIFICATION.md) · [`DECISION_DELIBERATION.md`](../../architecture/DECISION_DELIBERATION.md) - one per session max.
-- **CURRENT implementation:** Decision System runtime — see [`DECISION_VERIFICATION.md`](../../architecture/DECISION_VERIFICATION.md).
+- **CURRENT implementation:** Decision System runtime - see [`DECISION_VERIFICATION.md`](../../architecture/DECISION_VERIFICATION.md).
 - **Extended depth:** [`architecture/satellites/DECISION_SYSTEM_extended_depth.md`](../../architecture/satellites/DECISION_SYSTEM_extended_depth.md) on demand.
 
 ---
@@ -34,16 +34,16 @@
 
 | Layer | Status |
 | ----- | ------ |
-| **Decision architecture** | **CLOSED** — [`DECISION_SYSTEM.md`](../../architecture/DECISION_SYSTEM.md) · [`DS-E2E-15J-DECISION-SYSTEM-FINAL-ARCHITECTURE-CLOSURE.md`](../qualification/DS-E2E-15J-DECISION-SYSTEM-FINAL-ARCHITECTURE-CLOSURE.md) |
+| **Decision architecture** | **CLOSED** - [`DECISION_SYSTEM.md`](../../architecture/DECISION_SYSTEM.md) · [`DS-E2E-15J-DECISION-SYSTEM-FINAL-ARCHITECTURE-CLOSURE.md`](../qualification/DS-E2E-15J-DECISION-SYSTEM-FINAL-ARCHITECTURE-CLOSURE.md) |
 | **Core Decision runtime** | **DONE** |
 | **Critic migration** | **COMPLETE** |
-| **Platform plugin integration** | **DONE / QUALIFIED** — DS-PLUGIN enterprise closed |
-| **Durable authority/recovery** | **DONE / QUALIFIED** — DS-REC enterprise closed; Docker resume proof in DS-E2E-15J |
-| **Lifecycle observability** | **DONE / QUALIFIED** — DS-OBS-DIAG enterprise closed |
-| **Production qualification** | **DONE / QUALIFIED** — [`DS-E2E-15J-DECISION-SYSTEM-PRODUCTION-QUALIFICATION.md`](../qualification/DS-E2E-15J-DECISION-SYSTEM-PRODUCTION-QUALIFICATION.md) |
-| **Docker E2E** | **DONE / QUALIFIED** — [`DS-E2E-15J-DOCKER-E2E-SYSTEM-QUALIFICATION.md`](../qualification/DS-E2E-15J-DOCKER-E2E-SYSTEM-QUALIFICATION.md) |
-| **Final Decision System audit** | **DONE** — architecture closure record above |
-| **Platform certification** | **ENTERPRISE CERTIFIED WITH OBSERVATIONS** — [`INTEGRAX_FINAL_PLATFORM_CERTIFICATION.md`](../qualification/INTEGRAX_FINAL_PLATFORM_CERTIFICATION.md) |
+| **Platform plugin integration** | **DONE / QUALIFIED** - DS-PLUGIN enterprise closed |
+| **Durable authority/recovery** | **DONE / QUALIFIED** - DS-REC enterprise closed; Docker resume proof in DS-E2E-15J |
+| **Lifecycle observability** | **DONE / QUALIFIED** - DS-OBS-DIAG enterprise closed |
+| **Production qualification** | **DONE / QUALIFIED** - [`DS-E2E-15J-DECISION-SYSTEM-PRODUCTION-QUALIFICATION.md`](../qualification/DS-E2E-15J-DECISION-SYSTEM-PRODUCTION-QUALIFICATION.md) |
+| **Docker E2E** | **DONE / QUALIFIED** - [`DS-E2E-15J-DOCKER-E2E-SYSTEM-QUALIFICATION.md`](../qualification/DS-E2E-15J-DOCKER-E2E-SYSTEM-QUALIFICATION.md) |
+| **Final Decision System audit** | **DONE** - architecture closure record above |
+| **Platform certification** | **ENTERPRISE CERTIFIED WITH OBSERVATIONS** - [`INTEGRAX_FINAL_PLATFORM_CERTIFICATION.md`](../qualification/INTEGRAX_FINAL_PLATFORM_CERTIFICATION.md) |
 
 Future evolution requires an explicit product requirement; do not reopen closed phases without a new qualification task.
 
@@ -65,7 +65,7 @@ Future evolution requires an explicit product requirement; do not reopen closed 
 | **Decision Human Review** | **DONE** |
 | **Execution/Nexus integration** | **DONE** |
 | **Critic migration** | **COMPLETE** |
-| **Council Strategy** | **DONE** — DS-COUNCIL enterprise closed |
+| **Council Strategy** | **DONE** - DS-COUNCIL enterprise closed |
 | **Platform plugin integration** | **DONE / QUALIFIED** |
 | **Durable authority/recovery** | **DONE / QUALIFIED** |
 | **Lifecycle observability** | **DONE / QUALIFIED** |
@@ -288,7 +288,7 @@ Legacy Critic exists only in historical migration evidence / legacy input normal
 
 ## Critic → Decision disposition matrix (historical migration reference)
 
-Audited against legacy Critic and [`CRITIC_VERIFICATION.md`](../../architecture/CRITIC_VERIFICATION.md). **Target owner** is post-migration; **Disposition** guided clean-cut slice. **Migration complete** — matrix retained for provenance only.
+Audited against legacy Critic and [`CRITIC_VERIFICATION.md`](../../architecture/CRITIC_VERIFICATION.md). **Target owner** is post-migration; **Disposition** guided clean-cut slice. **Migration complete** - matrix retained for provenance only.
 
 | Legacy Critic capability | Target owner | Disposition |
 | ------------------------- | ------------ | ----------- |
@@ -316,7 +316,7 @@ Audited against legacy Critic and [`CRITIC_VERIFICATION.md`](../../architecture/
 | `borderline_l1_score` L2 escalation heuristic | HITL policy trigger via Lifecycle | **MOVE** |
 | `ToolRegistryCriticEvalClient` | Verification stage tool client | **REUSE** |
 
-**CRITIC_VERIFICATION docs:** **HISTORICAL IMPLEMENTATION SNAPSHOT** — physical DELETE completed in DS-MIG-04 ([`CRITIC_VERIFICATION.md`](../../architecture/CRITIC_VERIFICATION.md) banner).
+**CRITIC_VERIFICATION docs:** **HISTORICAL IMPLEMENTATION SNAPSHOT** - physical DELETE completed in DS-MIG-04 ([`CRITIC_VERIFICATION.md`](../../architecture/CRITIC_VERIFICATION.md) banner).
 
 ---
 
@@ -326,9 +326,9 @@ Migration-only observational comparison in `intergrax/runtime/migration/decision
 
 | Legacy Critic concept | Target Decision owner | Raw parity expected? | Retirement interpretation |
 | --------------------- | --------------------- | -------------------- | ------------------------- |
-| L0 deterministic | Decision Verification — structural stage | Yes (normalized outcome) | Missing Decision capability blocks retirement |
-| L1 semantic | Decision Verification — semantic stage | Yes (normalized outcome) | Provider-unavailable classified explicitly |
-| L1 trajectory | Decision Verification — trajectory stage | Yes where configured | Architectural layer mapping only |
+| L0 deterministic | Decision Verification - structural stage | Yes (normalized outcome) | Missing Decision capability blocks retirement |
+| L1 semantic | Decision Verification - semantic stage | Yes (normalized outcome) | Provider-unavailable classified explicitly |
+| L1 trajectory | Decision Verification - trajectory stage | Yes where configured | Architectural layer mapping only |
 | L2 human / `ESCALATE_HITL` | Decision HITL outside Verification | No (expected difference) | Does not block retirement alone |
 | `RETRY` | Execution reliability / RetryEngine | No (expected difference) | Does not block retirement |
 | `REVISE` | Decision Revision lifecycle | No when revision policy maps | Does not block retirement alone |
@@ -361,20 +361,20 @@ Real Docker E2E qualification **completed** for the certified Decision + canonic
 
 | ID | Priority | Item | Status |
 |----|----------|------|--------|
-| DS-E2E-01 | P0 | Real single-model Decision System path | **QUALIFIED** — DS-E2E-15J Docker + `tests/integration/decision_system/test_real_single_model.py` |
-| DS-E2E-02 | P0 | Real multi-model Council (≥2 distinct model identities) | **QUALIFIED** — fail-closed independence gate; Docker evidence in DS-E2E-15J |
-| DS-E2E-03 | P0 | Real independent semantic verifier (producer model   verifier model) | **QUALIFIED** — fail-closed independence gate; Docker evidence in DS-E2E-15J |
-| DS-E2E-04 | P0 | Real HITL pause/resume | **QUALIFIED** — DS-E2E-15J + `tests/integration/decision_system/test_hitl_pause_resume.py` |
-| DS-E2E-05 | P0 | Governed real side effect: ALLOW and DENY | **QUALIFIED** — DS-E2E-15J canonical governance matrix + `test_governed_side_effect.py` |
-| DS-E2E-06 | P1 | Docker container kill + durable resume (not subprocess-only) | **QUALIFIED** — `testing_support/decision_e2e/docker_qualification.py`; subprocess retained as DS-REC regression |
-| DS-E2E-07 | P1 | Concurrent proposal/finalization race test | **QUALIFIED** — DS-E2E-15J + `test_concurrent_finalization.py` |
-| DS-E2E-08 | P1 | Real budget exhaustion / bounded stop | **QUALIFIED** — DS-E2E-15J + `test_budget_exhaustion.py` |
-| DS-E2E-09 | P1 | Real provider outage / fail-closed behavior | **QUALIFIED** — DS-E2E-15J + `test_provider_outage.py` |
-| DS-E2E-10 | P1 | Two-tenant isolation | **QUALIFIED** — DS-E2E-15J + `test_tenant_isolation.py` |
-| DS-E2E-11 | P1 | Real observability / OTLP evidence reconstruction | **QUALIFIED** — DS-E2E-15J + `test_otlp_reconstruction.py` |
-| DS-E2E-12 | P1 | `ai_incident_investigation` live scenario proof | **QUALIFIED** — live scenario execution evidence required by harness; DS-E2E-15J closure |
-| DS-E2E-13 | P1 | Cross-scenario qualification (two live Decision scenarios + AST gate) | **QUALIFIED** — AST gate + second scenario proof in DS-E2E-15J bundle |
-| DS-FINAL-AUDIT | P0 | Independent exact-commit architecture/runtime/docs/E2E audit | **DONE** — [`DS-E2E-15J-DECISION-SYSTEM-FINAL-ARCHITECTURE-CLOSURE.md`](../qualification/DS-E2E-15J-DECISION-SYSTEM-FINAL-ARCHITECTURE-CLOSURE.md) |
+| DS-E2E-01 | P0 | Real single-model Decision System path | **QUALIFIED** - DS-E2E-15J Docker + `tests/integration/decision_system/test_real_single_model.py` |
+| DS-E2E-02 | P0 | Real multi-model Council (≥2 distinct model identities) | **QUALIFIED** - fail-closed independence gate; Docker evidence in DS-E2E-15J |
+| DS-E2E-03 | P0 | Real independent semantic verifier (producer model   verifier model) | **QUALIFIED** - fail-closed independence gate; Docker evidence in DS-E2E-15J |
+| DS-E2E-04 | P0 | Real HITL pause/resume | **QUALIFIED** - DS-E2E-15J + `tests/integration/decision_system/test_hitl_pause_resume.py` |
+| DS-E2E-05 | P0 | Governed real side effect: ALLOW and DENY | **QUALIFIED** - DS-E2E-15J canonical governance matrix + `test_governed_side_effect.py` |
+| DS-E2E-06 | P1 | Docker container kill + durable resume (not subprocess-only) | **QUALIFIED** - `testing_support/decision_e2e/docker_qualification.py`; subprocess retained as DS-REC regression |
+| DS-E2E-07 | P1 | Concurrent proposal/finalization race test | **QUALIFIED** - DS-E2E-15J + `test_concurrent_finalization.py` |
+| DS-E2E-08 | P1 | Real budget exhaustion / bounded stop | **QUALIFIED** - DS-E2E-15J + `test_budget_exhaustion.py` |
+| DS-E2E-09 | P1 | Real provider outage / fail-closed behavior | **QUALIFIED** - DS-E2E-15J + `test_provider_outage.py` |
+| DS-E2E-10 | P1 | Two-tenant isolation | **QUALIFIED** - DS-E2E-15J + `test_tenant_isolation.py` |
+| DS-E2E-11 | P1 | Real observability / OTLP evidence reconstruction | **QUALIFIED** - DS-E2E-15J + `test_otlp_reconstruction.py` |
+| DS-E2E-12 | P1 | `ai_incident_investigation` live scenario proof | **QUALIFIED** - live scenario execution evidence required by harness; DS-E2E-15J closure |
+| DS-E2E-13 | P1 | Cross-scenario qualification (two live Decision scenarios + AST gate) | **QUALIFIED** - AST gate + second scenario proof in DS-E2E-15J bundle |
+| DS-FINAL-AUDIT | P0 | Independent exact-commit architecture/runtime/docs/E2E audit | **DONE** - [`DS-E2E-15J-DECISION-SYSTEM-FINAL-ARCHITECTURE-CLOSURE.md`](../qualification/DS-E2E-15J-DECISION-SYSTEM-FINAL-ARCHITECTURE-CLOSURE.md) |
 
 ---
 
@@ -383,7 +383,7 @@ Real Docker E2E qualification **completed** for the certified Decision + canonic
 **Production qualification** for the certified Decision System scope is **DONE / QUALIFIED**:
 
 1. Runtime migration slices through DS-CORE / DS-MIG **complete** for in-scope capabilities.
-2. **Phase DS-E2E** executed as **real Docker E2E** on qualification hosts — see DS-E2E-15J records.
+2. **Phase DS-E2E** executed as **real Docker E2E** on qualification hosts - see DS-E2E-15J records.
 3. **DS-FINAL-AUDIT** **DONE** at pinned commits in qualification records.
 
 Do **not** claim whole-product completeness beyond certified scope in [`INTEGRAX_FINAL_PLATFORM_CERTIFICATION.md`](../qualification/INTEGRAX_FINAL_PLATFORM_CERTIFICATION.md). New capabilities require explicit product requirements and new qualification tasks.

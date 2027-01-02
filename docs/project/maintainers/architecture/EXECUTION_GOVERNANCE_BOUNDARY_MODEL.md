@@ -38,7 +38,7 @@ Governance **must not**:
 Intent (application / task)
         |
         v
-ExecutionRuntime  (lifecycle owner — no policy engine)
+ExecutionRuntime  (lifecycle owner - no policy engine)
         |
         v
 Governance Evaluation Port
@@ -46,7 +46,7 @@ Governance Evaluation Port
    meaningful side-effect authorization, declarative policy → HITL bridge)
         |
         v
-Governance Decision  (DecisionId / evaluation artifacts — not execution IDs)
+Governance Decision  (DecisionId / evaluation artifacts - not execution IDs)
         |
         v
 ExecutionBoundary  (identity + authority propagation)
@@ -79,7 +79,7 @@ ExecutionRuntime
 | Declarative policy → HITL | `runtime/policy/**` + `declarative_policy_hitl_bridge.py` | Pauses; human resolution is governance outcome |
 | Recovery re-admission | `RecoveryAdmissionPort` + injected `PolicyDecision` | Deny-only consumption in partial recovery |
 | Retry / backoff / timeout | `execution/retry/**`, Nexus `PolicyEnforcer` (operational resilience) | **Not** enterprise governance policy |
-| Slot partial recovery disposition | `contracts/partial_recovery.evaluate_slot_recovery_policy` | Mechanical WAIT/RECOVER — not governance rules |
+| Slot partial recovery disposition | `contracts/partial_recovery.evaluate_slot_recovery_policy` | Mechanical WAIT/RECOVER - not governance rules |
 | Council / decision deliberation artifacts | `execution/council_deliberation.py` | Decision **artifacts** for multi-agent work; finalization via governance ports |
 
 ---
@@ -137,8 +137,8 @@ Recovery Allowed / Denied  --> ExecutionRuntime re-admission
 Human continuation is a **governance outcome**, not an execution override:
 
 - Declarative policy raises `DeclarativePolicyHitlRequiredError` → canonical HITL bridge → `GovernanceResolution`.
-- `RuntimeToolInvoker` maps `ToolGovernanceApprovalRequiredError` to pause/escalation — no `bypass_policy` flag.
-- Nexus operational `PolicyEnforcer` may escalate to HITL on **retry exhaustion** (resilience), which still routes through governance hooks — not silent allow.
+- `RuntimeToolInvoker` maps `ToolGovernanceApprovalRequiredError` to pause/escalation - no `bypass_policy` flag.
+- Nexus operational `PolicyEnforcer` may escalate to HITL on **retry exhaustion** (resilience), which still routes through governance hooks - not silent allow.
 
 **Residual (documented, non-bypass):** `high_risk_tool_approvals` on `RuntimeState` is a host verification latch for post-invocation HIGH-risk tool verify; production tool path remains gated by `agent_runtime_governance` before invocation.
 

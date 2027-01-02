@@ -1,4 +1,4 @@
-# Execution Engine — Reliability & Failure Semantics Model (EE-B1.1)
+# Execution Engine - Reliability & Failure Semantics Model (EE-B1.1)
 
 **Classification:** `MAINTAINER_CERTIFICATION`  
 **Status:** `CERTIFIED` (EE-B1.1 foundation on `development`)  
@@ -12,7 +12,7 @@
 
 ## 1. Purpose
 
-Define how the Execution Engine behaves under failure, resource degradation, persistence errors, worker faults, and infrastructure limits — **without** a second execution loop, scheduler, retry engine, or recovery bypass.
+Define how the Execution Engine behaves under failure, resource degradation, persistence errors, worker faults, and infrastructure limits - **without** a second execution loop, scheduler, retry engine, or recovery bypass.
 
 Canonical stack (unchanged):
 
@@ -23,18 +23,18 @@ ExecutionRuntime → ExecutionBoundary → StrategyExecutionRouter
 
 ---
 
-## 2. ETAP 0 — Reliability inventory (audit baseline)
+## 2. ETAP 0 - Reliability inventory (audit baseline)
 
 | Obszar | Aktualny owner | Ryzyko |
 | --- | --- | --- |
-| Execution lifecycle | `ExecutionRuntime` (`runtime/execution/runtime.py`) | Niskie — single root owner (EE-A1) |
-| Worker lifecycle | `concurrent_execution_work` + host admission; long-running via `LongRunningScheduler` | Średnie — resilient vs strict concurrent modes must stay explicit |
-| Persistence failure (evidence) | `RuntimeEventPersistence` + `runtime_persistence_resilience` | Średnie — mandatory fail-closed enforced at port |
-| Persistence failure (checkpoint) | `LongRunningCoordinator` / `TaskCheckpointPersistence` | Średnie — integrity → no resume-with-corruption |
-| Retry failure | `ExecutionAttemptRetryService` + `execution/retry/*` | Niskie — decisions only; execution re-enters runtime |
-| Recovery failure | Recovery Plane (NPSC-5E) | Niskie — no agent-local recovery loops |
-| Shutdown | Host lifecycle (`intergrax/hosting/shutdown.py`) + runtime drain hooks | Średnie — EE-B1.1 documents runtime phase order |
-| Backpressure | `local_execution_capacity_admission`, broker/worker admission | Średnie — tenant-agnostic local slots (W2 inventory) |
+| Execution lifecycle | `ExecutionRuntime` (`runtime/execution/runtime.py`) | Niskie - single root owner (EE-A1) |
+| Worker lifecycle | `concurrent_execution_work` + host admission; long-running via `LongRunningScheduler` | Średnie - resilient vs strict concurrent modes must stay explicit |
+| Persistence failure (evidence) | `RuntimeEventPersistence` + `runtime_persistence_resilience` | Średnie - mandatory fail-closed enforced at port |
+| Persistence failure (checkpoint) | `LongRunningCoordinator` / `TaskCheckpointPersistence` | Średnie - integrity → no resume-with-corruption |
+| Retry failure | `ExecutionAttemptRetryService` + `execution/retry/*` | Niskie - decisions only; execution re-enters runtime |
+| Recovery failure | Recovery Plane (NPSC-5E) | Niskie - no agent-local recovery loops |
+| Shutdown | Host lifecycle (`intergrax/hosting/shutdown.py`) + runtime drain hooks | Średnie - EE-B1.1 documents runtime phase order |
+| Backpressure | `local_execution_capacity_admission`, broker/worker admission | Średnie - tenant-agnostic local slots (W2 inventory) |
 
 ---
 
@@ -68,7 +68,7 @@ Semantic categories (provider-neutral):
 | `DEPENDENCY_FAILURE` | External dependency fault |
 | `UNKNOWN` | Uncertain; may carry unknown side-effect flag |
 
-Retry projection uses existing `ExecutionFailureClassification` (`intergrax/contracts/execution_retry.py`) — **no second retry taxonomy**.
+Retry projection uses existing `ExecutionFailureClassification` (`intergrax/contracts/execution_retry.py`) - **no second retry taxonomy**.
 
 ---
 
@@ -84,7 +84,7 @@ Retry projection uses existing `ExecutionFailureClassification` (`intergrax/cont
 | state persistence | Decision / terminal stores | Production composition validates durable stores |
 | lineage persistence | `ExecutionLineagePersistence` | Propagate error; no silent drop |
 
-Policies: `FAIL_CLOSED`, `RETRY`, `DEGRADE`, `ESCALATE` — mapped to `PersistenceReliabilityDisposition` via `resolve_persistence_failure_policy`. Mandatory durability **never** degrades to continue-without-evidence.
+Policies: `FAIL_CLOSED`, `RETRY`, `DEGRADE`, `ESCALATE` - mapped to `PersistenceReliabilityDisposition` via `resolve_persistence_failure_policy`. Mandatory durability **never** degrades to continue-without-evidence.
 
 ---
 
@@ -92,8 +92,8 @@ Policies: `FAIL_CLOSED`, `RETRY`, `DEGRADE`, `ESCALATE` — mapped to `Persisten
 
 | Scenario | Expected behavior |
 | --- | --- |
-| A — one worker fails, others continue | `execute_concurrent_execution_work_resilient` isolates per-unit failure; no global crash |
-| B — worker crash during execution | Identity mint remains authority-owned; retry creates new attempt; lineage preserved (EE-A2) |
+| A - one worker fails, others continue | `execute_concurrent_execution_work_resilient` isolates per-unit failure; no global crash |
+| B - worker crash during execution | Identity mint remains authority-owned; retry creates new attempt; lineage preserved (EE-A2) |
 
 Forbidden: duplicate execution from remint, hidden worker execution loops, local recovery outside Recovery Plane.
 

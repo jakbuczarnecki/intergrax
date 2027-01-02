@@ -1,4 +1,4 @@
-# PT-FRZ-RR (W0) — plan: write the independent re-read of WP-4 FRZ classifications
+# PT-FRZ-RR (W0) - plan: write the independent re-read of WP-4 FRZ classifications
 
 ## Context
 WP-4 (3 shards) classified the 109 OPEN FRZ criteria; nobody re-read them. T-AF2-FRZ-MATRIX and PT-D10 depend on them. This session (independent reviewer, read-only, no implementation context) re-read the 14 LOW-confidence OPEN rows and the 28 `path_b_hides_arch_obligation=true` rows against the checklist on `origin/development` (`7960ae7f6`, checklist last changed `3726c1da3`; 225 rows / 109 OPEN, line numbers identical to WP-4's `checklist_line`), plus DP-34/35 and OD-AF-18. All reading is done; the only remaining step is writing the two output files.
@@ -14,7 +14,7 @@ No pytest, no uv, no git writes. Verification: re-open FRZ_RR.md and count the t
 
 ## FRZ_RR.md content (draft)
 
-# PT-FRZ-RR — independent re-read of WP-4 FRZ classifications
+# PT-FRZ-RR - independent re-read of WP-4 FRZ classifications
 
 - Role: independent reviewer (read-only, no implementation context). Node PT-FRZ-RR (W0), MEP-AF2 v2.1.
 - Input: `.tmp/session/eqo-a-remediation/WP-4/` (`rows.jsonl` 209 rows, `PLAN.md`, `findings_rows.jsonl`, `OPEN_QUESTIONS.md`, shard notes).

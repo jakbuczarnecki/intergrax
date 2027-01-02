@@ -1,4 +1,4 @@
-# LLM External Operation Admission — Architecture R1
+# LLM External Operation Admission - Architecture R1
 
 | Field | Value |
 |-------|-------|

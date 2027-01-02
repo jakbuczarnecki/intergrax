@@ -15,17 +15,17 @@ Without the Harness Observability Spine (HOS):
 - platform lifecycle forces fake execution IDs,
 - evaluation builds a separate telemetry stack.
 
-Observability addresses this through canonical identity **recording** on `RuntimeEvent`, HOS, strict persistence, the Unified Run Journal, deterministic execution positions, as-of projection, canonical knowledge revision ordering, and policy-safe export. **Central diagnostics** ([`DIAGNOSTICS.md`](DIAGNOSTICS.md)) consumes persisted evidence for interpretation — Observability does not embed diagnostic semantics.
+Observability addresses this through canonical identity **recording** on `RuntimeEvent`, HOS, strict persistence, the Unified Run Journal, deterministic execution positions, as-of projection, canonical knowledge revision ordering, and policy-safe export. **Central diagnostics** ([`DIAGNOSTICS.md`](DIAGNOSTICS.md)) consumes persisted evidence for interpretation - Observability does not embed diagnostic semantics.
 
 > [!NOTE]
-> **Maturity boundary (FINAL-2 OBS/DIAG SSOT reconciliation @ `a068af8699783641f6cafa2bd4f779853d98c101` — documentation baseline on `development`, not FINAL-3 exact-SHA enterprise qualification):** Core execution evidence (TRACE-1A–1C, ASOF-1/2, BITEMP-1/3), **OBS-ASOF-REBASE**, and **OBS-BITEMP-REBASE** are **implemented and closed** on the qualified harness path. **Five-ID canonical contract:** `RuntimeEvent` requires typed `TaskId`, `RunId`, `AttemptId`, `ExecutionId`, and `EventId` (**PROVEN**). Emit-path coverage for production writers is tracked under **OBS-COVERAGE-1** (P1 **PROVEN**). **Canonical revision ordering provider (TRACE-BITEMP-2)** is **implemented** (SQLite canonical provider; alternate providers remain **TRACE-BITEMP-5**). **E/K/V/S temporal composition** is **implemented** via `HistoricalReconstructionService` (**OBS-BITEMP-REBASE** closed). **Conditional read surfaces:** typed public **TRACE-ASOF-4** / **TRACE-BITEMP-4** query APIs remain optional productization layers. **Platform spine proofs (authoritative, aligned with qualification summary below):** Kafka → worker → execution → diagnostics as **one** external P4 spine **PROVEN** (OBS-DIAG-X4; in-process async spine **P3**); global entry-path zero-bypass **PROVEN** (OBS-DIAG-X3/X3A); surface anti-drift **PROVEN** (X3A). **HITL (split):** **P3** in-process durable rebuild; **P4** OS-process pause/resume (X4); **P4** resume anomaly → durable `Problem` + fresh read (X4A); **external HITL vendor/service NOT_PROVEN**. **Adoption / read (split):** factory composition **PROVEN** (PRODUCT BYPASS = 0); initialized scenario surfaces = 4; universal product/scenario E2E **PARTIAL**; operator read **CORE CONTRACT PROVEN** / **UNIVERSAL HOST EXPOSURE PARTIAL**. **Provider evidence (FINAL-1 / X5A):** platform export semantics proof is separate from catalog telemetry adapters and vendor live qualification — see X5/X5A reconciliation below. **Remaining limitations (explicit):** **OECP** **PLANNED/OPEN**; full **OBS-VENDOR** hardening **OPEN** (OTLP collector slice only); production scale / multi-region **not** certified. **DG-005** process-isolated topology over shared durable evidence is **PROVEN** (scoped — not multi-region/HA). OTLP / vendor backends are **derived export only** — never execution truth. Observability records identity minted by Execution Runtime; it does **not** own Execution identity. Full gap baseline: [`OBS_DIAG_UNIVERSAL_ENTERPRISE_GAP_BASELINE_X1.md`](../maintainers/audits/OBS_DIAG_UNIVERSAL_ENTERPRISE_GAP_BASELINE_X1.md). Qualification anchor OBS-DIAG-X1 @ `19307f1e4c3bfdcdc9ea675f4909383ab1d70878` remains in historical records.
+> **Maturity boundary (FINAL-2 OBS/DIAG SSOT reconciliation @ `a068af8699783641f6cafa2bd4f779853d98c101` - documentation baseline on `development`, not FINAL-3 exact-SHA enterprise qualification):** Core execution evidence (TRACE-1A–1C, ASOF-1/2, BITEMP-1/3), **OBS-ASOF-REBASE**, and **OBS-BITEMP-REBASE** are **implemented and closed** on the qualified harness path. **Five-ID canonical contract:** `RuntimeEvent` requires typed `TaskId`, `RunId`, `AttemptId`, `ExecutionId`, and `EventId` (**PROVEN**). Emit-path coverage for production writers is tracked under **OBS-COVERAGE-1** (P1 **PROVEN**). **Canonical revision ordering provider (TRACE-BITEMP-2)** is **implemented** (SQLite canonical provider; alternate providers remain **TRACE-BITEMP-5**). **E/K/V/S temporal composition** is **implemented** via `HistoricalReconstructionService` (**OBS-BITEMP-REBASE** closed). **Conditional read surfaces:** typed public **TRACE-ASOF-4** / **TRACE-BITEMP-4** query APIs remain optional productization layers. **Platform spine proofs (authoritative, aligned with qualification summary below):** Kafka → worker → execution → diagnostics as **one** external P4 spine **PROVEN** (OBS-DIAG-X4; in-process async spine **P3**); global entry-path zero-bypass **PROVEN** (OBS-DIAG-X3/X3A); surface anti-drift **PROVEN** (X3A). **HITL (split):** **P3** in-process durable rebuild; **P4** OS-process pause/resume (X4); **P4** resume anomaly → durable `Problem` + fresh read (X4A); **external HITL vendor/service NOT_PROVEN**. **Adoption / read (split):** factory composition **PROVEN** (PRODUCT BYPASS = 0); initialized scenario surfaces = 4; universal product/scenario E2E **PARTIAL**; operator read **CORE CONTRACT PROVEN** / **UNIVERSAL HOST EXPOSURE PARTIAL**. **Provider evidence (FINAL-1 / X5A):** platform export semantics proof is separate from catalog telemetry adapters and vendor live qualification - see X5/X5A reconciliation below. **Remaining limitations (explicit):** **OECP** **PLANNED/OPEN**; full **OBS-VENDOR** hardening **OPEN** (OTLP collector slice only); production scale / multi-region **not** certified. **DG-005** process-isolated topology over shared durable evidence is **PROVEN** (scoped - not multi-region/HA). OTLP / vendor backends are **derived export only** - never execution truth. Observability records identity minted by Execution Runtime; it does **not** own Execution identity. Full gap baseline: [`OBS_DIAG_UNIVERSAL_ENTERPRISE_GAP_BASELINE_X1.md`](../maintainers/audits/OBS_DIAG_UNIVERSAL_ENTERPRISE_GAP_BASELINE_X1.md). Qualification anchor OBS-DIAG-X1 @ `19307f1e4c3bfdcdc9ea675f4909383ab1d70878` remains in historical records.
 
 **Documentation authority (SSOT hierarchy):**
 
 | Priority | Authority |
 | -------- | --------- |
-| 1 | This document — [`OBSERVABILITY.md`](OBSERVABILITY.md) |
-| 2 | [`DIAGNOSTICS.md`](DIAGNOSTICS.md) — diagnostic interpretation plane |
+| 1 | This document - [`OBSERVABILITY.md`](OBSERVABILITY.md) |
+| 2 | [`DIAGNOSTICS.md`](DIAGNOSTICS.md) - diagnostic interpretation plane |
 | 3 | Accepted ADRs under `docs/project/technical/adr/entries/` |
 | 4 | Qualification records under `docs/project/maintainers/qualification/` |
 | 5 | Historical snapshots (explicit banner; do not override 1–3) |
@@ -34,7 +34,7 @@ Observability addresses this through canonical identity **recording** on `Runtim
 
 ## Platform Operational Spine
 
-One **platform operational spine** — not a single component — composed of Evidence Plane, shared factual reconstruction, and diagnostic interpretation:
+One **platform operational spine** - not a single component - composed of Evidence Plane, shared factual reconstruction, and diagnostic interpretation:
 
 ```text
 Applications · Scenarios · Workers · Hosted APIs · Background execution
@@ -53,7 +53,7 @@ Central Diagnostics (interpretation only)
         ↓
 Problem persistence
         ↓
-DiagnosticReadService (operator read models — adoption varies by host)
+DiagnosticReadService (operator read models - adoption varies by host)
 ```
 
 **Ownership boundaries:**
@@ -67,7 +67,7 @@ Operators → read derived diagnostic state (HTTP/dashboard exposure is host-spe
 OTLP / Datadog / external vendor → derived export only
 ```
 
-**Adoption truth (qualified surfaces):** all currently qualified **production-capable** application surfaces use the shared spine at **factory composition** (**PRODUCT factory BYPASS = 0** — not a claim that every runtime entry path is globally proven). **OBS-DIAG-X3A:** worker/background and harness CLI surfaces are discovered via typed execution-surface contracts (`BootstrapSurfaceKind.WORKER_BACKGROUND`, harness `build_harness_host_runtime` entries); qualification registry integrity and manifest/profile classification parity are enforced before coverage comparison (see [`OBS_DIAG_UNIVERSAL_SURFACE_ANTIDRIFT_X3A.md`](../maintainers/audits/OBS_DIAG_UNIVERSAL_SURFACE_ANTIDRIFT_X3A.md)). **Initialized scenario surfaces = 4** via `discover_initialized_scenario_slugs` (`ai_incident_investigation` EXECUTABLE, `indirect_prompt_injection` EXECUTABLE, `enterprise_payment_uncertainty_recovery` IMPLEMENTATION_INITIALIZED, `verified_product_identification` IMPLEMENTATION_INITIALIZED); design-only packages are **NOT_APPLICABLE** until `IMPLEMENTATION_INITIALIZED`. **OBS-UNIVERSAL-SPINE-E2E:** async worker ingress → `execute_logical_task` → `UnifiedTaskRunner` → terminal diagnostics is **P3 PROVEN** (`tests/integration/runtime/test_obs_universal_spine_async_e2e.py`). **OBS-DIAG-X4:** Kafka → worker → execution → diagnostics as **one** P4 external spine is **PROVEN** (`tests/integration/runtime/test_obs_universal_spine_cross_process_x4_e2e.py`). **Global entry-path zero-bypass** is **PROVEN** (OBS-DIAG-X3/X3A). **LAB / DEBUG** paths may use explicit non-production exceptions — not the canonical authoring path.
+**Adoption truth (qualified surfaces):** all currently qualified **production-capable** application surfaces use the shared spine at **factory composition** (**PRODUCT factory BYPASS = 0** - not a claim that every runtime entry path is globally proven). **OBS-DIAG-X3A:** worker/background and harness CLI surfaces are discovered via typed execution-surface contracts (`BootstrapSurfaceKind.WORKER_BACKGROUND`, harness `build_harness_host_runtime` entries); qualification registry integrity and manifest/profile classification parity are enforced before coverage comparison (see [`OBS_DIAG_UNIVERSAL_SURFACE_ANTIDRIFT_X3A.md`](../maintainers/audits/OBS_DIAG_UNIVERSAL_SURFACE_ANTIDRIFT_X3A.md)). **Initialized scenario surfaces = 4** via `discover_initialized_scenario_slugs` (`ai_incident_investigation` EXECUTABLE, `indirect_prompt_injection` EXECUTABLE, `enterprise_payment_uncertainty_recovery` IMPLEMENTATION_INITIALIZED, `verified_product_identification` IMPLEMENTATION_INITIALIZED); design-only packages are **NOT_APPLICABLE** until `IMPLEMENTATION_INITIALIZED`. **OBS-UNIVERSAL-SPINE-E2E:** async worker ingress → `execute_logical_task` → `UnifiedTaskRunner` → terminal diagnostics is **P3 PROVEN** (`tests/integration/runtime/test_obs_universal_spine_async_e2e.py`). **OBS-DIAG-X4:** Kafka → worker → execution → diagnostics as **one** P4 external spine is **PROVEN** (`tests/integration/runtime/test_obs_universal_spine_cross_process_x4_e2e.py`). **Global entry-path zero-bypass** is **PROVEN** (OBS-DIAG-X3/X3A). **LAB / DEBUG** paths may use explicit non-production exceptions - not the canonical authoring path.
 
 **Meta-architecture (frozen):** [`UNIFIED_EXECUTION_ARCHITECTURE.md`](UNIFIED_EXECUTION_ARCHITECTURE.md) - semantic authority for execution identity and lifecycle. [`UNIFIED_EXECUTION_RUNTIME.md`](UNIFIED_EXECUTION_RUNTIME.md) · [`NEXUS_EXECUTION_FLOW.md`](NEXUS_EXECUTION_FLOW.md) · [`ORCHESTRATION.md`](ORCHESTRATION.md) are synchronized domain authorities. **Central diagnostics** canonical entry point: [`DIAGNOSTICS.md`](DIAGNOSTICS.md). This document owns HOS, persistence, journal, and export; DIAG slice detail below links to that entry point.
 
@@ -91,7 +91,7 @@ DIAG interprets that evidence
 
 **Frozen principle:** Observability records execution truth; it does not invent execution truth.
 
-## OBS-REBASE-1 — Platform SSOT (frozen 2026-09-13)
+## OBS-REBASE-1 - Platform SSOT (frozen 2026-09-13)
 
 Canonical rule for the whole platform:
 
@@ -117,9 +117,9 @@ NO DUPLICATE AUTHORITIES. NO PARALLEL SOURCES OF TRUTH.
 | **Observability / Evidence Plane** | Canonical execution evidence; `RuntimeEvent`; persistence boundary; `ExecutionEventPosition`; journal/read projections; typed correlation; causal + functional evidence **facts**; tracing **contracts**; redaction/export; external telemetry **projection**; factual historical views with explicit completeness/provenance | Execution control; retries/resume; Decision lifecycle; failure/root-cause classification; Problem lifecycle; automatic repair of missing facts; AI as canonical truth |
 | **Central Diagnostics** | Deterministic interpretation; lifecycle anomaly analysis; failure boundaries; findings; `Problem` lifecycle; operator diagnostic views | `ExecutionId` minting; Execution Tree authority; evidence recording; tracing infrastructure; competing reconstruction SSOT |
 
-**Decision ↔ Observability:** Decision owns semantic decision truth. Observability owns audit evidence and references (`DecisionId`, version, resolution, verification, governance/HITL outcome, correlated `ExecutionId`) — **not** a second decision state machine.
+**Decision ↔ Observability:** Decision owns semantic decision truth. Observability owns audit evidence and references (`DecisionId`, version, resolution, verification, governance/HITL outcome, correlated `ExecutionId`) - **not** a second decision state machine.
 
-**Reliability ↔ Observability:** Reliability owns recovery semantics. Observability records what occurred. Diagnostics interprets anomalies — **no** OBS recovery/resolution engine.
+**Reliability ↔ Observability:** Reliability owns recovery semantics. Observability records what occurred. Diagnostics interprets anomalies - **no** OBS recovery/resolution engine.
 
 ### Source-of-truth matrix
 
@@ -134,14 +134,14 @@ NO DUPLICATE AUTHORITIES. NO PARALLEL SOURCES OF TRUTH.
 | Decision semantics | Decision System |
 | Authorization | Governance / HITL |
 | Reliability recovery semantics | Enterprise Reliability |
-| Functional evidence facts | Evidence Plane (`intergrax.contracts.functional_evidence` — OBS records; DIAG consumes) |
+| Functional evidence facts | Evidence Plane (`intergrax.contracts.functional_evidence` - OBS records; DIAG consumes) |
 | Causal relationships | Evidence Plane (`PlatformCausalEvidence`) |
 | Factual reconstruction | **Evidence Plane (semantic and physical owner)** | `intergrax.runtime.observability.reconstruction` (**OBS-RECONSTRUCTION-1** closed) |
 | Diagnostic interpretation | Central Diagnostics |
 | Problem lifecycle | Central Diagnostics |
 | Plane B operational detail | `intergrax.contracts.tracing` (`TraceEvent`) |
 | Vendor telemetry | Never canonical |
-| Runtime invariant evaluation | **GAP** — dedicated Runtime Invariant Service (Initiative N); **not** Observability, **not** Central Diagnostics |
+| Runtime invariant evaluation | **GAP** - dedicated Runtime Invariant Service (Initiative N); **not** Observability, **not** Central Diagnostics |
 
 ### Cross-system concern ownership (CURRENT)
 
@@ -157,7 +157,7 @@ NO DUPLICATE AUTHORITIES. NO PARALLEL SOURCES OF TRUTH.
 | Authorization | Governance / HITL |
 | Runtime invariants | Separate service / **GAP** (Initiative N) |
 
-**Contract-first (platform invariant):** consumers depend on platform contracts (`RuntimeEventPersistence`, `ObservabilityExporter`, `EvidencePersistencePort`, journal/read projections) — not on Mongo, Elasticsearch, OTLP SDKs, or other vendor implementations as semantic owners.
+**Contract-first (platform invariant):** consumers depend on platform contracts (`RuntimeEventPersistence`, `ObservabilityExporter`, `EvidencePersistencePort`, journal/read projections) - not on Mongo, Elasticsearch, OTLP SDKs, or other vendor implementations as semantic owners.
 
 ### Frozen core contract vs adoption / projection gaps
 
@@ -165,9 +165,9 @@ Do **not** label the frozen **`RuntimeEvent` five-ID contract** as `PARTIAL` bec
 
 | Layer | Status |
 | ----- | ------ |
-| **Frozen core contract** | `RuntimeEvent` requires `TaskId`, `RunId`, `AttemptId`, `ExecutionId`, `EventId` — **canonical type:** `intergrax/contracts/runtime_event.py` (legacy import path `intergrax/runtime/events/runtime_event.py` is a **passive** re-export of the same class; it must not register callbacks or mutate contract behavior at import time) |
-| **RuntimeEvent metadata (R2)** | **Contract-owned deterministic defaults:** spine `event_kind`, `event_category`, and `ops_hint` are normalized in `model_post_init` from `intergrax.contracts.spine_event_metadata` + `category_for_event_kind` — **no** global enricher, **no** import-order side effects. **Runtime event catalog** (`intergrax/runtime/events/event_catalog.py`) remains **runtime policy** for retention, sampling, payload schema ids, and bus gates; it reads the same spine metadata tables from contracts (single source of truth). |
-| **Emit-path / writer coverage** | Qualified separately — **OBS-COVERAGE-1** (not every legacy producer may be certified on every path) |
+| **Frozen core contract** | `RuntimeEvent` requires `TaskId`, `RunId`, `AttemptId`, `ExecutionId`, `EventId` - **canonical type:** `intergrax/contracts/runtime_event.py` (legacy import path `intergrax/runtime/events/runtime_event.py` is a **passive** re-export of the same class; it must not register callbacks or mutate contract behavior at import time) |
+| **RuntimeEvent metadata (R2)** | **Contract-owned deterministic defaults:** spine `event_kind`, `event_category`, and `ops_hint` are normalized in `model_post_init` from `intergrax.contracts.spine_event_metadata` + `category_for_event_kind` - **no** global enricher, **no** import-order side effects. **Runtime event catalog** (`intergrax/runtime/events/event_catalog.py`) remains **runtime policy** for retention, sampling, payload schema ids, and bus gates; it reads the same spine metadata tables from contracts (single source of truth). |
+| **Emit-path / writer coverage** | Qualified separately - **OBS-COVERAGE-1** (not every legacy producer may be certified on every path) |
 | **ADOPTION / PROJECTION GAP** | Unified Run Journal, DIAG read models, export envelopes, or carriers that omit `ExecutionId` / Execution Tree fields |
 
 ### Anti-duplication matrix (forbidden)
@@ -200,7 +200,7 @@ Observability → records facts (must not depend on DIAG for evidence **contract
 Diagnostics → consumes evidence + shared factual reconstruction
 ```
 
-**Functional evidence (OBS-FUNCTIONAL-CONTRACTS-1 / R1):** Contracts belong to the Evidence Plane (`intergrax.contracts.functional_evidence`, `platform_functional_evidence.v2`, five-ID `PipelineEvidenceScope`). Provider implementations are pluggable behind `FunctionalEvidencePersistence` under `intergrax.runtime.observability.functional_evidence` (composition via `wire_functional_evidence_runtime(persistence=...)`). Observability runtime consumes the port only — it does **not** import `runtime.diagnostics.*` for functional evidence. Diagnostics is a consumer/interpreter of evidence, not owner of contracts or providers. Query pagination order uses `(recorded_at, evidence_id)` — stable pagination, not execution/causal authority. **OBS → DIAG reconstruction import debt = CLOSED** (**OBS-RECONSTRUCTION-1**).
+**Functional evidence (OBS-FUNCTIONAL-CONTRACTS-1 / R1):** Contracts belong to the Evidence Plane (`intergrax.contracts.functional_evidence`, `platform_functional_evidence.v2`, five-ID `PipelineEvidenceScope`). Provider implementations are pluggable behind `FunctionalEvidencePersistence` under `intergrax.runtime.observability.functional_evidence` (composition via `wire_functional_evidence_runtime(persistence=...)`). Observability runtime consumes the port only - it does **not** import `runtime.diagnostics.*` for functional evidence. Diagnostics is a consumer/interpreter of evidence, not owner of contracts or providers. Query pagination order uses `(recorded_at, evidence_id)` - stable pagination, not execution/causal authority. **OBS → DIAG reconstruction import debt = CLOSED** (**OBS-RECONSTRUCTION-1**).
 
 ### Factual reconstruction vs diagnostic interpretation
 
@@ -211,31 +211,31 @@ Shared factual reconstruction (deterministic, completeness-explicit)
         ├── Central Diagnostics (LifecycleAnomalyAnalyzer, DiagnosticAssessmentBuilder, …)
         ├── AsOf / RunExecutionAsOfProjection (pure reducers on journal prefix)
         ├── Audit / operator factual tooling
-        └── Historical execution at E — **OBS-ASOF-REBASE** (closed); E+K/V/S composition — **OBS-BITEMP-REBASE**
+        └── Historical execution at E - **OBS-ASOF-REBASE** (closed); E+K/V/S composition - **OBS-BITEMP-REBASE**
 ```
 
 | Component | Factual | Diagnostic |
 | --------- | ------- | ---------- |
-| `ExecutionReconstructor` → `ExecutionReconstruction` | Yes — journal + causal + optional lineage; no root cause | No |
+| `ExecutionReconstructor` → `ExecutionReconstruction` | Yes - journal + causal + optional lineage; no root cause | No |
 | `LifecycleAnomalyAnalyzer` | Invariant violations on facts only | Boundary toward interpretation |
 | `DiagnosticAssessmentBuilder` / `ProblemLifecycleEngine` | Uses reconstruction input | Yes |
 | `reconstruct_run_execution_as_of` | Yes | No |
-| `HistoricalReconstructionService` | Yes — composes E/K views | No |
+| `HistoricalReconstructionService` | Yes - composes E/K views | No |
 
 **Verdict (OBS-REBASE-1):** Factual reconstruction is **not** DIAG-only semantically. **Do not** add a second reconstructor. **OBS-RECONSTRUCTION-1** relocated the shared factual core to `intergrax.runtime.observability.reconstruction`; DIAG remains interpretation-only consumers.
 
-## OBS-BOUNDARY-1 — Evidence / reconstruction / diagnostics ownership freeze (closed 2026-09-13)
+## OBS-BOUNDARY-1 - Evidence / reconstruction / diagnostics ownership freeze (closed 2026-09-13)
 
 Code audit (bounded read scope) confirms one semantic authority per concern. This slice **freezes** boundaries; it does **not** relocate packages or neutralize contracts.
 
 ```text
 FACT PRODUCER (Execution · scenarios · applications)
         ↓
-EVIDENCE (Observability / Evidence Plane — record · persist · order · correlate)
+EVIDENCE (Observability / Evidence Plane - record · persist · order · correlate)
         ↓
-FACTUAL RECONSTRUCTION (shared deterministic rebuild — today `ExecutionReconstructor` + `HistoricalReconstructionService`)
+FACTUAL RECONSTRUCTION (shared deterministic rebuild - today `ExecutionReconstructor` + `HistoricalReconstructionService`)
         ↓
-DIAGNOSTIC INTERPRETATION (Central Diagnostics — findings · Problems · operator views)
+DIAGNOSTIC INTERPRETATION (Central Diagnostics - findings · Problems · operator views)
 ```
 
 | Layer | Semantic owner | Physical package |
@@ -255,9 +255,9 @@ DIAGNOSTIC INTERPRETATION (Central Diagnostics — findings · Problems · opera
 
 **TRACE-ASOF-3 / TRACE-ASOF-4 / TRACE-BITEMP-4:** Shared reconstruction **package** placement closed (**OBS-RECONSTRUCTION-1**). **OBS-ASOF-REBASE** closes the canonical **E-axis** historical execution query path (journal prefix + shared `ExecutionReconstructor` + optional `ExecutionLineageReader`). **OBS-BITEMP-REBASE** closes full **E/K/V/S** temporal composition without axis mixing (2026-09-15). **TRACE-ASOF-3** → **NOT REQUIRED** (conditional materialization; logical rebuild at E is sufficient). **TRACE-ASOF-4** unblocked for typed public query surfaces that delegate to the same canonical path.
 
-## OBS-ASOF-REBASE — Historical execution query rebase (closed 2026-09-15)
+## OBS-ASOF-REBASE - Historical execution query rebase (closed 2026-09-15)
 
-**Goal:** All historical execution views at explicit **E** compose only from canonical positioned `RuntimeEvent` evidence, optional Execution Tree facts via `ExecutionLineageReader`, shared factual reconstruction, and inclusive `AsOfBoundary` — without DIAG-owned history, timestamp-boundary selection, or duplicate reconstructors.
+**Goal:** All historical execution views at explicit **E** compose only from canonical positioned `RuntimeEvent` evidence, optional Execution Tree facts via `ExecutionLineageReader`, shared factual reconstruction, and inclusive `AsOfBoundary` - without DIAG-owned history, timestamp-boundary selection, or duplicate reconstructors.
 
 **Canonical read path:**
 
@@ -278,11 +278,11 @@ HistoricalReconstructionService.reconstruct (E + K + bitemporal query compositio
 | `load_positioned_run_journal_through` | Prefix completeness + exact boundary existence | Evidence / journal (R2) |
 | `reconstruct_run_execution_as_of` | Run lifecycle projection at **E** | Evidence / as-of reducer |
 | `ExecutionReconstructor` | Factual execution + attempts + causal join at **E** | `runtime.observability.reconstruction` |
-| `HistoricalReconstructionService` | Composition only — not a second reconstructor | Observability |
+| `HistoricalReconstructionService` | Composition only - not a second reconstructor | Observability |
 
-**Frozen semantics:** READ ONLY · DERIVED · DETERMINISTIC · NON-AUTHORITATIVE. Same `AsOfBoundary` remains stable after later appends (append immunity). Fail-closed on scope mismatch, missing boundary, truncated prefix. **E** authority is `ExecutionEventPosition` only — not `timestamp` / `recorded_at` / `created_at`. **K** / valid time / system time are separate axes — certified under **OBS-BITEMP-REBASE** (below).
+**Frozen semantics:** READ ONLY · DERIVED · DETERMINISTIC · NON-AUTHORITATIVE. Same `AsOfBoundary` remains stable after later appends (append immunity). Fail-closed on scope mismatch, missing boundary, truncated prefix. **E** authority is `ExecutionEventPosition` only - not `timestamp` / `recorded_at` / `created_at`. **K** / valid time / system time are separate axes - certified under **OBS-BITEMP-REBASE** (below).
 
-## OBS-BITEMP-REBASE — E/K/V/S Temporal Coordinate (closed 2026-09-15)
+## OBS-BITEMP-REBASE - E/K/V/S Temporal Coordinate (closed 2026-09-15)
 
 **Goal:** Execution history (**E**), knowledge revision order (**K**), domain valid time (**V**), and platform system time (**S**) are four independent, explicitly typed axes. Ordering on one axis does not establish ordering on another. Canonical historical queries never infer E/K/V/S from timestamps, `recorded_at`, or implicit “now”.
 
@@ -320,23 +320,23 @@ K prefix (records_through watermark) → V/S admissibility (revision_admissible_
 
 **Architecture gates:** `tests/unit/runtime/architecture/test_obs_bitemp_rebase_architecture.py`, `test_obs_bitemp_rebase_qualification.py`, plus NPSC-5F/R4 and OBS-ASOF-REBASE suites. Lineage at **E** remains **OBS-ASOF-REBASE-R1** (`test_obs_asof_rebase_r1_lineage_integrity.py`).
 
-**TRACE-BITEMP-4 decision:** **CONDITIONAL** — thin public typed surface only if a caller cannot use `ExecutionHistoricalReconstructionRequest` + `HistoricalReconstructionService` directly; no second composition core.
+**TRACE-BITEMP-4 decision:** **CONDITIONAL** - thin public typed surface only if a caller cannot use `ExecutionHistoricalReconstructionRequest` + `HistoricalReconstructionService` directly; no second composition core.
 
 **Architecture gates:** `tests/unit/runtime/architecture/test_obs_asof_rebase_architecture.py`, `test_obs_asof_rebase_qualification.py`, existing TRACE-ASOF-1/2 and NPSC-5F/R4 suites.
 
-**TRACE-ASOF-3 decision:** **NOT REQUIRED** — no measurable need for materialized projection revisions when logical rebuild from positioned evidence is canonical and certified.
+**TRACE-ASOF-3 decision:** **NOT REQUIRED** - no measurable need for materialized projection revisions when logical rebuild from positioned evidence is canonical and certified.
 
 ### E-Scoped Lineage Semantics (OBS-ASOF-REBASE-R1)
 
-**Authority:** Execution owns durable lineage writes (`ExecutionLineagePersistence`); Evidence Plane reads via neutral ports only — Observability does not mint `ExecutionId` / `AttemptId` / `ExecutionEventPosition`.
+**Authority:** Execution owns durable lineage writes (`ExecutionLineagePersistence`); Evidence Plane reads via neutral ports only - Observability does not mint `ExecutionId` / `AttemptId` / `ExecutionEventPosition`.
 
 **At explicit `execution_as_of` (inclusive `AsOfBoundary`):**
 
 | Capability | Behavior |
 | ---------- | -------- |
-| `ExecutionLineageReader` only (current run snapshot) | Lineage enrichment is **disabled** — discovery metadata `NOT_APPLICABLE`; attempts come from RuntimeEvent prefix ± causal evidence only. Current lineage is **never** merged silently. |
-| `ExecutionLineageAsOfReader` injected alongside | Provider returns `reader_at_execution_boundary(boundary)` — facts must be bound to **E** at write time (no `discovery_position` / `admission_position` treated as `ExecutionEventPosition` without formal mapping). |
-| No lineage configured | Unchanged — no discovery metadata. |
+| `ExecutionLineageReader` only (current run snapshot) | Lineage enrichment is **disabled** - discovery metadata `NOT_APPLICABLE`; attempts come from RuntimeEvent prefix ± causal evidence only. Current lineage is **never** merged silently. |
+| `ExecutionLineageAsOfReader` injected alongside | Provider returns `reader_at_execution_boundary(boundary)` - facts must be bound to **E** at write time (no `discovery_position` / `admission_position` treated as `ExecutionEventPosition` without formal mapping). |
+| No lineage configured | Unchanged - no discovery metadata. |
 
 **Current reconstruction (`execution_as_of is None`):** full run-level `ExecutionLineageReader` + discovery snapshot semantics unchanged.
 
@@ -377,18 +377,18 @@ Reference: VPI `platform_proofs/scenarios/verified_product_identification/applic
 
 | ID | Severity | Owner | Reason | Next task |
 | -- | -------- | ----- | ------ | --------- |
-| Causal `RuntimeExecutionRef` without `ExecutionId` | — | — | **Closed (OBS-CAUSAL-2)** — `platform_causal_evidence.v2` | — |
-| Functional evidence contracts live under `runtime.diagnostics` while OBS records | — | — | **Closed (OBS-FUNCTIONAL-CONTRACTS-1 / R1)** — `intergrax.contracts.functional_evidence` | — |
-| Emit-path `ExecutionId` coverage not fully certified on all paths | — | — | **Closed (OBS-COVERAGE-1 / R1)** — mandatory `pytest -m obs_coverage_p1` qualification | — |
-| `TraceEvent` correlates primarily via `run_id` | — | — | **Closed (OBS-TRACE-1)** — run-scoped Plane B; execution correlation via `RuntimeEvent` / lineage | — |
-| OBS → DIAG imports for reconstruction (functional evidence moved) | — | — | **Closed (OBS-RECONSTRUCTION-1 / OBS-DIAG-CONFORMANCE-R1)** | — |
-| `ExecutionReconstructor` package placement under `diagnostics` | — | — | **Closed (OBS-RECONSTRUCTION-1)** — `runtime.observability.reconstruction` | — |
+| Causal `RuntimeExecutionRef` without `ExecutionId` | - | - | **Closed (OBS-CAUSAL-2)** - `platform_causal_evidence.v2` | - |
+| Functional evidence contracts live under `runtime.diagnostics` while OBS records | - | - | **Closed (OBS-FUNCTIONAL-CONTRACTS-1 / R1)** - `intergrax.contracts.functional_evidence` | - |
+| Emit-path `ExecutionId` coverage not fully certified on all paths | - | - | **Closed (OBS-COVERAGE-1 / R1)** - mandatory `pytest -m obs_coverage_p1` qualification | - |
+| `TraceEvent` correlates primarily via `run_id` | - | - | **Closed (OBS-TRACE-1)** - run-scoped Plane B; execution correlation via `RuntimeEvent` / lineage | - |
+| OBS → DIAG imports for reconstruction (functional evidence moved) | - | - | **Closed (OBS-RECONSTRUCTION-1 / OBS-DIAG-CONFORMANCE-R1)** | - |
+| `ExecutionReconstructor` package placement under `diagnostics` | - | - | **Closed (OBS-RECONSTRUCTION-1)** - `runtime.observability.reconstruction` | - |
 
-## OBS-FINAL-CERTIFICATION — Enterprise closure (2026-09-16)
+## OBS-FINAL-CERTIFICATION - Enterprise closure (2026-09-16)
 
-**Verdict:** **PASS — ENTERPRISE CERTIFIED** on exact committed SHA recorded in [`docs/project/maintainers/qualification/OBS_FINAL_ENTERPRISE_CERTIFICATION.md`](../maintainers/qualification/OBS_FINAL_ENTERPRISE_CERTIFICATION.md).
+**Verdict:** **PASS - ENTERPRISE CERTIFIED** on exact committed SHA recorded in [`docs/project/maintainers/qualification/OBS_FINAL_ENTERPRISE_CERTIFICATION.md`](../maintainers/qualification/OBS_FINAL_ENTERPRISE_CERTIFICATION.md).
 
-> **Scope label (EQO-A remediation note, as of 2026-11-16):** domain-ledger / scoped certification — feature-local, not IIAC certified; no independent-audit artefact located (the record itself ends with "OBSERVABILITY ROADMAP = CLOSED (enterprise certification subject to independent audit)"). Roadmap and freeze coverage: stages `HARNESS-W5`, `TRACE-X` and `CTRL-X` (CLOSED in the roadmap ledger); the freeze checklist rows FRZ-OBS-01..07 are OPEN. Not an ARCH-FREEZE closure.
+> **Scope label (EQO-A remediation note, as of 2026-11-16):** domain-ledger / scoped certification - feature-local, not IIAC certified; no independent-audit artefact located (the record itself ends with "OBSERVABILITY ROADMAP = CLOSED (enterprise certification subject to independent audit)"). Roadmap and freeze coverage: stages `HARNESS-W5`, `TRACE-X` and `CTRL-X` (CLOSED in the roadmap ledger); the freeze checklist rows FRZ-OBS-01..07 are OPEN. Not an ARCH-FREEZE closure.
 
 Mandatory proof: OBS architecture gate bundle + `pytest -m obs_coverage_p1` + scoped `obs_diag_conformance` / `obs_trace_1` paths (**0** failed). Full `tests/unit/runtime/architecture/` failures (**38**) contain **no** `test_obs_*` regressions; classified as non–Observability debt in the certification record.
 
@@ -396,7 +396,7 @@ Mandatory proof: OBS architecture gate bundle + `pytest -m obs_coverage_p1` + sc
 
 ### Evidence Plane freeze (NPSC-5F enterprise certification)
 
-**Evidence Plane responsibility:** the layer that **records and reconstructs execution facts** — durable `RuntimeEvent` evidence, chronological journal projection, governed export, and read-only historical reconstruction. It does **not** own execution lifecycle, agent decisions, replay, or storage vendor semantics.
+**Evidence Plane responsibility:** the layer that **records and reconstructs execution facts** - durable `RuntimeEvent` evidence, chronological journal projection, governed export, and read-only historical reconstruction. It does **not** own execution lifecycle, agent decisions, replay, or storage vendor semantics.
 
 ```text
 Evidence Producer (execution path)
@@ -423,8 +423,8 @@ Journal · Export · Reconstruction (read-only views)
 
 - **No replay** of execution from evidence stores as a substitute for live runtime control.
 - **No mutation of canonical history** (append-only evidence; idempotent `event_id` acceptance only).
-- **No direct storage coupling** on execution producers — `RuntimeEventBus` depends on `EvidencePersistencePort`, not concrete stores.
-- **No execution side effects** from evidence roots (`intergrax/runtime/events`, `intergrax/runtime/observability`, historical reconstruction contracts) — static gates in `testing_support/npsc5f_final_evidence_plane_ownership.py` and `tests/unit/runtime/architecture/test_npsc5f_enterprise_evidence_certification.py`.
+- **No direct storage coupling** on execution producers - `RuntimeEventBus` depends on `EvidencePersistencePort`, not concrete stores.
+- **No execution side effects** from evidence roots (`intergrax/runtime/events`, `intergrax/runtime/observability`, historical reconstruction contracts) - static gates in `testing_support/npsc5f_final_evidence_plane_ownership.py` and `tests/unit/runtime/architecture/test_npsc5f_enterprise_evidence_certification.py`.
 
 Qualification record: [`docs/project/maintainers/qualification/NPSC_5F_FINAL_EVIDENCE_PLANE_QUALIFICATION_AND_FREEZE.md`](../maintainers/qualification/NPSC_5F_FINAL_EVIDENCE_PLANE_QUALIFICATION_AND_FREEZE.md).
 
@@ -499,7 +499,7 @@ RuntimeEvent (canonical) → HOS → export boundary → provider adapter → OT
 </picture>
 </a>
 
-**Frozen observability spine (five-ID `RuntimeEvent` contract — CURRENT / implemented):**
+**Frozen observability spine (five-ID `RuntimeEvent` contract - CURRENT / implemented):**
 
 ```text
 Task
@@ -583,7 +583,7 @@ TaskId
         → EventId
 ```
 
-**CURRENT persisted event spine (frozen contract):** `TaskId` + `RunId` + `AttemptId` + `ExecutionId` + `EventId` on every canonical `RuntimeEvent`. Execution Tree lineage (`parent_execution_id`) is owned by execution contracts (`ExecutionLineage`, active execution context) — journal/tree **projections** may still be **ADOPTION / PROJECTION GAP**.
+**CURRENT persisted event spine (frozen contract):** `TaskId` + `RunId` + `AttemptId` + `ExecutionId` + `EventId` on every canonical `RuntimeEvent`. Execution Tree lineage (`parent_execution_id`) is owned by execution contracts (`ExecutionLineage`, active execution context) - journal/tree **projections** may still be **ADOPTION / PROJECTION GAP**.
 
 ```text
 Task
@@ -778,7 +778,7 @@ Observability owns observability signal/event semantics, canonical persisted evi
 | [**Integrations**](INTEGRATIONS.md) | Vendor backends are export sinks; Integrations do not own event semantics |
 | [**Reliability / HITL**](RELIABILITY_FAILURE_AND_HITL.md) | Reliability owns behavior; Observability owns evidence of retries, attempts, handoff, terminal reason |
 | [**Governed Execution**](GOVERNED_EXECUTION.md) | Governance authorizes; Observability records decision and provenance |
-| [**Decision System**](DECISION_SYSTEM.md) | Decision lifecycle and verification audit — Decision ID, Decision Version, lifecycle/verification events, resolution, authorization correlation; Observability **records**, does not own decision semantics; historical Critic snapshot: [`CRITIC_VERIFICATION.md`](CRITIC_VERIFICATION.md) |
+| [**Decision System**](DECISION_SYSTEM.md) | Decision lifecycle and verification audit - Decision ID, Decision Version, lifecycle/verification events, resolution, authorization correlation; Observability **records**, does not own decision semantics; historical Critic snapshot: [`CRITIC_VERIFICATION.md`](CRITIC_VERIFICATION.md) |
 
 ## Observability & Evaluation Control Plane (OECP)
 
@@ -807,7 +807,7 @@ Depth: [`satellites/OBSERVABILITY_extended_depth.md`](satellites/OBSERVABILITY_e
 | ID | Invariant |
 | -- | --------- |
 | **OBS-INV-001** | Observability records execution truth; it does not invent execution truth. |
-| **OBS-INV-002** | **CURRENT (frozen contract):** execution-scoped `RuntimeEvent` carries `TaskId`, `RunId`, `AttemptId`, `ExecutionId`, `EventId`. **Separate:** emit-path writer certification (**OBS-COVERAGE-1**); downstream projection adoption (**ADOPTION / PROJECTION GAP** — not a partial contract). |
+| **OBS-INV-002** | **CURRENT (frozen contract):** execution-scoped `RuntimeEvent` carries `TaskId`, `RunId`, `AttemptId`, `ExecutionId`, `EventId`. **Separate:** emit-path writer certification (**OBS-COVERAGE-1**); downstream projection adoption (**ADOPTION / PROJECTION GAP** - not a partial contract). |
 | **OBS-INV-003** | `parent_execution_id` (execution lineage) and `parent_event_id` (event causality) are distinct relation types - do not collapse or derive one from the other. |
 | **OBS-INV-004** | Observability projections/read models may project the Execution Tree but may not become competing identity/tree authority. |
 | **OBS-INV-005** | Canonical persisted evidence retains structural links to runtime identity; free-text/log heuristics are not identity authority. |
@@ -837,13 +837,13 @@ Canonical runtime identity invariants remain owned by UEA/UER - not duplicated h
 | Area | Frozen contract / TARGET | CURRENT (HEAD) |
 | ---- | ------------------------ | -------------- |
 | Identity spine | `TaskId` → `RunId` → `AttemptId` → `ExecutionId` → `EventId` | **CURRENT** on canonical `RuntimeEvent` + primary emit carriers (`EmitContext`, `RuntimeExecutionRef`) |
-| Execution Tree | `ExecutionId` + `parent_execution_id` - one canonical tree | Lineage on execution runtime/checkpoint contracts; journal/DIAG/export tree projections — **ADOPTION / PROJECTION GAP** |
-| `RuntimeEvent` IDs | Five-ID envelope + optional `parent_event_id` | **CURRENT** — five required fields on `RuntimeEvent`; `parent_execution_id` on lineage contracts (not the event envelope) |
+| Execution Tree | `ExecutionId` + `parent_execution_id` - one canonical tree | Lineage on execution runtime/checkpoint contracts; journal/DIAG/export tree projections - **ADOPTION / PROJECTION GAP** |
+| `RuntimeEvent` IDs | Five-ID envelope + optional `parent_event_id` | **CURRENT** - five required fields on `RuntimeEvent`; `parent_execution_id` on lineage contracts (not the event envelope) |
 | `RuntimeExecutionRef` | `TaskId` + `RunId` + `AttemptId` + `ExecutionId` | **CURRENT** (`platform_causal_evidence.v2` / causal plane) |
 | Causal evidence | Execution-scoped targets pin `ExecutionId` | **CURRENT** for v2 schema (**OBS-CAUSAL-2** closed) |
-| Journal / projections | Execution Tree projections derived from persisted evidence | Task/Run/Attempt/Event (+ Execution where adopted); full tree in journal — **ADOPTION / PROJECTION GAP** |
-| DIAG reconstruction | Event → Execution → parent Executions → Attempt → Run → Task | Run-scoped reconstruction primary; execution-aware operator surfaces — **ADOPTION / PROJECTION GAP** |
-| Emit-path writers | Every certified producer supplies full five-ID at boundary | **OBS-COVERAGE-1** — path-by-path qualification (not a contract rollback) |
+| Journal / projections | Execution Tree projections derived from persisted evidence | Task/Run/Attempt/Event (+ Execution where adopted); full tree in journal - **ADOPTION / PROJECTION GAP** |
+| DIAG reconstruction | Event → Execution → parent Executions → Attempt → Run → Task | Run-scoped reconstruction primary; execution-aware operator surfaces - **ADOPTION / PROJECTION GAP** |
+| Emit-path writers | Every certified producer supplies full five-ID at boundary | **OBS-COVERAGE-1** - path-by-path qualification (not a contract rollback) |
 | Background worker bootstrap | Same `ExecutionId` on transport redelivery of same logical work | `resolve_background_execution` mints **new `AttemptId` on every worker boundary** - **implementation debt** vs frozen UEA redelivery semantics |
 
 Do **not** claim a gap is fixed unless repository evidence at HEAD proves it.
@@ -873,7 +873,7 @@ See [Target vs current](#target-vs-current-identity-and-evidence). Primary: five
 
 ### 5. MIGRATION ORDER (high level)
 
-Foundational `ExecutionId` contract and required `RuntimeEvent.execution_id` are **CURRENT** — remaining work is adoption/convergence outside the frozen envelope:
+Foundational `ExecutionId` contract and required `RuntimeEvent.execution_id` are **CURRENT** - remaining work is adoption/convergence outside the frozen envelope:
 
 1. ~~Introduce canonical `ExecutionId` / `parent_execution_id` in execution contracts~~ → **DONE**
 2. ~~Require `ExecutionId` on canonical `RuntimeEvent`~~ → **DONE** (certify remaining emit paths under **OBS-COVERAGE-1**)
@@ -915,7 +915,7 @@ Foundational `ExecutionId` contract and required `RuntimeEvent.execution_id` are
 | `ExecutionReconstructionReader` + default `ExecutionReconstructor` | **Implemented / closed** |
 | Causal + functional evidence facts | **Implemented / closed** (contracts + providers) |
 | Terminal diagnostics integration path | **Implemented** (central spine; see DIAG qualification) |
-| Event delivery contracts (**ADR-OBS-005** / P1B-R3) | **Implemented** (Plane B boundary; OTLP wire typing partial — see ADR follow-up) |
+| Event delivery contracts (**ADR-OBS-005** / P1B-R3) | **Implemented** (Plane B boundary; OTLP wire typing partial - see ADR follow-up) |
 | Vendor export boundary | **Implemented** (derived only) |
 | Central diagnostics conformance (**OBS-DIAG-CONFORMANCE**) | **Closed** |
 
@@ -953,27 +953,27 @@ Foundational `ExecutionId` contract and required `RuntimeEvent.execution_id` are
 
 | ID | Limitation | Status |
 | -- | ---------- | ------ |
-| **DG-005** | Process-isolated writer / reader / diagnostics over shared durable `EvidencePersistencePort` (SQLite `sqlite-file` currently qualified; not multi-region/HA) | **PROVEN** — `test_obs_dg005_distributed_topology_qualification.py` |
-| **Async spine** | Kafka → worker → execution → diagnostics as **one** P4 external spine | **PROVEN** — OBS-DIAG-X4 `test_obs_universal_spine_cross_process_x4_e2e.py` (real broker + worker subprocess; in-process async remains **P3**) |
+| **DG-005** | Process-isolated writer / reader / diagnostics over shared durable `EvidencePersistencePort` (SQLite `sqlite-file` currently qualified; not multi-region/HA) | **PROVEN** - `test_obs_dg005_distributed_topology_qualification.py` |
+| **Async spine** | Kafka → worker → execution → diagnostics as **one** P4 external spine | **PROVEN** - OBS-DIAG-X4 `test_obs_universal_spine_cross_process_x4_e2e.py` (real broker + worker subprocess; in-process async remains **P3**) |
 | **HITL / restart** | pause / durable rebuild / resume → terminal diagnostics | **P3** in-process rebuild (`test_obs_universal_spine_hitl_restart_e2e.py`); **P4** real OS process pause/resume (OBS-DIAG-X4); **P4** resume diagnostic anomaly → durable Problem + fresh read (OBS-DIAG-X4A); external HITL vendor **NOT_PROVEN** (post-X5) |
-| **External providers (X5 / X5A)** | Platform export semantics vs catalog OTLP/collector adapters | **RECONCILED** — X5 + [`OBS_DIAG_PROVIDER_EVIDENCE_INTEGRITY_X5A.md`](../maintainers/audits/OBS_DIAG_PROVIDER_EVIDENCE_INTEGRITY_X5A.md) |
+| **External providers (X5 / X5A)** | Platform export semantics vs catalog OTLP/collector adapters | **RECONCILED** - X5 + [`OBS_DIAG_PROVIDER_EVIDENCE_INTEGRITY_X5A.md`](../maintainers/audits/OBS_DIAG_PROVIDER_EVIDENCE_INTEGRITY_X5A.md) |
 | **Operator read** | Central diagnostic **write** path qualified; HTTP/dashboard read exposure | **PARTIAL** (CORE READ **PROVEN**; universal host exposure **PARTIAL**) |
 | **Composition pluginability** | Engine ctor injection vs host replaceability | Engine **PROVEN**; standard host replaceability **PROVEN** (OBS-DIAG-X2 CLOSED) |
 | **Entry-path zero-bypass** | Beyond factory composition | **PROVEN** (OBS-DIAG-X3/X3A static + representative E2E) |
-| **Surface anti-drift** | New/reclassified production surfaces vs qualification inventory | **PROVEN** (OBS-DIAG-X3A — generic worker discovery + manifest classification gate) |
+| **Surface anti-drift** | New/reclassified production surfaces vs qualification inventory | **PROVEN** (OBS-DIAG-X3A - generic worker discovery + manifest classification gate) |
 | **OECP / OBS-VENDOR** | Evaluation control-plane + full vendor hardening | **PLANNED** / **OPEN** |
 
 ### Enterprise gap baseline (X1 → current)
 
 | Gap | Current status | Why not closed | Required closure task |
 | --- | -------------- | -------------- | --------------------- |
-| diagnostic composition replaceability | **PROVEN** | — | OBS-DIAG-X2 CLOSED |
-| canonical host one-resolution composition | **PROVEN** | — | OBS-DIAG-X2A + X2B CLOSED |
-| global entry-path zero-bypass proof | **PROVEN** | X3 gates + scenario/host E2E | — |
-| external Kafka full spine E2E | **PROVEN** | OBS-DIAG-X4 cross-process E2E | — |
+| diagnostic composition replaceability | **PROVEN** | - | OBS-DIAG-X2 CLOSED |
+| canonical host one-resolution composition | **PROVEN** | - | OBS-DIAG-X2A + X2B CLOSED |
+| global entry-path zero-bypass proof | **PROVEN** | X3 gates + scenario/host E2E | - |
+| external Kafka full spine E2E | **PROVEN** | OBS-DIAG-X4 cross-process E2E | - |
 | HITL full restart proof | **PROVEN (P4 OS process + X4A resume Problem)** | External HITL **vendor** service | OBS-DIAG-X5+ |
 | universal product/scenario E2E adoption | **PARTIAL** | 4 initialized; not all E2E/read | OBS-DIAG-X6 |
-| provider matrix (persistence / transport / telemetry) | **RECONCILED** | OBS-DIAG-X5A — export semantics qualified; catalog telemetry ADAPTER ONLY unless live proof | OBS-DIAG-X5A CLOSED |
+| provider matrix (persistence / transport / telemetry) | **RECONCILED** | OBS-DIAG-X5A - export semantics qualified; catalog telemetry ADAPTER ONLY unless live proof | OBS-DIAG-X5A CLOSED |
 | operator read universal exposure | **PARTIAL** | Host HTTP uneven | OBS-DIAG-X8 |
 | vendor hardening | **OPEN** / **PARTIAL** | OTLP slice only | OBS-DIAG-X9 |
 | OECP | **PLANNED** | Architecture only | OBS-ECP phases |
@@ -993,7 +993,7 @@ Full matrices: [`OBS_DIAG_UNIVERSAL_ENTERPRISE_GAP_BASELINE_X1.md`](../maintaine
 
 **Non-claims:** multi-region replication, network partition tolerance, geo-distributed ordering, HA failover, and cross-datacenter consistency are **not** certified by DG-005.
 
-**Harness:** `testing_support/obs_distributed_topology/` — topology orchestration depends only on qualification provider contracts (`EvidenceProviderDescriptor`, resolver/factory seam, `EvidencePersistencePort`). **SQLite file-backed adapter** (`sqlite-file`) is the **currently qualified** concrete provider; additional providers may bind the same contract without changing writer/reader/diagnostics roles. Child workers use git-archive exact-SHA imports.
+**Harness:** `testing_support/obs_distributed_topology/` - topology orchestration depends only on qualification provider contracts (`EvidenceProviderDescriptor`, resolver/factory seam, `EvidencePersistencePort`). **SQLite file-backed adapter** (`sqlite-file`) is the **currently qualified** concrete provider; additional providers may bind the same contract without changing writer/reader/diagnostics roles. Child workers use git-archive exact-SHA imports.
 
 | Role | Authority |
 | ---- | --------- |
@@ -1046,7 +1046,7 @@ Full matrices: [`OBS_DIAG_UNIVERSAL_ENTERPRISE_GAP_BASELINE_X1.md`](../maintaine
 | Delivery physical buffer (`EventDeliveryBufferPort`) | no | yes (mechanics only; QoS stays on policy/sink) |
 | Reconstruction implementation | no | yes via `ExecutionReconstructionReader` |
 
-Custom implementations **must** honor platform contracts — pluginability is not arbitrary semantics.
+Custom implementations **must** honor platform contracts - pluginability is not arbitrary semantics.
 
 ### Process-local delivery QoS (Plane B, non-canonical)
 
@@ -1060,15 +1060,15 @@ Delivery/export is **not** durable execution evidence. Canonical facts remain on
 
 **Capacity:** one FIFO `BoundedEventSink` worker drains a single bounded delivery buffer (`EventDeliveryPolicy.max_capacity`). Total process-local retained delivery backlog is **≤ `max_capacity`**. Physical storage/enqueue mechanics are owned by an injectable `EventDeliveryBufferPort` (default: `QueueBackedEventDeliveryBuffer`); QoS policy, admission accounting, shutdown linearization, and health remain owned by `EventDeliveryPolicy` / `BoundedEventSink`. `EventDeliveryPolicy.critical_reserved_capacity` plus `EventDeliveryAdmissionPolicyPort` cap how many slots `BEST_EFFORT` / `IMPORTANT` may occupy; **CRITICAL may use the reserved slots** so lower priorities cannot consume the entire buffer. Enterprise application wiring derives a default reserve when the profile omits an explicit value.
 
-**Non-critical admission (R1):** `BEST_EFFORT` and `IMPORTANT` share one non-critical quota authority inside `BoundedEventSink`. Non-critical admission is coordinated atomically across concurrent `BEST_EFFORT` and `IMPORTANT` publishers — lower-priority concurrent publishers cannot oversubscribe the configured non-critical quota. `IMPORTANT` waits within one bounded admission deadline (monotonic) for both quota availability and physical queue space; `BEST_EFFORT` never waits. Quota is released when a non-critical item leaves the delivery buffer (dequeue), not after downstream completion. Custom `EventDeliveryAdmissionPolicyPort` implementations remain supported; invalid `max_non_critical_buffered_events` results are rejected at sink construction.
+**Non-critical admission (R1):** `BEST_EFFORT` and `IMPORTANT` share one non-critical quota authority inside `BoundedEventSink`. Non-critical admission is coordinated atomically across concurrent `BEST_EFFORT` and `IMPORTANT` publishers - lower-priority concurrent publishers cannot oversubscribe the configured non-critical quota. `IMPORTANT` waits within one bounded admission deadline (monotonic) for both quota availability and physical queue space; `BEST_EFFORT` never waits. Quota is released when a non-critical item leaves the delivery buffer (dequeue), not after downstream completion. Custom `EventDeliveryAdmissionPolicyPort` implementations remain supported; invalid `max_non_critical_buffered_events` results are rejected at sink construction.
 
-**Admission vs shutdown (R2):** Under the quota coordination lock, each publisher must pass lifecycle checks (`stop`, worker liveness) **before** non-critical quota reservation or CRITICAL physical enqueue reservation. The admission linearization point is a successful reservation under that lock; shutdown linearization is `_stop.set()` under the same lock in `close()`. Publishers that lose the race are rejected (`REJECTED` / `DROPPED` per priority) and never enqueue. Publishers that win before shutdown may finish physical buffer insertion as pre-shutdown work; `close()` waits (bounded by `drain_shutdown_timeout_seconds`) for in-flight reservations to complete physical enqueue before enqueueing the shutdown marker, so no user item is ordered after the marker. The shutdown marker is never permitted to overtake a pre-shutdown admitted physical enqueue. Terminal worker failure uses the same lifecycle gate — no new admission after the worker is dead.
+**Admission vs shutdown (R2):** Under the quota coordination lock, each publisher must pass lifecycle checks (`stop`, worker liveness) **before** non-critical quota reservation or CRITICAL physical enqueue reservation. The admission linearization point is a successful reservation under that lock; shutdown linearization is `_stop.set()` under the same lock in `close()`. Publishers that lose the race are rejected (`REJECTED` / `DROPPED` per priority) and never enqueue. Publishers that win before shutdown may finish physical buffer insertion as pre-shutdown work; `close()` waits (bounded by `drain_shutdown_timeout_seconds`) for in-flight reservations to complete physical enqueue before enqueueing the shutdown marker, so no user item is ordered after the marker. The shutdown marker is never permitted to overtake a pre-shutdown admitted physical enqueue. Terminal worker failure uses the same lifecycle gate - no new admission after the worker is dead.
 
-**Pending enqueue shutdown (R3):** If pre-shutdown admitted physical enqueues do not complete before the shutdown deadline, `close()` fails closed: the sink is marked **unhealthy**, `EventDeliveryBoundaryError` is raised to the caller, the shutdown marker is **not** inserted, and downstream `close()` is not invoked as part of a successful shutdown path. Delivery shutdown failure remains a non-canonical transport failure — canonical execution evidence is unchanged.
+**Pending enqueue shutdown (R3):** If pre-shutdown admitted physical enqueues do not complete before the shutdown deadline, `close()` fails closed: the sink is marked **unhealthy**, `EventDeliveryBoundaryError` is raised to the caller, the shutdown marker is **not** inserted, and downstream `close()` is not invoked as part of a successful shutdown path. Delivery shutdown failure remains a non-canonical transport failure - canonical execution evidence is unchanged.
 
-**Scheduling / ordering:** **global FIFO** per sink instance (single consumer). Priority affects **admission and disposition**, not preemptive reordering of already-queued events. **Queued** CRITICAL traffic may therefore wait behind earlier lower-priority items (**queue head-of-line**). A **slow in-flight** `downstream.publish` still blocks the sole worker (**downstream HOL**) — not removed by admission reserve alone.
+**Scheduling / ordering:** **global FIFO** per sink instance (single consumer). Priority affects **admission and disposition**, not preemptive reordering of already-queued events. **Queued** CRITICAL traffic may therefore wait behind earlier lower-priority items (**queue head-of-line**). A **slow in-flight** `downstream.publish` still blocks the sole worker (**downstream HOL**) - not removed by admission reserve alone.
 
-**Shutdown:** `close()` sets stop under the admission coordination lock, wakes quota waiters, drains in-flight physical enqueue reservations within `drain_shutdown_timeout_seconds` (or fails closed on timeout per R3), enqueues a shutdown marker only after that drain succeeds, joins the worker, then closes downstream — fail-closed semantics unchanged for callers.
+**Shutdown:** `close()` sets stop under the admission coordination lock, wakes quota waiters, drains in-flight physical enqueue reservations within `drain_shutdown_timeout_seconds` (or fails closed on timeout per R3), enqueues a shutdown marker only after that drain succeeds, joins the worker, then closes downstream - fail-closed semantics unchanged for callers.
 
 Qualification: `tests/unit/runtime/observability/test_obs_delivery_qos_scale.py`.
 
@@ -1276,9 +1276,9 @@ The Harness Observability Spine (§3) is the write/read/export path; this sectio
 
 ### Process-local `RuntimeEventBus` history (OBS-RUNTIME-HISTORY-BOUNDS)
 
-`RuntimeEventBus.history` is **bounded or disabled** process-local diagnostic state. **Platform-owned retention** (`PlatformOwnedRuntimeEventHistoryBuffer`) is the sole owner of the retained event window (typically `deque(maxlen=capacity)` or disabled). Optional **`RuntimeEventHistoryStrategy`** plugins receive an immutable bounded snapshot via `on_history_window` after each platform update; they may project, filter, or notify but **must not** replace bus retention or serve as `RuntimeEventBus.history` authority. Policy wiring uses `RuntimeEventHistoryPolicy`; wire strategies with `history_strategy=`. The platform **strictly bounds memory retained by its local RuntimeEvent history**; arbitrary external in-process code remains responsible for its own unrelated memory usage. It is **not** canonical execution evidence. Full historical reads, reconstruction, and As-Of projection **must** use `EvidencePersistencePort` (and shared reconstruction readers) — not the bus snapshot. Local ring-buffer eviction **does not** delete persisted evidence and **must not** change publish/record persistence, delivery, or handler dispatch semantics.
+`RuntimeEventBus.history` is **bounded or disabled** process-local diagnostic state. **Platform-owned retention** (`PlatformOwnedRuntimeEventHistoryBuffer`) is the sole owner of the retained event window (typically `deque(maxlen=capacity)` or disabled). Optional **`RuntimeEventHistoryStrategy`** plugins receive an immutable bounded snapshot via `on_history_window` after each platform update; they may project, filter, or notify but **must not** replace bus retention or serve as `RuntimeEventBus.history` authority. Policy wiring uses `RuntimeEventHistoryPolicy`; wire strategies with `history_strategy=`. The platform **strictly bounds memory retained by its local RuntimeEvent history**; arbitrary external in-process code remains responsible for its own unrelated memory usage. It is **not** canonical execution evidence. Full historical reads, reconstruction, and As-Of projection **must** use `EvidencePersistencePort` (and shared reconstruction readers) - not the bus snapshot. Local ring-buffer eviction **does not** delete persisted evidence and **must not** change publish/record persistence, delivery, or handler dispatch semantics.
 
-`TaskExecutionMetrics.runtime_events` is the count of `RuntimeEvent` records **accepted by the bus** for the task result’s canonical `task_id` + `run_id` scope via `RuntimeEventBus.open_runtime_event_metric_scope` (closed when `handle_task` completes). The metric scope belongs to **one `handle_task` invocation**, is **explicitly propagated** through Nexus result assembly via typed `_handle_task_impl` calls (runtime signature inspection is prohibited), and is **not** stored on the shared `NexusLoop` instance. It is **not** `len(history)`, **not** a global `event_count` delta, and **not** a durable evidence count. `RuntimeEventBus.event_count` remains a process-wide diagnostic total only. **RuntimeEvent metric scopes are invocation-local and identity-scoped** (`task_id` + `run_id`); overlapping bus metric scopes remain isolated when multiple scopes are open. This observability contract **does not certify** full `NexusLoop` `handle_task` concurrency safety — other invocation-specific `NexusLoop` fields (for example `_current_task`, `_trace_emitter`, decision-exposure session state) remain shared mutable instance state outside this metric-scope guarantee (**remaining gap: NEXUS-HANDLETASK-CONCURRENCY-AUDIT**, Execution/Nexus ownership).
+`TaskExecutionMetrics.runtime_events` is the count of `RuntimeEvent` records **accepted by the bus** for the task result’s canonical `task_id` + `run_id` scope via `RuntimeEventBus.open_runtime_event_metric_scope` (closed when `handle_task` completes). The metric scope belongs to **one `handle_task` invocation**, is **explicitly propagated** through Nexus result assembly via typed `_handle_task_impl` calls (runtime signature inspection is prohibited), and is **not** stored on the shared `NexusLoop` instance. It is **not** `len(history)`, **not** a global `event_count` delta, and **not** a durable evidence count. `RuntimeEventBus.event_count` remains a process-wide diagnostic total only. **RuntimeEvent metric scopes are invocation-local and identity-scoped** (`task_id` + `run_id`); overlapping bus metric scopes remain isolated when multiple scopes are open. This observability contract **does not certify** full `NexusLoop` `handle_task` concurrency safety - other invocation-specific `NexusLoop` fields (for example `_current_task`, `_trace_emitter`, decision-exposure session state) remain shared mutable instance state outside this metric-scope guarantee (**remaining gap: NEXUS-HANDLETASK-CONCURRENCY-AUDIT**, Execution/Nexus ownership).
 
 **Cross-layer canon:** [`SYSTEM_INVARIANTS.md`](../technical/guides/SYSTEM_INVARIANTS.md) §7 · [`UNIFIED_EXECUTION_RUNTIME.md`](UNIFIED_EXECUTION_RUNTIME.md) §42.1 · [`NEXUS_EXECUTION_FLOW.md`](NEXUS_EXECUTION_FLOW.md) §12.2 · [`RELIABILITY_FAILURE_AND_HITL.md`](RELIABILITY_FAILURE_AND_HITL.md#attempt-ledger) · [`TOOLS.md`](TOOLS.md) · [`INTEGRATIONS.md`](INTEGRATIONS.md) · [`AGENT_CONTRACTS_AND_ASSEMBLY.md`](AGENT_CONTRACTS_AND_ASSEMBLY.md) §31 · [`CRITIC_VERIFICATION.md`](CRITIC_VERIFICATION.md#boundary-with-observability--evaluation-control-plane-oecp) · [`ADAPTIVE_HARNESS_INTELLIGENCE.md`](ADAPTIVE_HARNESS_INTELLIGENCE.md#governance-boundary) · [`ELASTIC_CAPACITY_AND_SCALING.md`](ELASTIC_CAPACITY_AND_SCALING.md#scaling-action-governance) · [`CODE_CRAFT.md`](CODE_CRAFT.md#codecraft-safety-boundary)
 
@@ -1334,7 +1334,7 @@ Harness Observability Spine (HOS)
 | Property | Requirement |
 |----------|-------------|
 | Scope | Meaningful **execution** transitions inside a Task → Run → Attempt lifecycle |
-| Identity | `event_id`, `task_id`, `run_id`, `attempt_id`, `execution_id` — all required on canonical `RuntimeEvent` (**CURRENT** frozen contract) |
+| Identity | `event_id`, `task_id`, `run_id`, `attempt_id`, `execution_id` - all required on canonical `RuntimeEvent` (**CURRENT** frozen contract) |
 | `AttemptId` semantics | One global try inside a Run; local tool/provider/step retries do **not** mint new `AttemptId` (frozen UEA) |
 | Persisted execution evidence | `RuntimeEventPersistence` is the canonical persisted evidence authority for accepted `RuntimeEvent`s; lifecycle facts originate from execution producers; Unified Run Journal reconstructs from persisted events |
 | Execution evidence persistence boundary | Execution producers (`RuntimeEventBus`) depend on `EvidencePersistencePort` only; `RuntimeEventPersistenceEvidenceAdapter` delegates to existing `RuntimeEventPersistence` backends without a second persistence flow; storage/provider failures are translated to `EvidencePersistenceBoundaryError` at the adapter and do not propagate as store-specific exceptions |
@@ -1539,7 +1539,7 @@ await reporter.report(
 - Do **not** turn every `RuntimeEvent` (or every `ObservabilityEmitter.emit_runtime`) into a `PlatformProblemSignal`.
 - Do **not** add `ObservabilityEmitter.emit_problem`, automatic global exception hooks, or `RuntimeEventBus` subscribers that auto-emit problems (deferred / out of scope for OBS-PROBLEM-3).
 
-**Code references:** Canonical contracts — `intergrax/contracts/platform_problem_signal.py` · `intergrax/contracts/functional_validation_evidence.py`. Runtime export/safety — `problem_export.py` · `problem_reporter.py` · `export_boundary.py` · `export_policy.py`. **Plan:** OBS-PROBLEM-3 in [`plan/OBSERVABILITY.md`](../maintainers/plans/OBSERVABILITY.md).
+**Code references:** Canonical contracts - `intergrax/contracts/platform_problem_signal.py` · `intergrax/contracts/functional_validation_evidence.py`. Runtime export/safety - `problem_export.py` · `problem_reporter.py` · `export_boundary.py` · `export_policy.py`. **Plan:** OBS-PROBLEM-3 in [`plan/OBSERVABILITY.md`](../maintainers/plans/OBSERVABILITY.md).
 
 ### DIAG subsystem (analytical over canonical evidence)
 
@@ -1606,7 +1606,7 @@ Transport redelivery alone must **not** create new runtime identity.
 | `RuntimeEventPersistence` | Canonical persisted evidence authority - accepted `RuntimeEvent` history with persistence-owned `ExecutionEventPosition` |
 | `CausalEvidencePersistence` | Canonical persisted relation evidence authority - immutable `PlatformCausalEvidence` linking transport to execution |
 
-**Derived read model (NOT persisted, NOT a source of truth):** `ExecutionReconstruction` is a **contract-owned** read model (`intergrax.contracts.execution_reconstruction`) computed at read time by `ExecutionReconstructor.reconstruct_execution(tenant_id, task_id, run_id)` (default implementation: `intergrax.runtime.observability.reconstruction`; **semantic owner:** Evidence Plane shared factual reconstruction — see [OBS-REBASE-1](#obs-rebase-1--platform-ssot-frozen-2026-09-13)). It joins causal evidence and positioned runtime events for one canonical execution scope. No diagnosis, anomaly classification, or root-cause semantics — factual reconstruction only. Diagnostics and `HistoricalReconstructionService` **consume** the contract read model; they do not own persisted evidence.
+**Derived read model (NOT persisted, NOT a source of truth):** `ExecutionReconstruction` is a **contract-owned** read model (`intergrax.contracts.execution_reconstruction`) computed at read time by `ExecutionReconstructor.reconstruct_execution(tenant_id, task_id, run_id)` (default implementation: `intergrax.runtime.observability.reconstruction`; **semantic owner:** Evidence Plane shared factual reconstruction - see [OBS-REBASE-1](#obs-rebase-1---platform-ssot-frozen-2026-09-13)). It joins causal evidence and positioned runtime events for one canonical execution scope. No diagnosis, anomaly classification, or root-cause semantics - factual reconstruction only. Diagnostics and `HistoricalReconstructionService` **consume** the contract read model; they do not own persisted evidence.
 
 **Ordering rules (do not mix):**
 
@@ -2236,8 +2236,8 @@ Meaningful runtime events **SHOULD** preserve all correlation identifiers availa
 | `task_id` (`TaskId`) | Work intent - **WHAT** task |
 | `run_id` (`RunId`) | One full governed lifecycle - **WHICH** run |
 | `attempt_id` (`AttemptId`) | One global try of the run - **WHICH** attempt |
-| `execution_id` (`ExecutionId`) | Independently schedulable work unit — **required** on canonical `RuntimeEvent` (**CURRENT**) |
-| `parent_execution_id` | Parent Execution in canonical Execution Tree; `None` for root — **CURRENT** on execution lineage contracts (`ExecutionLineage`, active execution context); not a substitute field on `RuntimeEvent` |
+| `execution_id` (`ExecutionId`) | Independently schedulable work unit - **required** on canonical `RuntimeEvent` (**CURRENT**) |
+| `parent_execution_id` | Parent Execution in canonical Execution Tree; `None` for root - **CURRENT** on execution lineage contracts (`ExecutionLineage`, active execution context); not a substitute field on `RuntimeEvent` |
 | `event_id` (`EventId`) | Unique runtime event - **WHICH** event |
 | `parent_event_id` | Causal parent **event** - event causality graph; **not** execution lineage |
 
@@ -2316,7 +2316,7 @@ Intergrax observability deliberately separates three planes (pattern: event sour
 | `task_id` | Logical work unit (user request scope) - **target:** `TaskId` |
 | `run_id` | Single execution of the task - **target:** `RunId`; whole-Run retry mints new `AttemptId` under same `RunId` (§5.4) |
 | `attempt_id` | Global try within the run - **target:** `AttemptId` on every canonical `RuntimeEvent` (§5) |
-| `execution_id` | Independently schedulable work unit — **required** on every canonical `RuntimeEvent` (**CURRENT**) |
+| `execution_id` | Independently schedulable work unit - **required** on every canonical `RuntimeEvent` (**CURRENT**) |
 | `correlation_id` | Cross-agent/tool operational chain (default: `task_id`) - not canonical lineage |
 | `parent_event_id` | Causal parent event (**target:** populated by `TraceScope`) - distinct from `parent_execution_id` |
 | `node_id` / `agent_id` / `step_id` | Graph and UAEP placement |
@@ -2611,10 +2611,10 @@ Replay semantics are attempt-scoped: reconstruction and as-of projections respec
 
 **TRACE-1A–TRACE-1C (Done / Closed)** delivered the strict journal on the harness path. Frozen five-ID `RuntimeEvent` and `RuntimeExecutionRef` are **CURRENT**. Remaining gaps are **adoption / implementation debt**, not contract rollback:
 
-- emit-path writer certification — **OBS-COVERAGE-1 Done** (P1 paths **PROVEN**; DG-005 cross-topology subsequently **PROVEN** under process-isolated qualification — see [DG-005 distributed topology](#dg-005-distributed-topology-qualification); multi-region/HA still **NOT_PROVEN**)
-- Unified Run Journal / export envelopes — Execution Tree fields (**ADOPTION / PROJECTION GAP**)
-- DIAG operator read models — execution-aware correlation on all surfaces (**ADOPTION / PROJECTION GAP**)
-- background worker bootstrap mints `AttemptId` on redelivery (UEA conflict — **implementation debt**)
+- emit-path writer certification - **OBS-COVERAGE-1 Done** (P1 paths **PROVEN**; DG-005 cross-topology subsequently **PROVEN** under process-isolated qualification - see [DG-005 distributed topology](#dg-005-distributed-topology-qualification); multi-region/HA still **NOT_PROVEN**)
+- Unified Run Journal / export envelopes - Execution Tree fields (**ADOPTION / PROJECTION GAP**)
+- DIAG operator read models - execution-aware correlation on all surfaces (**ADOPTION / PROJECTION GAP**)
+- background worker bootstrap mints `AttemptId` on redelivery (UEA conflict - **implementation debt**)
 - node/agent/correlation metadata exist but are not Execution identity
 
 Do **not** conflate **ADOPTION / PROJECTION GAP** with a partial frozen `RuntimeEvent` contract.
@@ -2682,7 +2682,7 @@ Manifest `PROVEN` labels in `COVERAGE_PATH_PROOFS` are **metadata only**; execut
 | P9 terminal ordering | ordering | persist terminal RE before DIAG dispatch | `test_obs_coverage_1_certification`, `test_obs_diag_port_1_gates` | **PROVEN** |
 | P10 failure facts | execution-scoped | canonical failure request IDs | `test_execution_failure_evidence_r2` | **PROVEN** |
 | P11 checkpoint / resume | execution-scoped | UEA resume semantics | partial lineage proofs + HITL spine P3 | **PARTIAL** |
-| P12 HITL interrupt | execution-scoped | same execution unless UEA forks | P3 in-process (`test_obs_universal_spine_hitl_restart_e2e.py`); P4 OS-process pause/resume (OBS-DIAG-X4); X4A resume `Problem`; external HITL vendor **NOT_PROVEN** | **PROVEN** (scoped — external HITL vendor **NOT_PROVEN**) |
+| P12 HITL interrupt | execution-scoped | same execution unless UEA forks | P3 in-process (`test_obs_universal_spine_hitl_restart_e2e.py`); P4 OS-process pause/resume (OBS-DIAG-X4); X4A resume `Problem`; external HITL vendor **NOT_PROVEN** | **PROVEN** (scoped - external HITL vendor **NOT_PROVEN**) |
 | DG-005 cross-topology | transport-/process-scoped | shared RE store host↔worker processes | `test_obs_dg005_distributed_topology_qualification.py` | **PROVEN** (scoped; not multi-region/HA) |
 | Host bootstrap failure | non-execution | typed subject, no `ExecutionId` | DG-001B architecture | **PROVEN** |
 
@@ -2694,7 +2694,7 @@ Manifest `PROVEN` labels in `COVERAGE_PATH_PROOFS` are **metadata only**; execut
 | `task_id` | Task lifecycle | `Task`, `RuntimeExecutionContext`, kernel context |
 | `run_id` | Run lifecycle | `ActiveExecutionIdentity`, `require_active_execution_identity()` |
 | `attempt_id` | Attempt lifecycle | `ActiveExecutionIdentity`, attempt boundaries on redelivery |
-| `execution_id` | Execution authority | `require_active_execution_id()`, `RuntimeExecutionContext`, validated evidence requests — **not** OBS mint |
+| `execution_id` | Execution authority | `require_active_execution_id()`, `RuntimeExecutionContext`, validated evidence requests - **not** OBS mint |
 
 ### RuntimeEvent writer audit (production)
 
@@ -2714,9 +2714,9 @@ Manifest `PROVEN` labels in `COVERAGE_PATH_PROOFS` are **metadata only**; execut
 | Gap | Severity | Follow-up |
 | --- | --- | --- |
 | DG-005 cross-topology RuntimeEvent persistence | P2 qualification | Separate qualification; not OBS-COVERAGE-1 blocker |
-| TraceEvent run-only Plane B | — closed | **OBS-TRACE-1** — **NOT REQUIRED** (no production Trace consumer needs attempt/execution on `TraceEvent`) |
+| TraceEvent run-only Plane B | - closed | **OBS-TRACE-1** - **NOT REQUIRED** (no production Trace consumer needs attempt/execution on `TraceEvent`) |
 | Reconstruction package placement | P1 architecture | **OBS-RECONSTRUCTION-1** |
-| DIAG cross-layer E2E conformance | P1 | **PASS / CLOSED (OBS-DIAG-CONFORMANCE + R1 contract boundary)** — `pytest -m obs_diag_conformance` |
+| DIAG cross-layer E2E conformance | P1 | **PASS / CLOSED (OBS-DIAG-CONFORMANCE + R1 contract boundary)** - `pytest -m obs_diag_conformance` |
 
 ### Architecture gates (OBS-COVERAGE-1)
 
@@ -2728,9 +2728,9 @@ Manifest `PROVEN` labels in `COVERAGE_PATH_PROOFS` are **metadata only**; execut
 
 ---
 
-## OBS-TRACE-1 Decision — Trace correlation (closed NOT REQUIRED)
+## OBS-TRACE-1 Decision - Trace correlation (closed NOT REQUIRED)
 
-**Status:** **Done / Closed** — `TraceEvent` remains **intentionally run-scoped** Plane B telemetry. Execution-level correlation belongs to **`RuntimeEvent`**, **Execution Lineage**, and shared factual reconstruction — not to duplicated fields on `TraceEvent`.
+**Status:** **Done / Closed** - `TraceEvent` remains **intentionally run-scoped** Plane B telemetry. Execution-level correlation belongs to **`RuntimeEvent`**, **Execution Lineage**, and shared factual reconstruction - not to duplicated fields on `TraceEvent`.
 
 **Qualification:** `uv run pytest tests/unit/runtime/observability/test_obs_trace_1_qualification.py -m obs_trace_1`
 
@@ -2744,10 +2744,10 @@ Manifest `PROVEN` labels in `COVERAGE_PATH_PROOFS` are **metadata only**; execut
 | `ts_utc` | yes | Wall-clock stamp (not execution position) |
 | `level`, `component`, `step`, `message` | yes | Diagnostic taxonomy + human-readable line |
 | `payload` | no | Typed `DiagnosticPayload` |
-| `tags` | no | JSON-safe attributes (`task_id`, `tenant_id`, … — not canonical ID substitutes) |
+| `tags` | no | JSON-safe attributes (`task_id`, `tenant_id`, … - not canonical ID substitutes) |
 | `artifact_refs` | no | Artifact pointers |
 
-**Scope verdict:** **run-scoped** with optional **task/tenant hints in `tags`** — **not** execution-scoped, **not** attempt-scoped on the contract.
+**Scope verdict:** **run-scoped** with optional **task/tenant hints in `tags`** - **not** execution-scoped, **not** attempt-scoped on the contract.
 
 ### Producer summary
 
@@ -2764,13 +2764,13 @@ Manifest `PROVEN` labels in `COVERAGE_PATH_PROOFS` are **metadata only**; execut
 
 | Consumer | Uses TraceEvent for | Run enough? | Attempt on TraceEvent? | Execution on TraceEvent? | Canonical alternative |
 | -------- | ------------------- | ----------- | ------------------------ | ------------------------ | --------------------- |
-| Unified Run Journal | — (excludes Plane B rows) | — | no | no | `RuntimeEvent` persistence |
-| Execution reconstruction / DIAG orchestration | — | — | no | no | `RuntimeEvent` + lineage |
+| Unified Run Journal | - (excludes Plane B rows) | - | no | no | `RuntimeEvent` persistence |
+| Execution reconstruction / DIAG orchestration | - | - | no | no | `RuntimeEvent` + lineage |
 | `trace_bridge` | mirror to bus | yes | **via active identity**, not TraceEvent field | same | `RuntimeEvent` |
 | Trace persistence / debug / metrics / replay | run telemetry | yes | no | no | optional journal from runtime store |
 | Journal OTLP export | parser + journal snapshot | yes | no | no | `build_unified_run_journal` |
 
-**Real consumer requiring stronger TraceEvent correlation:** **NO** — retry/parallel execution differentiation for **canonical** behavior is proven on **`RuntimeEvent`** (`test_task_trace_event_bus.py`, `test_ue_9b_runtime_event_execution_id.py`, OBS-COVERAGE-1 matrix), not on persisted `TraceEvent` rows.
+**Real consumer requiring stronger TraceEvent correlation:** **NO** - retry/parallel execution differentiation for **canonical** behavior is proven on **`RuntimeEvent`** (`test_task_trace_event_bus.py`, `test_ue_9b_runtime_event_execution_id.py`, OBS-COVERAGE-1 matrix), not on persisted `TraceEvent` rows.
 
 ### Architecture
 
@@ -2988,7 +2988,7 @@ Goals: projection history is not overwritten; operators can audit which revision
 
 ### 7.7 Relationship to bitemporal state (§8)
 
-As-of projections and bitemporal historical state answer **different questions**. Execution as-of at **E** is **implemented** (**OBS-ASOF-REBASE**). Full **E/K/V/S** composition is **implemented** (**OBS-BITEMP-REBASE**). **TRACE-ASOF-4** / **TRACE-BITEMP-4** are optional typed public query surfaces over the same canonical paths — not missing core semantics.
+As-of projections and bitemporal historical state answer **different questions**. Execution as-of at **E** is **implemented** (**OBS-ASOF-REBASE**). Full **E/K/V/S** composition is **implemented** (**OBS-BITEMP-REBASE**). **TRACE-ASOF-4** / **TRACE-BITEMP-4** are optional typed public query surfaces over the same canonical paths - not missing core semantics.
 
 ---
 
@@ -3990,7 +3990,7 @@ Module: `intergrax.contracts.bitemporal_knowledge`. Opt-in capability - **not** 
 | **I** Two distinct revisions concurrent | Distinct `K` values, deterministic tenant order | Advances only through finalized prefix | Independent keys | Auditable K1 → K2 order without timestamps |
 | **J** Terminal non-committed gap below later accepted revisions | Lower `K` stays `TERMINAL_NON_COMMITTED`; later `ACCEPTED` | Watermark **may** advance across the gap | n/a | Gap is classifiable, not invisible |
 
-**TRACE-BITEMP-2 boundary:** **Implemented** (canonical SQLite provider) — `CanonicalRevisionOrderingProvider` + `RevisionOrderingSQLiteStore` + `UnresolvedRevisionRecovery` + `open_revision_ordering_authority`. Known limitations: alternate providers not production-qualified (**TRACE-BITEMP-5**); **TRACE-BITEMP-4** / **TRACE-ASOF-4** public query APIs remain **conditional** product layers over **`HistoricalReconstructionService`** (core E/K/V/S composition **closed** under **OBS-BITEMP-REBASE**).
+**TRACE-BITEMP-2 boundary:** **Implemented** (canonical SQLite provider) - `CanonicalRevisionOrderingProvider` + `RevisionOrderingSQLiteStore` + `UnresolvedRevisionRecovery` + `open_revision_ordering_authority`. Known limitations: alternate providers not production-qualified (**TRACE-BITEMP-5**); **TRACE-BITEMP-4** / **TRACE-ASOF-4** public query APIs remain **conditional** product layers over **`HistoricalReconstructionService`** (core E/K/V/S composition **closed** under **OBS-BITEMP-REBASE**).
 
 ### 8.12 TRACE-BITEMP-2 delivered implementation mapping
 
@@ -4040,9 +4040,9 @@ Closure does **not** yet deliver - downstream ownership; **not** unresolved TRAC
 | public temporal/audit API | **TRACE-BITEMP-4** (conditional typed surface) |
 | execution-as-of **query contract** at boundary **E** | **OBS-ASOF-REBASE** (core) · public API **TRACE-ASOF-4** conditional |
 
-**TRACE-ASOF-4** (**conditional**) — typed public historical **execution-as-of query** at boundary **E**, delegating to the canonical path (`load_positioned_run_journal_through`, `ExecutionReconstructor`, `reconstruct_run_execution_as_of`). Does **not** redefine **E** semantics.
+**TRACE-ASOF-4** (**conditional**) - typed public historical **execution-as-of query** at boundary **E**, delegating to the canonical path (`load_positioned_run_journal_through`, `ExecutionReconstructor`, `reconstruct_run_execution_as_of`). Does **not** redefine **E** semantics.
 
-**TRACE-BITEMP-4** (**conditional**) — typed public temporal knowledge query/audit delegating to **`HistoricalReconstructionService`**:
+**TRACE-BITEMP-4** (**conditional**) - typed public temporal knowledge query/audit delegating to **`HistoricalReconstructionService`**:
 
 - **ValidTimeBasis** selection/filtering - when a fact was effective in the modeled domain
 - **SystemTimeBasis** selection/filtering - when Intergrax knew/recorded a version
@@ -4178,4 +4178,4 @@ HOS single-spine architecture, `RuntimeEvent` / platform signal separation, Unif
 
 ---
 
-**Integrax Intelligence (cross-domain capability; architecture and Master Roadmap ratified under OD-INTELLIGENCE-01; complete runtime implementation and qualification not established; W1 NOT_AUTHORIZED):** [`INTEGRAX_INTELLIGENCE.md`](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) — horizontal composition of this domain's authorized mechanisms into goal-driven execution; not a competing runtime, physical tier, or sole execution authority. Semantic ownership remains in this document.
+**Integrax Intelligence (cross-domain capability; architecture and Master Roadmap ratified under OD-INTELLIGENCE-01; complete runtime implementation and qualification not established; W1 NOT_AUTHORIZED):** [`INTEGRAX_INTELLIGENCE.md`](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) - horizontal composition of this domain's authorized mechanisms into goal-driven execution; not a competing runtime, physical tier, or sole execution authority. Semantic ownership remains in this document.

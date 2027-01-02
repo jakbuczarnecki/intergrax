@@ -1,6 +1,6 @@
 ---
 name: intergrax-ci-hotfix
-description: Explicit operator mode — ultra-scoped CI, test, or checker hotfix with no docs, no architecture hubs, and no full test suite. Activate only when requested.
+description: Explicit operator mode - ultra-scoped CI, test, or checker hotfix with no docs, no architecture hubs, and no full test suite. Activate only when requested.
 ---
 
 # intergrax-ci-hotfix (Antigravity skill adapter)

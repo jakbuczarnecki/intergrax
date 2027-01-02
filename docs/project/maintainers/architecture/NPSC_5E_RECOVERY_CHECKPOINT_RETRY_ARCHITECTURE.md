@@ -1,4 +1,4 @@
-# NPSC-5E — Recovery, Checkpoint & Retry Architecture
+# NPSC-5E - Recovery, Checkpoint & Retry Architecture
 
 > **Stage:** P0 + P0A qualified; **R1 FROZEN / PASS**; **R2 FROZEN / PASS**; **R3 FROZEN / PASS**; **NPSC-5E FROZEN / PASS**
 
@@ -50,7 +50,7 @@ NPSC-5D FROZEN: a4a1faca01cd5004e372f235132184a84aa5a6bd
 NPSC-5E LINEAGE BASELINE: a72c9b568c61e28180756059ae48a99fb56eaa19
 ```
 
-## R1 — Canonical Execution Retry & Attempt Semantics
+## R1 - Canonical Execution Retry & Attempt Semantics
 
 **Status:** `FROZEN / PASS` (2026-09-09)
 
@@ -137,7 +137,7 @@ Blind retry forbidden when `has_unknown_side_effect` and no idempotency guarante
 
 See: `docs/project/maintainers/qualification/NPSC_5E_R1_FINAL_CANONICAL_RETRY_ATTEMPT_QUALIFICATION_AND_FREEZE.md`
 
-## R2 — Checkpoint & Durable Resume Hardening
+## R2 - Checkpoint & Durable Resume Hardening
 
 **Status:** `FROZEN / PASS` (2026-09-10)
 
@@ -207,7 +207,7 @@ Non-durable parent guard (DG_001 / `a18e65c`) preserved by lineage admission; re
 ### Governance / authority freshness
 
 - Stored checkpoint policy is historical only; current `PolicyDecision` may deny resume (`REJECT_GOVERNANCE`).
-- Checkpoint authority is **historical constraint / provenance only** — never an effective authority source.
+- Checkpoint authority is **historical constraint / provenance only** - never an effective authority source.
 - Authoritative current authority is `Task.execution_authority` on the resuming task (no checkpoint rehydration path).
 - Effective resume authority formula (R2-H1):
 
@@ -227,7 +227,7 @@ Checkpoint resume does not mint `AttemptId` and does not reset attempt lifecycle
 ### Stale checkpoint semantics
 
 - Canonical checkpoint ordering key: durable logical `checkpoint_revision` per `(tenant_id, task_id)` stream; `get_latest` / `get_by_token` order `checkpoint_revision DESC`.
-- `store_sequence` / SQLite `rowid` is physical persistence sequence only — not canonical logical version.
+- `store_sequence` / SQLite `rowid` is physical persistence sequence only - not canonical logical version.
 - `created_at_utc` is auxiliary metadata only; timestamps cannot determine canonical checkpoint state.
 - `TaskCheckpointPersistence.save(..., expected_revision=N)` performs atomic compare-and-set: successor revision `N+1` commits only when canonical revision is `N`.
 - A checkpoint writer based on superseded logical revision cannot commit a new canonical checkpoint revision (`StaleCheckpointWriteError`).
@@ -267,7 +267,7 @@ Final qualification composes R2 + H1 + H2 + Q1 with cross-layer E2E scenarios (n
 
 See: `docs/project/maintainers/qualification/NPSC_5E_R2_FINAL_CHECKPOINT_DURABLE_RESUME_QUALIFICATION_AND_FREEZE.md`
 
-## R3 — Child & Fan-Out Partial Recovery
+## R3 - Child & Fan-Out Partial Recovery
 
 **Status:** `FROZEN / PASS` (2026-09-10)
 
@@ -289,22 +289,22 @@ Slot failure recovery                  → OrchestrationTopologyContinuationPort
 Slot HITL continuation                 → OrchestrationTopologyContinuationPort.continue_slot (NPSC-5D/R3 frozen)
 Child execution boundary               → ChildExecutionPort
 Checkpoint / revision CAS              → LongRunningCoordinator + TaskCheckpointPersistence
-Attempt retry                          → ExecutionAttemptRetryService (R1 — not duplicated)
+Attempt retry                          → ExecutionAttemptRetryService (R1 - not duplicated)
 Lineage                                → ExecutionLineagePersistence
 ```
 
 ### Contracts
 
-- `PartialRecoveryRequest` — identity-bound recovery intent (root, topology execution, slot, checkpoint revision, attempt, reason)
-- `TopologyRecoverySnapshot` — optional `RuntimeCheckpoint.topology_recovery` v2-compatible field
-- `SlotRecoveryDisposition` — durable per-slot state (SUCCEEDED, FAILED, WAITING_FOR_HUMAN, …)
-- `evaluate_slot_recovery_policy` — narrow RECOVER / PRESERVE_FAILURE / WAIT / CANCEL seam
+- `PartialRecoveryRequest` - identity-bound recovery intent (root, topology execution, slot, checkpoint revision, attempt, reason)
+- `TopologyRecoverySnapshot` - optional `RuntimeCheckpoint.topology_recovery` v2-compatible field
+- `SlotRecoveryDisposition` - durable per-slot state (SUCCEEDED, FAILED, WAITING_FOR_HUMAN, …)
+- `evaluate_slot_recovery_policy` - narrow RECOVER / PRESERVE_FAILURE / WAIT / CANCEL seam
 
 ### Invariants
 
 - Successful siblings: never rescheduled; results and lineage preserved
 - Failed slot only: `recover_failed_slot` via canonical Nexus graph executor
-- HITL slots: governed `continue_slot` only — not failure recovery
+- HITL slots: governed `continue_slot` only - not failure recovery
 - R1 retry: child attempt retry remains R1; R3 selects which slot to recover
 - R2 revision CAS: recovery checkpoint persist uses `expected_revision`
 - No second recovery runtime, scheduler, checkpoint framework, or retry engine
@@ -319,7 +319,7 @@ Final qualification composes R3 implementation gate with cross-layer E2E scenari
 
 See: `docs/project/maintainers/qualification/NPSC_5E_R3_FINAL_CHILD_FANOUT_PARTIAL_RECOVERY_QUALIFICATION_AND_FREEZE.md`
 
-## NPSC-5E Final — Recovery plane freeze (2026-09-10)
+## NPSC-5E Final - Recovery plane freeze (2026-09-10)
 
 **Status:** `FROZEN / PASS`
 
@@ -329,6 +329,6 @@ See: `docs/project/maintainers/qualification/NPSC_5E_FINAL_RECOVERY_PLANE_QUALIF
 
 ## Deferred / out of scope
 
-- `RecoveryLineageManager`, `RetryLineageEngine`, `ExecutionLineageRuntime` — forbidden
+- `RecoveryLineageManager`, `RetryLineageEngine`, `ExecutionLineageRuntime` - forbidden
 - KV lineage adapter
 - NPSC-5F evidence/replay store

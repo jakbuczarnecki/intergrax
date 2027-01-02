@@ -1,15 +1,15 @@
-# MCP-SERVER-X Residual Remediation Campaign ("MCP-RC") — master plan
+# MCP-SERVER-X Residual Remediation Campaign ("MCP-RC") - master plan
 
-Planning disposition: **PLAN_READY_FOR_OPERATOR_REVIEW** (with the stated W0 reproduction caveat in A.3 — not a blocker).
+Planning disposition: **PLAN_READY_FOR_OPERATOR_REVIEW** (with the stated W0 reproduction caveat in A.3 - not a blocker).
 Mode: PLAN only. No product, test, record, ruleset or GitHub change was made. Nothing here is signed.
 
 ## Context
 
-MCP-SERVER-X is `CLOSED — INDEPENDENTLY AUDITED — PUBLISHED (SCOPED)` (P8, `PASS_SCOPED`, certified at `919e34b8f`, terminal `c11184164`). The closure carries open scoped residuals R-P7-01..06 and R-P8-01, test debt R-P7-02, hardening findings F-P8-07/08 and process findings. The operator asked for one audited, owned, implementation-ready campaign that closes every *architecture-scoped* MCP deficiency before ARCH-FREEZE, without reopening the P8 history, duplicating PDC-X, weakening ACT-N11/IIAC, or broadening MCP v1.
+MCP-SERVER-X is `CLOSED - INDEPENDENTLY AUDITED - PUBLISHED (SCOPED)` (P8, `PASS_SCOPED`, certified at `919e34b8f`, terminal `c11184164`). The closure carries open scoped residuals R-P7-01..06 and R-P8-01, test debt R-P7-02, hardening findings F-P8-07/08 and process findings. The operator asked for one audited, owned, implementation-ready campaign that closes every *architecture-scoped* MCP deficiency before ARCH-FREEZE, without reopening the P8 history, duplicating PDC-X, weakening ACT-N11/IIAC, or broadening MCP v1.
 
 Fixed constraints that shape the whole plan (all verified in repo records):
 - `OD-MCP-P8-RESIDUAL-01` (recorded 2026-11-12): **R-P8-01 is bundled into the PDC-P7-00 ACT-N11 activation** as its own ticketed batch, one independent delta audit, one two-phase rebind at `INTEGRATED_BASELINE_SHA`. Not a separate rebind. OPEN-BP-01 is **DEFERRED** (no ruleset change).
-- `OD-PDC-SEQ-01` (Option A): PDC product merges wait for MCP P8 publication — satisfied (P8 published).
+- `OD-PDC-SEQ-01` (Option A): PDC product merges wait for MCP P8 publication - satisfied (P8 published).
 - `OD-PDC-IIAC-SCOPE` (Option A): per-stage activation; roles `IMPLEMENTER != AUDITOR != CERTIFIER`; evidence under `iiac_evidence/PDC-X/...`.
 - ACT-N11 (`scripts/governance/iiac_common.py:22`, `iiac_activation_gate.py`): any change under `intergrax/`, `agents/`, `applications/` after `audit_execution_sha` `2d3eceb6c` turns `governance-fast` red until a rebind. Today the delta is empty.
 - FRZ counter stays **225** (PASS=108, OPEN=109); no promotion; no production-readiness claim; no new MCP protocol capability.
@@ -30,7 +30,7 @@ Fixed constraints that shape the whole plan (all verified in repo records):
 | Authorizations | OD-MCP-P7-P8-AUTH-01 standing authorizations **lapsed** at PR #480 merge → this campaign needs a new authorization decision (D-1) |
 
 ### A.2 Residuals and ownership (current)
-R-P8-01: owner = PDC-P7-00 bundle (OD-MCP-P8-RESIDUAL-01), **planned only** — no ticket, WBS row, letter or plan. R-P7-01, 03, 04, 05, 06: **no owner, no ticket, no PDC-X coverage** (PDC grep: only `PDC-D6-R017` MCP exposure, `BLOCKED_EXACT_REASON` in external batch B-MCP; B-D6 plan explicitly excludes MCP). R-P7-02: untracked test debt, "orchestrator/operator". F-P8-07/08: accepted scoped, optional hardening tests. OD-MCP-P7-P8-AUTH-01 DR-2 allows LOW/MEDIUM acceptance only "with an owner" → these residuals currently violate that precondition; the campaign gives them one.
+R-P8-01: owner = PDC-P7-00 bundle (OD-MCP-P8-RESIDUAL-01), **planned only** - no ticket, WBS row, letter or plan. R-P7-01, 03, 04, 05, 06: **no owner, no ticket, no PDC-X coverage** (PDC grep: only `PDC-D6-R017` MCP exposure, `BLOCKED_EXACT_REASON` in external batch B-MCP; B-D6 plan explicitly excludes MCP). R-P7-02: untracked test debt, "orchestrator/operator". F-P8-07/08: accepted scoped, optional hardening tests. OD-MCP-P7-P8-AUTH-01 DR-2 allows LOW/MEDIUM acceptance only "with an owner" → these residuals currently violate that precondition; the campaign gives them one.
 
 ### A.3 Defects found by code read (HEAD `9d2f8bfc2`; **read-only, not yet executed**)
 Reproduction was **not** performed in Plan mode: running tests is non-read-only here and the C10/C15 freeze requires separate operator authorization for diagnostic pytest. Therefore R-P7-02 per-test root causes below are *hypotheses from code + recorded logs*, and every "defect" is *code-read confirmed*, to be reproduced by a failing test first in W0/W2–W4 (red-first rule). This is built into the plan, not a blocker.
@@ -50,9 +50,9 @@ Severity is the *proposed* campaign severity; FRZ family per section C.
 | G-ID-02 | `couple_fastapi_with_mcp` copies `harness_auth` to MCP sub-app only if present at couple time (`fastapi_mcp.py:66,78-85`); `lab`/`legal`/`research` factories call `wire_application_identity` **after** coupling (lab `factory.py:236 vs 248`, research `190 vs 201`, legal `249 vs 260`) → MCP sees no auth; key holder may assert any tenant | HIGH |
 | G-ID-03 | `dispute_sim`, `governed_contractor`, `intergrax_assistant`, `local_workspace`, `poc_template` never wire harness auth on `/mcp` (`apply_harness_auth_middleware` returns early when unset, `harness_auth.py:357-358`) | HIGH |
 | G-ID-04 | `research_application/mcp/server.py:30-43` `run_research_pipeline` takes client `tenant_id`/`user_id`, never calls `resolve_mcp_run_agent_identity` | HIGH |
-| G-ID-05 | `apply_harness_auth_middleware` silently attaches nothing when `require_api_key` set without key/provider (`harness_auth.py:363-366`) — violates "missing mandatory config fails closed at composition" | MEDIUM |
+| G-ID-05 | `apply_harness_auth_middleware` silently attaches nothing when `require_api_key` set without key/provider (`harness_auth.py:363-366`) - violates "missing mandatory config fails closed at composition" | MEDIUM |
 | G-ID-06 (R-P7-06) | `harness_auth=None` hard-coded at both call sites (engine:254, bridge:311) = "resolve lazily from `app.state`"; meaning undocumented; `list_agents`/`list_catalog_tools`/`describe_catalog_tool` perform no principal check | MEDIUM |
-| G-ID-07 | Catalog allowlist applied to list/describe only; `invoke_catalog_tool` composes with unfiltered `deps.tool_registry` (engine:280-294) — latent (no facade mounts invoke, custom hosts can) | MEDIUM |
+| G-ID-07 | Catalog allowlist applied to list/describe only; `invoke_catalog_tool` composes with unfiltered `deps.tool_registry` (engine:280-294) - latent (no facade mounts invoke, custom hosts can) | MEDIUM |
 | G-ID-08 | Default shared tenants ("mcp"/"lab"/"research") for unauthenticated callers | folded into G-ID-01 |
 | G-ID-09 | `app.state` is a one-shot copy at couple time; later identity changes never reach MCP | MEDIUM, folded into G-ID-02 |
 
@@ -91,7 +91,7 @@ G-TR-01 (R-P7-01 / REQ-MCP-OBS-01): no dedicated MCP invocation correlation id; 
 | G-TQ-01 (R-P7-02) | 11 stable failures (observed 11–13) in 3 files; recorded hypotheses: no provider configured (`6d436f323`), STRICT agent-contract authority, TL11 subprocess startup. Code read adds: port bind-then-close race, undrained `stderr=PIPE`, 0.5–0.6 s client timeouts conflating connect/initialize with hang, `time.sleep` polling, `builtins.__import__` monkeypatching, `pytest.raises(Exception)`, missing `LOCAL_WORKSPACE_VECTOR_STORE` env in the runtime file, `governed_contractor` missing from `APPLICATION_FACTORIES`. Files are `gate`/`no_ci` → green PR CI says nothing |
 | G-TQ-02 (F-P8-08) | Self-referential assertions: `inspect.getsource` (p7 L2:356-374), regex/`read_text` source scans (surface_opt_in:49-61), near-tautology (architecture_gates:46), matrix-references-test-names (p7 L3 protocol:257-265), "completed or cancelled" accept-either (p7 L2:351), disconnect injected by patching |
 | G-TQ-03 | Fail-open **enshrined** as expected behaviour: `test_mcp_lab_inprocess_without_auth_preserves_client_tenant` (trust_a:227-243), p7 L2:741-748 `test_acc_12_local_dev_state_without_credentials_trusts_client_assertion` |
-| G-TQ-04 | All identity tests wire auth on the **inner** app before coupling — no test goes through a real facade factory; `test_reference_apps_mcp.py` checks route existence only |
+| G-TQ-04 | All identity tests wire auth on the **inner** app before coupling - no test goes through a real facade factory; `test_reference_apps_mcp.py` checks route existence only |
 | G-TQ-05 | No mutation testing ever executed against MCP product code |
 
 ### B.7 Protocol / compatibility / documentation (MRC-6)
@@ -104,7 +104,7 @@ G-TR-01 (R-P7-01 / REQ-MCP-OBS-01): no dedicated MCP invocation correlation id; 
 | G-DOC-01..12 | Record defects: "same set / 11" wording in `P7_EVOL_ENT_DELTA_RECORD:30`, `p7_selection.py`, `QUALIFICATION_MATRIX` row 19, `T-IGX-035-H:69`; 13 vs 14 consistency count; closure report vs SHA ladder (`FINAL_REMOTE_HEAD` row malformed, certified manifest still 40 zeros / `PENDING_PUBLICATION_MERGE`); stale governance lists omitting P8-PROC-03, P7-PROC-01/02, F-MCP-P5-GOV-002, F-MCP-P5-MEM-001; OD-MCP-P8-RESIDUAL-01 "Yes, both" vs deferral (unsigned); no ruling recorded for closure conditions C5/C8; gap register mostly P1 snapshot; INDEX says OD "PENDING"; auditor register still `RECORDED_PENDING_OPERATOR_DISPOSITION` |
 
 ### B.8 Process / governance obligations
-P8-PROC-01..03, P7-PROC-01..03, F-MCP-P5/P6-GOV-*: **recorded, not waived** — campaign must not repeat; OPEN-BP-01 deferred (accepted limitation); `LIM-RESEARCH-STRICT-FACTORY-MEMORY` PROD-Q/MEM, untouched; PDC-P7-00 protocol-header sub-question (PDC-BL-F01) open.
+P8-PROC-01..03, P7-PROC-01..03, F-MCP-P5/P6-GOV-*: **recorded, not waived** - campaign must not repeat; OPEN-BP-01 deferred (accepted limitation); `LIM-RESEARCH-STRICT-FACTORY-MEMORY` PROD-Q/MEM, untouched; PDC-P7-00 protocol-header sub-question (PDC-BL-F01) open.
 
 ---
 
@@ -113,7 +113,7 @@ P8-PROC-01..03, P7-PROC-01..03, F-MCP-P5/P6-GOV-*: **recorded, not waived** — 
 | Class | Items | Owner |
 |---|---|---|
 | **A MCP-owned** | G-ID-02..07, G-ERR-*, G-RB-*, G-DL-*, G-TR-01, G-TQ-*, G-PR-*, G-DOC-* | MCP-RC campaign (this plan) |
-| **A→C bundle (ownership preserved)** | G-ID-01 (R-P8-01) | stays under OD-MCP-P8-RESIDUAL-01 / PDC-P7-00; implemented as MRC-1 *in the same integration window* — **not** relocated |
+| **A→C bundle (ownership preserved)** | G-ID-01 (R-P8-01) | stays under OD-MCP-P8-RESIDUAL-01 / PDC-P7-00; implemented as MRC-1 *in the same integration window* - **not** relocated |
 | **B existing PDC-X** | none of the MCP items; B-D6 (T-IGX-036-P) owns signing/poisoning/audit-trail defaults only and explicitly excludes MCP | none transferred |
 | **C shared** | single audit scope + single rebind at `INTEGRATED_BASELINE_SHA`; shared hotspot `intergrax/applications/_shared/` (PDC WBS rule: ≤1 writer batch per wave) | PDC orchestrator + MCP-RC orchestrator |
 | **D PROD-Q/MEM** | `LIM-RESEARCH-STRICT-FACTORY-MEMORY`; production readiness | untouched |
@@ -144,11 +144,11 @@ Nothing below introduces a new identity, execution, policy, deadline or registry
    - Remove the factory-ordering hazard: coupling takes auth from a resolver called at request time (not a one-shot copy), and a startup assertion verifies the MCP sub-app is covered by the same middleware as the host. All 8 facades get `identity_mode`/`harness_auth` pass-through (additive keyword, default HARNESS_BOUND). `run_research_pipeline` is routed through `resolve_mcp_run_agent_identity` and the same admission/cancel path as `run_agent`.
    - `invoke_catalog_tool` composes with the allowlist-filtered `registry_view`. `list_*`/`describe_*` get the same principal gate. `apply_harness_auth_middleware` raises when `require_api_key` is set with no key/provider.
    - Dead `deps.transport_detachment_supervision` / `auto_wire…` flags are either wired (preferred, MRC-3) or removed with documentation.
-2. **Result bounds & error contract (MRC-2).** One choke point: all tools are registered through a single `register_bounded_tool` wrapper in the engine (built-in, custom `_bind_custom_host_tool_for_fastmcp`, catalog, `run_research_pipeline`). Reuse `intergrax/tools/mcp_result_bounds.py` (extend, do not duplicate): incremental bounded encoding (`JSONEncoder.iterencode` with early abort) instead of full `json.dumps`; byte accounting after UTF-8 encoding; nested/large exception messages truncated and never `str(exc)` on the wire. Overflow always raises `ToolError("MCP_RESULT_BOUND_EXCEEDED: …")` ⇒ `isError=true` on every path. The cross-loop ingress receives the bridge's serializer through its existing parameter (no edit of `runtime/` unless discovery in W1 shows no injection point — then STOP+escalate). A single `mcp_error_codes` mapping in `contracts/mcp_server_definition.py` maps every legacy lowercase code to a declared `MCP_*` code with a compatibility table (legacy strings kept as `detail`).
+2. **Result bounds & error contract (MRC-2).** One choke point: all tools are registered through a single `register_bounded_tool` wrapper in the engine (built-in, custom `_bind_custom_host_tool_for_fastmcp`, catalog, `run_research_pipeline`). Reuse `intergrax/tools/mcp_result_bounds.py` (extend, do not duplicate): incremental bounded encoding (`JSONEncoder.iterencode` with early abort) instead of full `json.dumps`; byte accounting after UTF-8 encoding; nested/large exception messages truncated and never `str(exc)` on the wire. Overflow always raises `ToolError("MCP_RESULT_BOUND_EXCEEDED: …")` ⇒ `isError=true` on every path. The cross-loop ingress receives the bridge's serializer through its existing parameter (no edit of `runtime/` unless discovery in W1 shows no injection point - then STOP+escalate). A single `mcp_error_codes` mapping in `contracts/mcp_server_definition.py` maps every legacy lowercase code to a declared `MCP_*` code with a compatibility table (legacy strings kept as `detail`).
 3. **Deadline, cancel, resilience (MRC-3).** W1 finding: the canonical Execution deadline authority is `ExecutionDeadlineAuthorityResolver` (`intergrax/runtime/execution/deadline_authority/resolver.py`), composed by the host via the run budget; MCP cannot and must not feed or replace it. Per OD-MCP-RC-02, `max_call_seconds` is therefore an MCP transport *observer trigger* of the existing governed-cancel path (same as client disconnect), not a deadline authority and not a timer lifecycle. Catalog invoke: the cross-loop wait becomes configurable; on expiry the outcome is `UNKNOWN_OUTCOME` (never success), the slot is released only after bounded drain or after supervisor handoff **and** accounted in a separate `detached_inflight` counter so the cap still bounds live executions; catalog tools pass through the admission gate. `__aexit__` release becomes cancellation-safe (non-awaiting release). Disconnect probe logs and fails safe (treat probe exception as unknown, not connected, after N consecutive errors). Document the hard limit: a non-cooperative synchronous thread cannot be killed in-process; MCP guarantees bounded wait + no false success + slot/ledger accounting, not termination.
 4. **Traceability (MRC-4).** `mcp_invocation_id` = per-call opaque correlation id (uuid4 hex, or FastMCP `request_id` when present, prefixed), generated at the single registration choke point, additive field in the `run_agent` payload and in task/execution metadata, and in MSE/audit evidence. It is a **correlation key only** (not derived from tenant/user, no PII, never an execution authority). Reuse existing TRACE-X/OBS emit API (W1 locates it; none exists in MCP files today). `traceparent` propagation only if the existing observability API already supports it (no new tracer).
-5. **Tests & mutation (MRC-5).** Behavioural tests replace source-string tests; real-facade identity tests; hardened subprocess fixtures (port 0 + readiness probe, drained stderr, separate connect vs call timeouts, explicit provider fixtures — no timeout inflation, no xfail, no exclusion without evidence). Mutation harness: `scripts/qualification/mcp_rc_mutation.py` applies the 8 mutants to a throw-away worktree under `_wt/_scratch/`, runs the targeted tests (one pytest process), records killed/survived to `.tmp/proof/` then publishes the report; never touches accepted branches.
-6. **Protocol (MRC-6).** No capability change. Classification table (G-PR-01..04) in the contract matrix; negative tests for stdio/SSE; G-PR-03 made robust (build signature with `inspect.Signature`, no `exec`) only if W1 shows it is exercised by custom tools; G-PR-04 duplicates consolidated minimally (single mount-path normalizer). A suppression of advertised-empty capabilities is **not** implemented (would be a protocol behaviour change) — decision D-6.
+5. **Tests & mutation (MRC-5).** Behavioural tests replace source-string tests; real-facade identity tests; hardened subprocess fixtures (port 0 + readiness probe, drained stderr, separate connect vs call timeouts, explicit provider fixtures - no timeout inflation, no xfail, no exclusion without evidence). Mutation harness: `scripts/qualification/mcp_rc_mutation.py` applies the 8 mutants to a throw-away worktree under `_wt/_scratch/`, runs the targeted tests (one pytest process), records killed/survived to `.tmp/proof/` then publishes the report; never touches accepted branches.
+6. **Protocol (MRC-6).** No capability change. Classification table (G-PR-01..04) in the contract matrix; negative tests for stdio/SSE; G-PR-03 made robust (build signature with `inspect.Signature`, no `exec`) only if W1 shows it is exercised by custom tools; G-PR-04 duplicates consolidated minimally (single mount-path normalizer). A suppression of advertised-empty capabilities is **not** implemented (would be a protocol behaviour change) - decision D-6.
 7. **Compatibility policy.** Breaking-by-design changes (fail-closed identity default, `isError` semantics for overflow, `MCP_*` wire codes) are versioned: MCP contract "v1 → v1.1 (security hardening)" with migration note per facade, a deprecation window for legacy code strings (kept in `detail`), and `LOCAL_DEV_EXPLICIT` as the compatibility path for dev hosts. Final classification needs D-4.
 
 ---
@@ -159,8 +159,8 @@ Ticket ids are **proposed** `T-IGX-038-A..F` (series `037` is taken by SFX; W0 c
 
 | TASK_ID | FINDING_ID | DOMAIN_OWNER | SEV | PRODUCT_CHANGE | DEPENDENCIES | FILES (write set) | TESTS | ACCEPTANCE | CERTIFICATION | EVIDENCE |
 |---|---|---|---|---|---|---|---|---|---|---|
-| MRC-0.1 | all | ORCH | — | no | — | `.tmp/session/mcp-rc/baseline.*` | baseline replay of 3 R-P7-02 files + recorded contract (needs D-2) | reproduced list per test id | — | baseline log w/ SHA header |
-| MRC-0.2 | ownership | ORCH | — | no | — | gap-register supplement draft | `pdc_x_wbs.py --check` | PDC overlap table signed off by PDC orch | — | ownership matrix |
+| MRC-0.1 | all | ORCH | - | no | - | `.tmp/session/mcp-rc/baseline.*` | baseline replay of 3 R-P7-02 files + recorded contract (needs D-2) | reproduced list per test id | - | baseline log w/ SHA header |
+| MRC-0.2 | ownership | ORCH | - | no | - | gap-register supplement draft | `pdc_x_wbs.py --check` | PDC overlap table signed off by PDC orch | - | ownership matrix |
 | MRC-1.1 | G-ID-01,06,08 | MCP-RC (bundle R-P8-01) | HIGH | yes | W1 design, D-1 | `mcp_harness_principal.py`, `contracts/mcp_server_definition.py` | red-first L1/L2 | HARNESS_BOUND default fails closed at mount and per call; asserted ≠ authority | G6 + IIAC delta | test logs @SHA |
 | MRC-1.2 | G-ID-02,03,05,09 | MCP-RC | HIGH | yes | 1.1 | `fastapi_mcp.py`, `harness_auth.py`(guard only), `applications/*/factory.py`(lab, legal, research, + 5 others pass-through) , 8× `applications/*/mcp/server.py` | real-facade L2 per app ×8 | MCP covered by same auth as host in every factory order | G6 | per-app matrix |
 | MRC-1.3 | G-ID-04 | MCP-RC | HIGH | yes | 1.1 | `applications/research_application/mcp/server.py` | cross-tenant L2/L3 | research pipeline resolves principal; forged tenant rejected | G6 | tests |
@@ -175,10 +175,10 @@ Ticket ids are **proposed** `T-IGX-038-A..F` (series `037` is taken by SFX; W0 c
 | MRC-5.2 | G-TQ-02..04 | MCP-RC | MED | tests only | 1–4 | `tests/unit/applications/`, `tests/qualification/mcp_server_x/` | rewritten behavioural tests | no source-string/self-referential assertion for critical invariants | G6 | grep audit |
 | MRC-5.3 | G-TQ-05 | MCP-RC | MED | script only | 1–4 | `scripts/qualification/mcp_rc_mutation.py` | 8 mutants | each mutant killed by ≥1 test, survivors dispositioned | G6 | mutation report |
 | MRC-6.1 | G-PR-01..04 | MCP-RC | LOW/MED | minimal | 1–3 | contract/protocol matrix, `fastapi_mcp.py`/`mcp_host_mount.py` normalizer | stdio/SSE negative, advertised-capability snapshot | classification recorded; no new capability | G6 | matrix |
-| MRC-6.2 | G-DOC-01..12 | MCP-RC | LOW | docs | — | new `MCP_SERVER_X_RC_*` records only (P8 files untouched) | `verify_*` doc validators | corrections recorded additively | VER | records |
-| MRC-7.1 | EVOL/ENT/FRZ | ORCH+CERT | — | no | 1–6 | EVOL/ENT delta records | EVOL-X, ENT-AUDIT delta | PASS; FRZ unchanged at 225 | CERT | records |
-| MRC-8.x | audit/cert/rebind | AUD/CERT | — | no | 7.1 | `iiac_evidence/…`, activation record (CERT only) | gate scripts | see G | — | manifests |
-| MRC-9.1 | closure | VER | — | no | 8 | final dossier, residual register | terminal verification | see I | VER | dossier |
+| MRC-6.2 | G-DOC-01..12 | MCP-RC | LOW | docs | - | new `MCP_SERVER_X_RC_*` records only (P8 files untouched) | `verify_*` doc validators | corrections recorded additively | VER | records |
+| MRC-7.1 | EVOL/ENT/FRZ | ORCH+CERT | - | no | 1–6 | EVOL/ENT delta records | EVOL-X, ENT-AUDIT delta | PASS; FRZ unchanged at 225 | CERT | records |
+| MRC-8.x | audit/cert/rebind | AUD/CERT | - | no | 7.1 | `iiac_evidence/…`, activation record (CERT only) | gate scripts | see G | - | manifests |
+| MRC-9.1 | closure | VER | - | no | 8 | final dossier, residual register | terminal verification | see I | VER | dossier |
 
 Shared-fix batches (one mechanism, many findings): **MRC-1** = {R-P8-01, R-P7-06, R-P7-05 principal/tenant codes, G-ID-*}; **MRC-2** = {R-P7-03, R-P7-05 bound code, G-ERR-*}; **MRC-3** = {R-P7-04, F-P8-07, G-DL-*}; **MRC-4** = {R-P7-01}; **MRC-5** = {R-P7-02, F-P8-08}; **MRC-6** = docs/protocol.
 
@@ -201,9 +201,9 @@ Single integration branch `mcp-rc` (+ per-batch worktrees under `<parent>/_wt/in
 | **W6** | EVOL change-impact, ENT-AUDIT delta, FRZ impact classification, COMPAT report, cross-domain acceptance (8 facades) | ORCH (EVOL/ENT scripts) | serial | FRZ must stay 225; any promotion ⇒ STOP |
 | **W7** | Independent G6 audit (new session, no implementer context) + corrective loop (≤3 loops; each loop = targeted fix + exact-SHA requalification) | AUD (≠IMPL) | none | any product change after accepted audit ⇒ requalify |
 | **W8** | Evidence publication (exact SHA), IIAC manifest + `verify_iiac_role_separation --strict-product-diff`, operator/delegate activation line, two-phase rebind at INTEGRATED_BASELINE_SHA with PDC-P7-00, **merge only after all five CI contexts green on pinned head** (`ci-smoke`, `governance-fast`, `evol-x-b4-preflight`, `ent-audit-fast`, `ent-audit-pr-gate`) | CERT (≠AUD≠IMPL) | serial | merge-before-checks = STOP + deviation record |
-| **W9** | Terminal verification (new session), `MCP_SERVER_X_RC_CLOSURE_REPORT`, residual register, ARCH-FREEZE/PDC handoff, roadmap/INDEX supplemental pointer (not overwriting P8 text) | VER (≠ all) | serial | — |
+| **W9** | Terminal verification (new session), `MCP_SERVER_X_RC_CLOSURE_REPORT`, residual register, ARCH-FREEZE/PDC handoff, roadmap/INDEX supplemental pointer (not overwriting P8 text) | VER (≠ all) | serial | - |
 
-STOP conditions apply only to: policy/approval blockers, security findings, architecture-authority needs, evidence gaps, a red mandatory check — not after each subtask. Operator escalations are batched into one decision pack (section H) presented at W0/W1; later escalations only for new blockers.
+STOP conditions apply only to: policy/approval blockers, security findings, architecture-authority needs, evidence gaps, a red mandatory check - not after each subtask. Operator escalations are batched into one decision pack (section H) presented at W0/W1; later escalations only for new blockers.
 
 ---
 
@@ -234,7 +234,7 @@ Not requested because already resolved: ownership of R-P8-01 (OD-MCP-P8-RESIDUAL
 | D-6 | Advertised-but-empty capabilities (logging/prompts/resources/UI): document only (recommended) vs suppress (protocol behaviour change) | Document only |
 | D-7 | ARCH-FREEZE blocking set = classes marked "Mandatory" in section C; G-TR-01 non-blocking if D-5 defers | Approve |
 | D-8 | Ticket series `T-IGX-038-A..F` and WBS/DAG amendment (`pdc_x_wbs.py` generator) to register MCP-RC as an additional shared-hotspot writer in an explicit wave | Approve |
-| D-9 | PDC-BL-F01 (IIAC header wording) — remains with PDC-P7-00; no MCP-RC action | Informational |
+| D-9 | PDC-BL-F01 (IIAC header wording) - remains with PDC-P7-00; no MCP-RC action | Informational |
 | D-10 | Why #475/#476/#478 were closed and whether OD-MCP-P8-RESIDUAL-01 text referencing them needs an addendum | Informational |
 
 ---
@@ -273,7 +273,7 @@ Per finding: `ROOT CAUSE → CORRECTIVE IMPLEMENTATION → CONTRACT TEST → ADV
 - **Implementation batches:** 6 (MRC-1..6) + 4 governance waves; ~6 tickets; product files ≈ 14 under `intergrax/applications/_shared`, 3 contracts/tools, 8 facade `mcp/server.py`, ≈ 4–8 factories; test files: 3 repaired + ≈ 8–10 new/rewritten + 1 mutation script.
 - **Tests:** existing contract = 164 + 14 + 141 passed baseline (+ 29 in R-P7-02 files, 11 red); expect +80–120 new tests; one pytest process per step.
 - **Cross-domain dependencies:** PDC-P7-00 rebind timing; shared hotspot `_shared/` with B-D4/D6/D5/D8; B-REG-P (ollama, T-IGX-036-M) is independent and waits for MCP P8 only.
-- **Certification blockers (risk-ranked):** (1) D-1 not resolved ⇒ merge path undefined (high); (2) IIAC audit lane/delegation not commissioned (high); (3) hidden dependency on a canonical deadline hook that does not exist ⇒ architectural STOP (medium); (4) ingress serialization needs a `runtime/` edit (medium); (5) fail-closed default breaks reference apps/fixtures that rely on trusted assertions — mitigated by `LOCAL_DEV_EXPLICIT` and a migration sweep (medium); (6) R-P7-02 subprocess failures turn out to be environment-bound and not fixable ⇒ classified exclusion needing independent acceptance (medium); (7) repeat of premature-merge process deviation (mitigated by pinned-head checklist).
+- **Certification blockers (risk-ranked):** (1) D-1 not resolved ⇒ merge path undefined (high); (2) IIAC audit lane/delegation not commissioned (high); (3) hidden dependency on a canonical deadline hook that does not exist ⇒ architectural STOP (medium); (4) ingress serialization needs a `runtime/` edit (medium); (5) fail-closed default breaks reference apps/fixtures that rely on trusted assertions - mitigated by `LOCAL_DEV_EXPLICIT` and a migration sweep (medium); (6) R-P7-02 subprocess failures turn out to be environment-bound and not fixable ⇒ classified exclusion needing independent acceptance (medium); (7) repeat of premature-merge process deviation (mitigated by pinned-head checklist).
 
 ---
 

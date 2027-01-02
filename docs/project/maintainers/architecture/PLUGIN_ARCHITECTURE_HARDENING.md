@@ -44,9 +44,9 @@ Regression gate: `tests/unit/runtime/architecture/test_hardening_5_plugin_archit
 
 Platform wiring remains in **bootstrap** modules only, for example:
 
-- `runtime/self_healing/workflow/bootstrap.py` — registers platform plan / validation / rollback plugins.
-- `runtime/self_healing/adaptive/bootstrap.py` — registers platform ranking and confidence plugins.
-- `runtime/self_healing/*/registries.py`, `strategy_registry.py`, `in_memory_*.py` — adapter implementations.
+- `runtime/self_healing/workflow/bootstrap.py` - registers platform plan / validation / rollback plugins.
+- `runtime/self_healing/adaptive/bootstrap.py` - registers platform ranking and confidence plugins.
+- `runtime/self_healing/*/registries.py`, `strategy_registry.py`, `in_memory_*.py` - adapter implementations.
 
 `GovernedSelfHealingOrchestrator` and external-operation spine are unchanged; execution authority is not modified by this pass.
 
@@ -61,5 +61,5 @@ Platform wiring remains in **bootstrap** modules only, for example:
 ## Extension checklist
 
 1. Add or extend a **Protocol** under `intergrax/contracts/self_healing/`.
-2. Register implementation via bootstrap, DI, or test fixture — not via import inside orchestration core.
+2. Register implementation via bootstrap, DI, or test fixture - not via import inside orchestration core.
 3. Add a gate test row if a new core module must stay implementation-agnostic.

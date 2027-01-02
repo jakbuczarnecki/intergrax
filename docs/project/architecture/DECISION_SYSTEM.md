@@ -5,18 +5,18 @@
 The Decision System answers **„jaki jest autorytatywny wynik decyzji?”** - classification, recommendation, selection, plan, approval, finding, or evidence-backed conclusion. It is **not** an „ulepszony Critic”, **not** Council Runtime, and **not** a parallel execution engine.
 
 > [!IMPORTANT]
-> **Maturity boundary (multi-axis — do not collapse into one `PARTIAL`):**
+> **Maturity boundary (multi-axis - do not collapse into one `PARTIAL`):**
 >
 > - **Architecture semantics:** **FROZEN / CANONICAL** (this hub and paired [`DECISION_VERIFICATION.md`](DECISION_VERIFICATION.md) · [`DECISION_DELIBERATION.md`](DECISION_DELIBERATION.md)).
-> - **Implementation:** **CURRENT / ACTIVE** — canonical Decision System runtime hosted by Execution; **CURRENT decision authority = Decision System**; Critic runtime **retired** (historical snapshot only in [`CRITIC_VERIFICATION.md`](CRITIC_VERIFICATION.md)).
-> - **Qualification:** **QUALIFIED WITH OBSERVATIONS** (DS-E2E-15J) — in-repo Decision → Governance → Execution bundle + Docker E2E system qualification (L6 matrix + canonical Execution Docker proofs; integration proof requires Docker daemon on the qualification host; see [Production qualification](#production-qualification-boundary)).
-> - **Consumer adoption:** **PARTIAL** only where not proven — e.g. universal Tier-3 manifest wiring, external SaaS providers, multi-host topology (not claimed here).
+> - **Implementation:** **CURRENT / ACTIVE** - canonical Decision System runtime hosted by Execution; **CURRENT decision authority = Decision System**; Critic runtime **retired** (historical snapshot only in [`CRITIC_VERIFICATION.md`](CRITIC_VERIFICATION.md)).
+> - **Qualification:** **QUALIFIED WITH OBSERVATIONS** (DS-E2E-15J) - in-repo Decision → Governance → Execution bundle + Docker E2E system qualification (L6 matrix + canonical Execution Docker proofs; integration proof requires Docker daemon on the qualification host; see [Production qualification](#production-qualification-boundary)).
+> - **Consumer adoption:** **PARTIAL** only where not proven - e.g. universal Tier-3 manifest wiring, external SaaS providers, multi-host topology (not claimed here).
 
-> **Owner mapping (EQO-A remediation note, as of 2026-11-16; assignment to existing owners decided by the Operator):** the Decision System is a named sub-domain of existing owners, not a roadmap stage of its own (the roadmap has no DS-E2E or DECISION_SYSTEM row): the Decision → Governance seam and "Decision truth" are covered by `GOV-X2` (qualification record `GOV_X2_GOVERNANCE_EXECUTION_E2E_CERTIFICATION.md`); the verification control CX-05 by `CTRL-X` (`CTRL_X_ENTERPRISE_CONTROL_PLANE_RECERTIFICATION.md`); the finalization persistence substrate is recorded as `FIXED SUBSTRATE — RATIFIED WITH EVIDENCE` in the EBH-7 ECAP matrix; the Operator's assignment also names roadmap stage `EBH-5`, but no EBH-5 qualification artefact that names the Decision System was located by text search, so no EBH-5 evidence is claimed here. The DS-E2E-15J qualification above is a historical record (audit date 2026-09-12) whose own observation O2 requires an independent GitHub audit before release claims; no independent-audit artefact for it was located by static review, so it is not treated as independent evidence here. Durable decision-finalization persistence is an optional constructor binding of `ExecutionRuntime` (default `None`, `intergrax/runtime/execution/runtime.py`); whether a shipped host binds a durable store is not established by this note. The per-ID mapping of these owner records is to be recorded in the ARCH-FREEZE B7 mapping; this note does not record it.
+> **Owner mapping (EQO-A remediation note, as of 2026-11-16; assignment to existing owners decided by the Operator):** the Decision System is a named sub-domain of existing owners, not a roadmap stage of its own (the roadmap has no DS-E2E or DECISION_SYSTEM row): the Decision → Governance seam and "Decision truth" are covered by `GOV-X2` (qualification record `GOV_X2_GOVERNANCE_EXECUTION_E2E_CERTIFICATION.md`); the verification control CX-05 by `CTRL-X` (`CTRL_X_ENTERPRISE_CONTROL_PLANE_RECERTIFICATION.md`); the finalization persistence substrate is recorded as `FIXED SUBSTRATE - RATIFIED WITH EVIDENCE` in the EBH-7 ECAP matrix; the Operator's assignment also names roadmap stage `EBH-5`, but no EBH-5 qualification artefact that names the Decision System was located by text search, so no EBH-5 evidence is claimed here. The DS-E2E-15J qualification above is a historical record (audit date 2026-09-12) whose own observation O2 requires an independent GitHub audit before release claims; no independent-audit artefact for it was located by static review, so it is not treated as independent evidence here. Durable decision-finalization persistence is an optional constructor binding of `ExecutionRuntime` (default `None`, `intergrax/runtime/execution/runtime.py`); whether a shipped host binds a durable store is not established by this note. The per-ID mapping of these owner records is to be recorded in the ARCH-FREEZE B7 mapping; this note does not record it.
 
 **Primary audience:** Principal / Staff engineers, harness integrators, and Tier-2/3 authors configuring decision strategies, verification posture, and adjudication flows.
 
-**Enterprise L1–L18 stack (qualification → evolution, DS-E2E-15J):** [`DECISION_SYSTEM_ARCHITECTURE.md`](DECISION_SYSTEM_ARCHITECTURE.md) — complementary reference; does not replace this lifecycle canon.
+**Enterprise L1–L18 stack (qualification → evolution, DS-E2E-15J):** [`DECISION_SYSTEM_ARCHITECTURE.md`](DECISION_SYSTEM_ARCHITECTURE.md) - complementary reference; does not replace this lifecycle canon.
 
 ---
 
@@ -63,7 +63,7 @@ The Decision System provides **typed lifecycle semantics, version lineage, compo
 | **Policy** | Cross-cutting authorization - Decision System does not own Runtime Policy Engine |
 | **Diagnostics** | May feed investigation - does not own Decision System |
 | **Observability** | Full decision audit trail - no private chain-of-thought |
-| **Maturity** | **A4 / I3 / P2 / E1** (taxonomy axes) — see [Current maturity](#current-maturity) |
+| **Maturity** | **A4 / I3 / P2 / E1** (taxonomy axes) - see [Current maturity](#current-maturity) |
 
 ---
 
@@ -667,7 +667,7 @@ Implementation: `intergrax/runtime/decision_lifecycle_observability.py` · share
 
 ### Diagnostic projection (DS-OBS-02)
 
-Diagnostics projects lifecycle RuntimeEvent evidence into `DecisionLifecycleDiagnosticSnapshot` via `intergrax/runtime/diagnostics/decision_lifecycle_projection.py`. Projection is observational only — it reconstructs operator-facing lifecycle state from evidence and fails closed on gaps or conflicts.
+Diagnostics projects lifecycle RuntimeEvent evidence into `DecisionLifecycleDiagnosticSnapshot` via `intergrax/runtime/diagnostics/decision_lifecycle_projection.py`. Projection is observational only - it reconstructs operator-facing lifecycle state from evidence and fails closed on gaps or conflicts.
 
 <a href="assets/fullsize/decision-observability-audit-reconstruction.md">
 <picture>
@@ -736,7 +736,7 @@ If the hosting Execution uses ORCHESTRATION, Nexus may participate in orchestrat
 | Requirement | Rule |
 | ----------- | ---- |
 | Durability | Lifecycle state, version lineage, finalize guard state, and revision budget snapshot persisted through canonical hosting Execution checkpoint/persistence boundary |
-| Atomic finalization | `DecisionFinalizationPersistence.commit_authoritative_outcome` performs check+commit in one backend transaction — no load/save race |
+| Atomic finalization | `DecisionFinalizationPersistence.commit_authoritative_outcome` performs check+commit in one backend transaction - no load/save race |
 | Resume | Continue from persisted stage - not full deliberation restart without cause |
 | Crash safety | Durable authoritative outcome lookup converges terminal state even when checkpoint lags finalization commit |
 | Budget | `DecisionRevisionCheckpointState` is authoritative on resume; runtime policy mismatch fails closed |
@@ -774,7 +774,7 @@ Third-party packages contribute through setuptools entry-point groups
 ``intergrax.decision_strategies``, ``intergrax.decision_verification_stages``, and
 ``intergrax.decision_artifact_kinds``. Platform discovery and admission run first;
 Decision domain composition (`intergrax/runtime/decision_plugin_composition.py`) validates
-targets and composes immutable registries. Installation alone does not activate plugins —
+targets and composes immutable registries. Installation alone does not activate plugins -
 explicit ``discover_entry_points=True`` composition is required.
 
 Application profiles declare **requested** external Decision plugins using typed
@@ -794,7 +794,7 @@ Applications do **not** assemble a private Decision runtime. The canonical path 
 ```text
 ApplicationManifest / ApplicationEnvironmentProfile
         ↓
-compose_application_decision()  — intergrax/applications/_shared/application_decision_composition.py
+compose_application_decision()  - intergrax/applications/_shared/application_decision_composition.py
         ↓
 decision_plugin_composition (explicit discover + selection refs)
         ↓
@@ -807,7 +807,7 @@ canonical Execution host (Decision lifecycle + strategy routing; ORCHESTRATION m
 
 - **Activation:** ``installed ≠ selected ≠ admitted ≠ active``. ``DecisionProfile.plugins``
   selects strategy kinds, verification stage kinds, and artifact kinds; ``discover_entry_points``
-  (or ``INTERGRAX_DISCOVER_PLUGINS``) enables discovery — empty allowlists keep external plugins
+  (or ``INTERGRAX_DISCOVER_PLUGINS``) enables discovery - empty allowlists keep external plugins
   inactive. Requested kinds that never activate fail composition closed.
 - **Built-in verification:** structural stage is always composed for agent-execution wiring;
   ``DecisionVerificationProfile.semantic_enabled`` / ``trajectory_enabled`` add platform stages
@@ -818,7 +818,7 @@ canonical Execution host (Decision lifecycle + strategy routing; ORCHESTRATION m
 ### Integration boundary (operational)
 
 Reference enterprise decision lifecycle records (DS-E2E L7 matrix) map to platform
-``decision_lifecycle`` contracts through the **integration boundary** — intelligence
+``decision_lifecycle`` contracts through the **integration boundary** - intelligence
 and mapping only, **before** authoritative Execution hosting.
 
 | Concern | Location |
@@ -897,7 +897,7 @@ stateDiagram-v2
 | [**Governed Execution**](GOVERNED_EXECUTION.md) | Execution authorization - separate from decision correctness |
 | [**Reliability / HITL**](RELIABILITY_FAILURE_AND_HITL.md) | Technical retry; canonical HITL invocation |
 | [**Observability**](OBSERVABILITY.md) | Decision audit evidence |
-| [**CRITIC_VERIFICATION**](CRITIC_VERIFICATION.md) | **HISTORICAL** migration snapshot — Critic runtime retired (DS-MIG-04) |
+| [**CRITIC_VERIFICATION**](CRITIC_VERIFICATION.md) | **HISTORICAL** migration snapshot - Critic runtime retired (DS-MIG-04) |
 
 ---
 
@@ -948,7 +948,7 @@ Aligned with [`MATURITY_TAXONOMY.md`](../technical/guides/MATURITY_TAXONOMY.md):
 
 **Canonical Execution Docker E2E (DS-E2E-15J-CANONICAL-EXECUTION-DOCKER-E2E-QUALIFICATION):** `CanonicalDecisionFlowGate` → authorization → `ExecutionRuntime` in-container; proof `tests/unit/testing_support/decision_e2e/test_canonical_docker_execution.py` and `tests/integration/decision_system/test_docker_e2e_system_qualification.py` (`-k canonical`). Report: `docs/project/maintainers/qualification/DS-E2E-15J-CANONICAL-EXECUTION-DOCKER-E2E-QUALIFICATION.md`.
 
-**Combined system (closure):** Decision System + Canonical Execution Engine — **Docker E2E System Qualification = QUALIFIED** when both Docker proof planes pass on the qualification host. Final closure record: [`maintainers/qualification/DS-E2E-15J-DOCKER-E2E-SYSTEM-QUALIFICATION.md`](../maintainers/qualification/DS-E2E-15J-DOCKER-E2E-SYSTEM-QUALIFICATION.md) (Final closure section).
+**Combined system (closure):** Decision System + Canonical Execution Engine - **Docker E2E System Qualification = QUALIFIED** when both Docker proof planes pass on the qualification host. Final closure record: [`maintainers/qualification/DS-E2E-15J-DOCKER-E2E-SYSTEM-QUALIFICATION.md`](../maintainers/qualification/DS-E2E-15J-DOCKER-E2E-SYSTEM-QUALIFICATION.md) (Final closure section).
 
 **Not claimed:** multi-host production topology, external SaaS vendors, or hosts without a successful Docker integration run.
 
@@ -999,4 +999,4 @@ Aligned with [`MATURITY_TAXONOMY.md`](../technical/guides/MATURITY_TAXONOMY.md):
 - **Deliberation slice:** add [`DECISION_DELIBERATION.md`](DECISION_DELIBERATION.md) + [`maintainers/plans/DECISION_DELIBERATION.md`](../maintainers/plans/DECISION_DELIBERATION.md).
 - **Skip** full [`CRITIC_VERIFICATION.md`](CRITIC_VERIFICATION.md) unless auditing historical migration disposition.
 
-**Integrax Intelligence (cross-domain capability; architecture and Master Roadmap ratified under OD-INTELLIGENCE-01; complete runtime implementation and qualification not established; W1 NOT_AUTHORIZED):** [`INTEGRAX_INTELLIGENCE.md`](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) — horizontal composition of this domain's authorized mechanisms into goal-driven execution; not a competing runtime, physical tier, or sole execution authority. Semantic ownership remains in this document.
+**Integrax Intelligence (cross-domain capability; architecture and Master Roadmap ratified under OD-INTELLIGENCE-01; complete runtime implementation and qualification not established; W1 NOT_AUTHORIZED):** [`INTEGRAX_INTELLIGENCE.md`](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) - horizontal composition of this domain's authorized mechanisms into goal-driven execution; not a competing runtime, physical tier, or sole execution authority. Semantic ownership remains in this document.

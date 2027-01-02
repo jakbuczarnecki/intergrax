@@ -1,7 +1,7 @@
-# EBH-1-R3 — Derived Authority Metrics & Evidence Provenance Closure
+# EBH-1-R3 - Derived Authority Metrics & Evidence Provenance Closure
 
 **Program:** Enterprise Boundary Hardening (EBH)  
-**Task:** EBH-1-R3 — Derived Authority Metrics & Evidence Provenance Closure  
+**Task:** EBH-1-R3 - Derived Authority Metrics & Evidence Provenance Closure  
 **Type:** Documentation / qualification closeout (no production remediation)  
 **Parent baselines:** [EBH-1](EBH-1_CANONICAL_BOUNDARY_BASELINE_RECONCILIATION.md), [EBH-1-R1](EBH-1-R1_CONTEXTVIEW_OWNERSHIP_BASELINE_CORRECTION.md), [EBH-1-R2](EBH-1-R2_PEER_AUTHORITY_REGISTRY_COUNT_AND_MECHANICAL_INTEGRITY_CLOSURE.md), [EAC-1](ENTERPRISE_CROSS_LAYER_RESPONSIBILITY_OWNERSHIP_MATRIX_EAC1.md)
 
@@ -21,7 +21,7 @@ Close the last formal inconsistency after EBH-1-R2: §5.2 **Peer types with exac
 | **EBH1_R3_EVIDENCE_HEAD** | `320083db32eb71195a15d8ef3ad364af840afac5` |
 | **Branch** | `development` |
 | **HEAD == origin/development @ session open** | **YES** |
-| **Parallel drift** | Unrelated untracked paths only — **not staged** |
+| **Parallel drift** | Unrelated untracked paths only - **not staged** |
 
 ---
 
@@ -76,13 +76,13 @@ From `tests/unit/docs/_ebh_eac1_peer_authority_registry_support.py`:
 
 **Definition:** row has exactly one canonical owner value (singular cell; scoped labels such as `COLLABORATIVE_WORK (MP-5)` allowed).
 
-All **32** peer rows satisfy this; §5.2 updated to **32**. Tests derive expected value from the register — no hard-coded count in assertions beyond structural `derived == peer_total`.
+All **32** peer rows satisfy this; §5.2 updated to **32**. Tests derive expected value from the register - no hard-coded count in assertions beyond structural `derived == peer_total`.
 
 ---
 
 ## 8. Competing owner metric
 
-**Definition:** actual second **canonical** owner — not an architecture conflict note.
+**Definition:** actual second **canonical** owner - not an architecture conflict note.
 
 `GOVERNANCE_AUTHORITY` and `WORKSPACE_COMPOSITION_AUTHORITY` retain **ADR REQUIRED** in **Competing Peer Owner**; these do **not** increment competing canonical owner count. **0** rows with competing canonical owners.
 
@@ -141,13 +141,13 @@ uv run pytest \
 
 ## 15. Final verdict
 
-**EBH-1-R3 — CLOSED / CERTIFIED** when evidence HEAD matches committed gates and `git diff --check` passes.
+**EBH-1-R3 - CLOSED / CERTIFIED** when evidence HEAD matches committed gates and `git diff --check` passes.
 
 ---
 
 ## 16. EBH-2 readiness
 
-**YES** — peer register, derived §5.2 metrics, and R2 provenance are mechanically aligned; ownership baseline from R1 intact.
+**YES** - peer register, derived §5.2 metrics, and R2 provenance are mechanically aligned; ownership baseline from R1 intact.
 
 ---
 

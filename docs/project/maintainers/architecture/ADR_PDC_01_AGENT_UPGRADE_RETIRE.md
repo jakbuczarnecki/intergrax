@@ -1,4 +1,4 @@
-# ADR-PDC-01 — Explicit agent UPGRADE and RETIRE operations on the distribution authority
+# ADR-PDC-01 - Explicit agent UPGRADE and RETIRE operations on the distribution authority
 
 | Field | Value |
 | --- | --- |
@@ -6,7 +6,7 @@
 | **Status** | **Accepted** (OD-PDC-ADR-01, 2026-11-12) |
 | **Campaign** | PDC-X P3 (T-IGX-036-D) |
 | **Domain** | PDC-D1 Agent Lifecycle |
-| **Requirements** | PDC-D1-R011, PDC-D1-R014 (and evidence for PDC-D1-R017) — see [`PDC_DOMAIN_REQUIREMENTS_MATRIX.md`](../qualification/platform_domain_completeness/PDC_DOMAIN_REQUIREMENTS_MATRIX.md) |
+| **Requirements** | PDC-D1-R011, PDC-D1-R014 (and evidence for PDC-D1-R017) - see [`PDC_DOMAIN_REQUIREMENTS_MATRIX.md`](../qualification/platform_domain_completeness/PDC_DOMAIN_REQUIREMENTS_MATRIX.md) |
 | **FRZ** | FRZ-CMP-05, FRZ-EVOL-07, FRZ-PLG-08, FRZ-OBS-05 |
 
 ## Context

@@ -1,4 +1,4 @@
-# ADR-PDC-06 — Fail-closed security defaults, single tool-input defense path and durable security audit
+# ADR-PDC-06 - Fail-closed security defaults, single tool-input defense path and durable security audit
 
 | Field | Value |
 | --- | --- |
@@ -6,7 +6,7 @@
 | **Status** | **Accepted** (OD-PDC-ADR-01, 2026-11-12) |
 | **Campaign** | PDC-X P3 (T-IGX-036-D) |
 | **Domain** | PDC-D6 Runtime Security |
-| **Requirements** | PDC-D6-R007, R008, R013, R014, R020, R021, R023 (SEC-BND-04/05/06) — see [`PDC_DOMAIN_REQUIREMENTS_MATRIX.md`](../qualification/platform_domain_completeness/PDC_DOMAIN_REQUIREMENTS_MATRIX.md) |
+| **Requirements** | PDC-D6-R007, R008, R013, R014, R020, R021, R023 (SEC-BND-04/05/06) - see [`PDC_DOMAIN_REQUIREMENTS_MATRIX.md`](../qualification/platform_domain_completeness/PDC_DOMAIN_REQUIREMENTS_MATRIX.md) |
 | **FRZ** | FRZ-SEC-02, FRZ-SEC-03, FRZ-SEC-07, FRZ-SEC-08, FRZ-SEC-10, FRZ-CFG-02, FRZ-AUD-05 |
 
 ## Context
@@ -22,7 +22,7 @@
 - One tool-input defense path: the guard is either wired into the canonical tool invocation middleware or removed with evidence; no dead security claims.
 - The security audit trail persists through the canonical evidence/persistence plane (append-only, tenant-scoped); no security-owned store.
 - Add a static raw-secret gate plus a caplog/trace secret-leak test.
-- Publish a consolidated security architecture satellite and responsibility matrix (encryption/residency) referencing GOVERNED_EXECUTION, INTEGRATIONS credentials, sandbox and the EE-B3 threat model — a satellite, not a new policy authority.
+- Publish a consolidated security architecture satellite and responsibility matrix (encryption/residency) referencing GOVERNED_EXECUTION, INTEGRATIONS credentials, sandbox and the EE-B3 threat model - a satellite, not a new policy authority.
 
 - **OD-PDC-SCOPE-07 = A (implement):** plugin entry-point admission enforces provenance by reusing the agent package trust mechanism (`AgentPackageTrustPolicy`, Ed25519 verifier). Unsigned plugins are rejected in strict profiles.
 

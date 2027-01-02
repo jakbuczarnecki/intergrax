@@ -1,6 +1,6 @@
 ---
 trigger: manual
-description: CI/test hotfix mode — ultra-scoped, fresh chat, no docs, no architecture hubs, no full test suite.
+description: CI/test hotfix mode - ultra-scoped, fresh chat, no docs, no architecture hubs, no full test suite.
 ---
 
 # Intergrax CI Hotfix Mode (Antigravity adapter)

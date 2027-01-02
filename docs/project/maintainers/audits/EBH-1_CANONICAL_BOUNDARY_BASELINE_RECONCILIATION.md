@@ -1,9 +1,9 @@
-# EBH-1 — Canonical Boundary Baseline Reconciliation & Drift Audit
+# EBH-1 - Canonical Boundary Baseline Reconciliation & Drift Audit
 
 **Program:** Enterprise Boundary Hardening (EBH)  
-**Task:** EBH-1 — Canonical Boundary Baseline Reconciliation & Drift Audit  
+**Task:** EBH-1 - Canonical Boundary Baseline Reconciliation & Drift Audit  
 **Type:** As-built audit / baseline reconciliation (no production remediation in scope)  
-**Supersedes as current baseline:** Reconciles and extends EAC-0, EAC-1, EAC-2, RB-0 — those artifacts remain **historical audit input** where this document disagrees.
+**Supersedes as current baseline:** Reconciles and extends EAC-0, EAC-1, EAC-2, RB-0 - those artifacts remain **historical audit input** where this document disagrees.
 
 | Gate | Value |
 |------|-------|
@@ -11,13 +11,13 @@
 | **EBH1_EVIDENCE_HEAD** | `2c82f7253c51c39912eef5d88ed806e5c1960460` |
 | **Branch** | `development` |
 | **HEAD == origin/development @ session open** | **YES** (`58a842d8…`) |
-| **HEAD vs origin/development @ artifact commit** | **AHEAD** — local `2c82f7253` (MP-6B doc close) atop `58a842d8`; push publishes both |
+| **HEAD vs origin/development @ artifact commit** | **AHEAD** - local `2c82f7253` (MP-6B doc close) atop `58a842d8`; push publishes both |
 | **Production code changed by EBH-1** | **NO** |
 | **EBH1_R1_SESSION_START_HEAD** | `190af29cc46d358f84c8d66254445284eae0171a` |
 | **EBH1_R1_EVIDENCE_HEAD** | `4aca3ce86a55ab2f351bdb9ef00c27513dcc9a6b` |
-| **Production code changed by EBH-1-R1** | **NO** — [R1 record](EBH-1-R1_CONTEXTVIEW_OWNERSHIP_BASELINE_CORRECTION.md) |
+| **Production code changed by EBH-1-R1** | **NO** - [R1 record](EBH-1-R1_CONTEXTVIEW_OWNERSHIP_BASELINE_CORRECTION.md) |
 
-**SSOT strategy:** This document is the **single current enterprise boundary baseline** for ownership, authorities, contract families, and drift vs EAC/RB artifacts. Domain semantics remain owned by `docs/project/architecture/<DOMAIN>.md` pairs. Do not fork a parallel taxonomy — update this file or reconcile EAC rows in place in a follow-up doc pass (EBH-2+). **EBH-1-R1** corrects Principal-scoped ContextView ownership; EAC rows marked **HISTORICAL (pre-R1)** where reconciled in EAC1/EAC2.
+**SSOT strategy:** This document is the **single current enterprise boundary baseline** for ownership, authorities, contract families, and drift vs EAC/RB artifacts. Domain semantics remain owned by `docs/project/architecture/<DOMAIN>.md` pairs. Do not fork a parallel taxonomy - update this file or reconcile EAC rows in place in a follow-up doc pass (EBH-2+). **EBH-1-R1** corrects Principal-scoped ContextView ownership; EAC rows marked **HISTORICAL (pre-R1)** where reconciled in EAC1/EAC2.
 
 ---
 
@@ -42,8 +42,8 @@ EBH-1 answers:
 | SESSION_START_HEAD | `58a842d8fd5e5a7493607c88b9c629cb6c75ef0b` |
 | EVIDENCE_HEAD | `2c82f7253c51c39912eef5d88ed806e5c1960460` |
 | origin/development @ finalize fetch | `58a842d8fd5e5a7493607c88b9c629cb6c75ef0b` |
-| Intervening commit (MP-6 docs) | `2c82f7253` — no EBH-1 ownership semantic change identified |
-| Parallel working-tree drift | **YES** — uncommitted deltas in `intergrax/runtime/nexus/*`, application factories, qualification tests (not certified in this artifact) |
+| Intervening commit (MP-6 docs) | `2c82f7253` - no EBH-1 ownership semantic change identified |
+| Parallel working-tree drift | **YES** - uncommitted deltas in `intergrax/runtime/nexus/*`, application factories, qualification tests (not certified in this artifact) |
 
 **Git safety @ session:** `git reset` / `rebase` / `stash` / `clean` / `amend` / force-push: **NO**.
 
@@ -63,13 +63,13 @@ EBH-1 answers:
 | Claim | Source | EBH-1 status |
 |-------|--------|--------------|
 | EE sole execution lifecycle owner | RB0, EAC1 | **CONFIRMED** (structural) |
-| 0 production execution bypasses @ RB-2A | RB0 | **PARTIAL** — not re-run full P0 inventory; no new bypass surfaced in EBH-1 sample |
-| Nexus not public root | EAC2 EAC-CON-007/008 | **DRIFTED** — public `intergrax/contracts/*` still imports Nexus types |
+| 0 production execution bypasses @ RB-2A | RB0 | **PARTIAL** - not re-run full P0 inventory; no new bypass surfaced in EBH-1 sample |
+| Nexus not public root | EAC2 EAC-CON-007/008 | **DRIFTED** - public `intergrax/contracts/*` still imports Nexus types |
 | GE enterprise certified | EAC0 §10 | **CONFIRMED NOT CERTIFIED** |
 | Diagnostics no lifecycle mutation | RB0 §6 | **CONFIRMED** @ grep sample (retry strings = store OCC / taxonomy, not EE control) |
-| ERL does not own Run tree | EAC1R3 | **CONFIRMED** — `ExecutionLifecyclePort` documents handoff only |
-| CVL legacy → Decision | EAC0 §8 | **CONFIRMED** — `runtime/critic/*` remains LEGACY |
-| CW ContextView authority | EAC0, MP-5 | **CONFIRMED** — `intergrax/collaborative_work/` + contracts |
+| ERL does not own Run tree | EAC1R3 | **CONFIRMED** - `ExecutionLifecyclePort` documents handoff only |
+| CVL legacy → Decision | EAC0 §8 | **CONFIRMED** - `runtime/critic/*` remains LEGACY |
+| CW ContextView authority | EAC0, MP-5 | **CONFIRMED** - `intergrax/collaborative_work/` + contracts |
 | Platform plugins ≠ domain semantics | EAC2 EAC-CON-042 | **CONFIRMED** |
 
 ---
@@ -144,7 +144,7 @@ Full OWNS/MUST NOT columns: **EAC-0 §16** (revalidated **CURRENT**). EBH-1 adds
 | ERL | External uncertainty, reconciliation | GE WHETHER, EE tree direct mutation | EAC-CON-036, 094 | EE, Tools | ERL orchestrator | CONFIRMED |
 | PLATFORM_PLUGINS | EP lifecycle | Domain semantics | EAC-CON-042 | T3, domains | Loaders | CONFIRMED |
 
-\* **ADR-GOV-01** — overlapping WHETHER *dimensions* (GE platform vs CW membership/delegation); not duplicate peer owner in EAC-1 register.
+\* **ADR-GOV-01** - overlapping WHETHER *dimensions* (GE platform vs CW membership/delegation); not duplicate peer owner in EAC-1 register.
 
 ---
 
@@ -164,7 +164,7 @@ Full OWNS/MUST NOT columns: **EAC-0 §16** (revalidated **CURRENT**). EBH-1 adds
 | PRINCIPAL_SCOPED_CONTEXT_VIEW_AUTHORITY | COLLABORATIVE_WORK (MP-5) | `context_view_*`, `intergrax/collaborative_work/context_view_*` | **NO** |
 | COLLABORATIVE_ACTIVITY_AUTHORITY | MP-6 contracts (feature) | `collaborative_activity.py` | **NO** (immature) |
 
-**Deprecated / historical authority label (pre–EBH-1-R1 — do not use in active baseline):** `CONTEXT_VIEW_COMPOSITION_AUTHORITY` → CONTEXT_ENGINEERING — **SUPERSEDED**; conflated generic CE assembly with MP-5 Principal-scoped ContextView ([ADR-MP-006](../../technical/adr/entries/2026-09-17/ADR-MP-006.md)).
+**Deprecated / historical authority label (pre–EBH-1-R1 - do not use in active baseline):** `CONTEXT_VIEW_COMPOSITION_AUTHORITY` → CONTEXT_ENGINEERING - **SUPERSEDED**; conflated generic CE assembly with MP-5 Principal-scoped ContextView ([ADR-MP-006](../../technical/adr/entries/2026-09-17/ADR-MP-006.md)).
 
 ### 7.1 Context ownership distinction (canonical @ EBH-1-R1)
 
@@ -198,7 +198,7 @@ Full OWNS/MUST NOT columns: **EAC-0 §16** (revalidated **CURRENT**). EBH-1 adds
 | INTERNAL / Nexus | 14 | **14** | Leak paths persist |
 | LEGACY | 3 | **3** | EAC-CON-082 critic |
 | BYPASS / leak documented | 8 | **8** | Revalidated |
-| UNOWNED semantic owner | 0 | **0** | — |
+| UNOWNED semantic owner | 0 | **0** | - |
 
 **Duplicates / bypass (high signal):**
 
@@ -250,12 +250,12 @@ Expected: `Consumer → public contract ← provider`.
 
 | Domain | Pattern | Leakage finding |
 |--------|---------|-----------------|
-| EE decision checkpoints | `sqlite_decision_*_persistence.py` in `runtime/execution/` | **LOW** — adapter in execution package, behind ports |
-| CW | `sqlite_repository.py`, `postgresql_repository.py` | **LOW** — domain-owned adapters |
-| Nexus session | `sqlite_session_storage.py` | **MEDIUM** — reachable from T3 `memory_wiring` (composition coupling) |
+| EE decision checkpoints | `sqlite_decision_*_persistence.py` in `runtime/execution/` | **LOW** - adapter in execution package, behind ports |
+| CW | `sqlite_repository.py`, `postgresql_repository.py` | **LOW** - domain-owned adapters |
+| Nexus session | `sqlite_session_storage.py` | **MEDIUM** - reachable from T3 `memory_wiring` (composition coupling) |
 | Memory consumers | No widespread `sqlite` in `intergrax/rag/` semantic core @ sample | **PASS** sample |
 
-**Policy in persistence:** No **HIGH** finding @ sample — governance evaluators remain outside raw SQL modules.
+**Policy in persistence:** No **HIGH** finding @ sample - governance evaluators remain outside raw SQL modules.
 
 ---
 
@@ -272,9 +272,9 @@ Canonical reference DTO families (EAC-2): `MemoryReferenceRead`, `KnowledgeRefer
 | `UclReferenceReadPort` | UNIFIED_CONTEXT_LIFECYCLE | `UclContextSourcePort` + adapters |
 | `CollaborativeWorkReferenceReadPort` | COLLABORATIVE_WORK | `CollaborativeWorkContextSourcePort` + adapters |
 
-MP-5D source ports remain **consumer-side abstractions** (COLLABORATIVE_WORK / MP-5); adapters translate domain refs only — no hydration of source payloads in ContextView composition.
+MP-5D source ports remain **consumer-side abstractions** (COLLABORATIVE_WORK / MP-5); adapters translate domain refs only - no hydration of source payloads in ContextView composition.
 
-**Duplicate ref models:** No new duplicate **peer** ref authority found @ EBH-1 sample. Watch: Nexus `RuntimeAnswer` used in **contracts** (`runtime_cost.py`, `runtime_mapping.py`) — **duplicate transport shape** vs contract-neutral DTO (**FINDING**).
+**Duplicate ref models:** No new duplicate **peer** ref authority found @ EBH-1 sample. Watch: Nexus `RuntimeAnswer` used in **contracts** (`runtime_cost.py`, `runtime_mapping.py`) - **duplicate transport shape** vs contract-neutral DTO (**FINDING**).
 
 ---
 
@@ -288,7 +288,7 @@ MP-5D source ports remain **consumer-side abstractions** (COLLABORATIVE_WORK / M
 | Execution lifecycle | **YES** | EE runtime; P0 narrative |
 | Orchestration topology | **YES** | ORCHESTRATION + internal Nexus |
 
-Modules mixing authorities @ spot check: **Nexus tool inner governance** (uncommitted WIP) — potential **orchestration-side policy**; requires follow-up against GE boundary (not certified here).
+Modules mixing authorities @ spot check: **Nexus tool inner governance** (uncommitted WIP) - potential **orchestration-side policy**; requires follow-up against GE boundary (not certified here).
 
 ---
 
@@ -300,7 +300,7 @@ Modules mixing authorities @ spot check: **Nexus tool inner governance** (uncomm
 | DIAG interprets Problems | **PASS** |
 | DIAG mutates EE lifecycle | **NO** @ `runtime/diagnostics` sample |
 | Evidence drives retry/resume without policy | **NO** structural hit in production diagnostics |
-| Functional evidence store vs RuntimeEvent | **WATCH** — dual evidence shapes (EAC / RB **E** class) |
+| Functional evidence store vs RuntimeEvent | **WATCH** - dual evidence shapes (EAC / RB **E** class) |
 
 ---
 
@@ -311,9 +311,9 @@ Modules mixing authorities @ spot check: **Nexus tool inner governance** (uncomm
 | Memory owns durable truth | **CONFIRMED** |
 | RAG orchestrates retrieval, reads memory refs | **CONFIRMED** |
 | UCL owns optimization lifecycle | **CONFIRMED** (`intergrax/ucl/`) |
-| CE owns **generic** context assembly (`CONTEXT_ASSEMBLY_AUTHORITY`) | **CONFIRMED**; Nexus hosts CE assembly algorithms (**CL-EAC1-003**) — not Principal-scoped ContextView |
+| CE owns **generic** context assembly (`CONTEXT_ASSEMBLY_AUTHORITY`) | **CONFIRMED**; Nexus hosts CE assembly algorithms (**CL-EAC1-003**) - not Principal-scoped ContextView |
 | CW / MP-5 owns **Principal-scoped ContextView** visibility & composition semantics | **CONFIRMED** ([ADR-MP-006](../../technical/adr/entries/2026-09-17/ADR-MP-006.md); `collaborative_work/context_view_*`) |
-| Memory / RAG / UCL / CW expose source-domain read semantics via canonical contracts | **CONFIRMED** — consumed by MP-5 ports/adapters; ContextView does not own domain truth |
+| Memory / RAG / UCL / CW expose source-domain read semantics via canonical contracts | **CONFIRMED** - consumed by MP-5 ports/adapters; ContextView does not own domain truth |
 
 ---
 
@@ -322,7 +322,7 @@ Modules mixing authorities @ spot check: **Nexus tool inner governance** (uncomm
 | Surface | Owner | Status |
 |---------|-------|--------|
 | Workspace, delegation, enforcement | COLLABORATIVE_WORK | **CONFIRMED** |
-| Activity semantic history | `contracts/collaborative_activity.py` | **MP-6 in progress** — tests in `tests/unit/collaborative_work/test_mp6*` |
+| Activity semantic history | `contracts/collaborative_activity.py` | **MP-6 in progress** - tests in `tests/unit/collaborative_work/test_mp6*` |
 | MP-6 roadmap | External to EBH remediation | Record only |
 
 ---
@@ -331,7 +331,7 @@ Modules mixing authorities @ spot check: **Nexus tool inner governance** (uncomm
 
 - Runtime: `intergrax/runtime/enterprise_reliability/` (orchestration, handoff, reconciliation).
 - **ExecutionLifecyclePort** explicitly: ERL produces `RecoveryLifecycleIntent`; UER applies lifecycle (**CONFIRMED**).
-- ERL `governance_orchestration.py` consumes GE **read** material — does not transfer GOVERNANCE_AUTHORITY (EAC-CON-087).
+- ERL `governance_orchestration.py` consumes GE **read** material - does not transfer GOVERNANCE_AUTHORITY (EAC-CON-087).
 
 ---
 
@@ -339,10 +339,10 @@ Modules mixing authorities @ spot check: **Nexus tool inner governance** (uncomm
 
 | Question | Answer |
 |----------|--------|
-| Public `intergrax/contracts/*` importing Nexus? | **YES** — `host_profile_slices.py` (`ContextBudgetPolicy`), `runtime_cost.py`, `runtime_mapping.py` (`RuntimeAnswer`) |
-| Tier-2 `agents/*` importing Nexus? | **YES** — ~30 production agent modules (qualifiers, product agents) |
-| `intergrax/agents/*` importing Nexus? | **YES** — UAEP, reference harness, bridges |
-| EE importing Nexus? | **YES** — expected internal consumer |
+| Public `intergrax/contracts/*` importing Nexus? | **YES** - `host_profile_slices.py` (`ContextBudgetPolicy`), `runtime_cost.py`, `runtime_mapping.py` (`RuntimeAnswer`) |
+| Tier-2 `agents/*` importing Nexus? | **YES** - ~30 production agent modules (qualifiers, product agents) |
+| `intergrax/agents/*` importing Nexus? | **YES** - UAEP, reference harness, bridges |
+| EE importing Nexus? | **YES** - expected internal consumer |
 
 **Nexus public dependency count (contracts package):** **3 modules** @ EBH1_HEAD.
 
@@ -380,13 +380,13 @@ Repository-wide `type: ignore` / `Any` not inventoried (EBH-8 scope).
 |------------------|--------|----------------------|--------|----------|-----------|
 | Nexus not on public contract surface | EAC2, RB0 | 3× `contracts` → `runtime.nexus` | **DRIFTED** | HIGH | EBH-3 |
 | Agents depend on UAEP contracts only | Tier rules | Widespread Nexus imports | **DRIFTED** | HIGH | EBH-3 |
-| 34 DOMAIN one-owner table | EAC0 | Doc + code locus align | **CONFIRMED** | — | Maintain registry ADRs |
-| EAC peer authority uniqueness | EAC1R3 | No second peer owner found | **CONFIRMED** | — | — |
+| 34 DOMAIN one-owner table | EAC0 | Doc + code locus align | **CONFIRMED** | - | Maintain registry ADRs |
+| EAC peer authority uniqueness | EAC1R3 | No second peer owner found | **CONFIRMED** | - | - |
 | GE enterprise certified | EAC0 | GOV-FINAL not certified | **CONFIRMED** | MEDIUM | Governance qual |
 | 0 EE production bypasses | RB-2A | Not re-proven @ 58a842d8 | **UNVERIFIED** | MEDIUM | Re-run P0 inventory |
 | CVL legacy | EAC0 | `runtime/critic/*` present | **CONFIRMED** | LOW | RB-3 wrap |
 | SessionManager in T3 memory wiring | EAC2 EAC-CON-067 | `memory_wiring.py` still couples | **PARTIAL** | MEDIUM | EBH-7 |
-| ERL separate from RECOVERY_POLICY | EAC1R3 | Ports + package layout | **CONFIRMED** | — | — |
+| ERL separate from RECOVERY_POLICY | EAC1R3 | Ports + package layout | **CONFIRMED** | - | - |
 | Contract module count 601 | EAC2 | **605** modules | **PARTIAL** | INFO | EBH-2 ownership pass |
 | Collaborative activity contracts | MP-6 plan | `collaborative_activity.py` + tests | **PARTIAL** | INFO | MP-6 (not EBH) |
 
@@ -402,10 +402,10 @@ Repository-wide `type: ignore` / `Any` not inventoried (EBH-8 scope).
 
 | ID | Severity | Owner | Boundary | Evidence | Risk | Remediation task |
 |----|----------|-------|----------|----------|------|------------------|
-| EBH-F-H-001 | HIGH | PLATFORM_FOUNDATION + AGENT_CONTRACTS | Public contracts → Nexus | `intergrax/contracts/host_profile_slices.py`, `runtime_cost.py`, `runtime_mapping.py` | Stable Nexus coupling; blocks LangChain-independence / vendor-neutral contracts | **EBH-3** — extract DTOs to `contracts/` |
+| EBH-F-H-001 | HIGH | PLATFORM_FOUNDATION + AGENT_CONTRACTS | Public contracts → Nexus | `intergrax/contracts/host_profile_slices.py`, `runtime_cost.py`, `runtime_mapping.py` | Stable Nexus coupling; blocks LangChain-independence / vendor-neutral contracts | **EBH-3** - extract DTOs to `contracts/` |
 | EBH-F-H-002 | HIGH | AGENT_CONTRACTS_AND_ASSEMBLY | Tier-2/3 agents → Nexus | `rg from intergrax.runtime.nexus` in `agents/`, `intergrax/agents/` | Agents not replaceable without Nexus; tier boundary violation | **EBH-3** dependency audit + adapter shim |
 | EBH-F-H-003 | HIGH | GOVERNED_EXECUTION + COLLABORATIVE_WORK | Side-effect WHETHER | EAC-CON-011 vs 013/014; ADR-GOV-01 | Inconsistent admission for delegated/membership tools | **ARCHITECTURE DECISION REQUIRED** then EBH-6 |
-| EBH-F-H-004 | HIGH | EBH-1 baseline documentation | ContextView ownership conflation | EBH-1 §7/§15/§24 pre-R1; EAC2 EAC-CON-024…026 | Baseline assigned Principal-scoped ContextView to CE | **RESOLVED BY EBH-1-R1** — see [R1 record](EBH-1-R1_CONTEXTVIEW_OWNERSHIP_BASELINE_CORRECTION.md) |
+| EBH-F-H-004 | HIGH | EBH-1 baseline documentation | ContextView ownership conflation | EBH-1 §7/§15/§24 pre-R1; EAC2 EAC-CON-024…026 | Baseline assigned Principal-scoped ContextView to CE | **RESOLVED BY EBH-1-R1** - see [R1 record](EBH-1-R1_CONTEXTVIEW_OWNERSHIP_BASELINE_CORRECTION.md) |
 
 ### MEDIUM
 
@@ -427,20 +427,20 @@ Repository-wide `type: ignore` / `Any` not inventoried (EBH-8 scope).
 
 | ID | Note |
 |----|------|
-| EBH-F-I-001 | Uncommitted Nexus governance WIP — parallel drift; not in EBH1_EVIDENCE_HEAD certification |
-| EBH-F-I-002 | +4 contract modules since EAC-2R1 — EBH-2 should diff owners |
+| EBH-F-I-001 | Uncommitted Nexus governance WIP - parallel drift; not in EBH1_EVIDENCE_HEAD certification |
+| EBH-F-I-002 | +4 contract modules since EAC-2R1 - EBH-2 should diff owners |
 
 ---
 
 ## 23. Required remediation tasks (ordered)
 
-1. **EBH-2** — Public Contract Ownership Audit (605 modules, owner cells).
-2. **EBH-3** — Dependency Direction & Private Boundary Audit (Nexus/agent/contract leaks).
-3. **ADR-GOV-01** — Resolve GE vs CW WHETHER convergence rule (**ARCHITECTURE DECISION REQUIRED**).
-4. **EBH-7** — Application composition & SessionManager decoupling.
-5. **EBH-1-R1** — Principal-scoped ContextView ownership baseline correction — **CLOSED / CERTIFIED** (documentation only).
-6. **EBH-1-R2** — Peer authority registry count & mechanical integrity — **CLOSED / CERTIFIED** ([R2 record](EBH-1-R2_PEER_AUTHORITY_REGISTRY_COUNT_AND_MECHANICAL_INTEGRITY_CLOSURE.md)).
-7. **EBH-1-R3** — Derived authority metrics & evidence provenance — **CLOSED / CERTIFIED** ([R3 record](EBH-1-R3_DERIVED_AUTHORITY_METRICS_AND_EVIDENCE_PROVENANCE_CLOSURE.md)).
+1. **EBH-2** - Public Contract Ownership Audit (605 modules, owner cells).
+2. **EBH-3** - Dependency Direction & Private Boundary Audit (Nexus/agent/contract leaks).
+3. **ADR-GOV-01** - Resolve GE vs CW WHETHER convergence rule (**ARCHITECTURE DECISION REQUIRED**).
+4. **EBH-7** - Application composition & SessionManager decoupling.
+5. **EBH-1-R1** - Principal-scoped ContextView ownership baseline correction - **CLOSED / CERTIFIED** (documentation only).
+6. **EBH-1-R2** - Peer authority registry count & mechanical integrity - **CLOSED / CERTIFIED** ([R2 record](EBH-1-R2_PEER_AUTHORITY_REGISTRY_COUNT_AND_MECHANICAL_INTEGRITY_CLOSURE.md)).
+7. **EBH-1-R3** - Derived authority metrics & evidence provenance - **CLOSED / CERTIFIED** ([R3 record](EBH-1-R3_DERIVED_AUTHORITY_METRICS_AND_EVIDENCE_PROVENANCE_CLOSURE.md)).
 8. Re-run **PLATFORM_EXECUTION_UNIFICATION_P0_BYPASS_INVENTORY** @ current HEAD.
 
 ---
@@ -463,7 +463,7 @@ Provider / adapter / plugin implementations (integrations, llm_adapters, memory 
 ContextViewRequest → visibility (MP-5C) → policy decision → MP-5E composer
     → MP-5D source ports → B5 adapters → source-domain *ReferenceReadPort
     → canonical refs → isolation / scope compatibility → ContextView → Agent/runtime consumer
-(Generic CE context assembly — separate path — CONTEXT_ASSEMBLY_AUTHORITY → CE bundle / compile plan)
+(Generic CE context assembly - separate path - CONTEXT_ASSEMBLY_AUTHORITY → CE bundle / compile plan)
 Decision WHAT → GE WHETHER → EE admission / tool invoke
 EE → ORCHESTRATION → Nexus (internal) → Tools/Agents
 EE → Observability (RuntimeEvent) → Diagnostics (Problem)
@@ -474,7 +474,7 @@ ERL reconciliation → RecoveryLifecycleIntent → EE ExecutionLifecyclePort
 
 ## 25. Final EBH-1 status
 
-| Result | **EBH-1 — BASELINE ESTABLISHED / INTERNALLY CONSISTENT** (@ EBH-1-R3 derived metrics + provenance closure) |
+| Result | **EBH-1 - BASELINE ESTABLISHED / INTERNALLY CONSISTENT** (@ EBH-1-R3 derived metrics + provenance closure) |
 |--------|-----------------------------------------------|
 
 **Rationale:** Domain and peer-authority taxonomy from EAC **holds** on current `development`. §4.1 peer register and §5.2 derived authority metrics are **mechanically reconciled** (R2 count + R3 single-owner/competing-owner gates). **Material drift** persists on Nexus privacy (public contracts + agents) and **ADR-GOV-01**. No duplicate execution lifecycle owner found. **EBH-F-H-004** (ContextView ownership conflation) **resolved** by EBH-1-R1. Remaining HIGH findings (H-001…H-003) unchanged.

@@ -12,24 +12,24 @@
 - [`platform_proofs/PLATFORM_PROOF_AUTHORING_GUIDE.md`](../../../platform_proofs/PLATFORM_PROOF_AUTHORING_GUIDE.md)
 - [`platform_proofs/README.md`](../../../platform_proofs/README.md)
 
-**Enterprise E2E Scenario Portfolio (separate SSOT):** [`ENTERPRISE_E2E_SCENARIO_CATALOG.md`](../maintainers/plans/ENTERPRISE_E2E_SCENARIO_CATALOG.md) — **v1 Frozen-30** (2026-09-14) + **v2 addendum +4** → **current membership 34**. This audit is a **filesystem inventory** and framework analysis; it is not the portfolio authority.
+**Enterprise E2E Scenario Portfolio (separate SSOT):** [`ENTERPRISE_E2E_SCENARIO_CATALOG.md`](../maintainers/plans/ENTERPRISE_E2E_SCENARIO_CATALOG.md) - **v1 Frozen-30** (2026-09-14) + **v2 addendum +4** → **current membership 34**. This audit is a **filesystem inventory** and framework analysis; it is not the portfolio authority.
 
 ---
 
 ## 1. Executive Summary
 
-The Intergrax **E2E scenario framework** is the **Platform Proof Library SCENARIO class**: problem-first, production-capable application packages under `platform_proofs/scenarios/<scenario_slug>/`, plus shared execution infrastructure in `scripts/proof/`. Scenarios are **executable falsification attempts** against bounded real-world claims—not product demos, not unit tests.
+The Intergrax **E2E scenario framework** is the **Platform Proof Library SCENARIO class**: problem-first, production-capable application packages under `platform_proofs/scenarios/<scenario_slug>/`, plus shared execution infrastructure in `scripts/proof/`. Scenarios are **executable falsification attempts** against bounded real-world claims-not product demos, not unit tests.
 
 Construction is **two-stage and command-gated**:
 
-1. **Design stage** — `scripts/proof/create_scenario_proof.py` emits only `README.md` + `SCENARIO_SPEC.md` (YAML lifecycle frontmatter in the spec).
-2. **Implementation stage** — after human **Scenario Quality Gate** and implementation-preparation gates, `scripts/proof/init_scenario_implementation.py` emits the platform-native skeleton (`application/`, `proof/`, `fixtures/`, `proof.json`, `run_proof.py`, `.env.example`).
+1. **Design stage** - `scripts/proof/create_scenario_proof.py` emits only `README.md` + `SCENARIO_SPEC.md` (YAML lifecycle frontmatter in the spec).
+2. **Implementation stage** - after human **Scenario Quality Gate** and implementation-preparation gates, `scripts/proof/init_scenario_implementation.py` emits the platform-native skeleton (`application/`, `proof/`, `fixtures/`, `proof.json`, `run_proof.py`, `.env.example`).
 
 Execution uses the shared **scenario runtime baseline** (`intergrax.applications._shared.scenario_runtime_baseline.execute_scenario_task`, composed via `build_scenario_lab_runtime` in generated `application/runtime_composition.py`). Proof entrypoints delegate to `run_proof.py`; suite runs use `scripts/proof/run-intergrax-proof-suite.py` with descriptor discovery from package `proof.json` (`intergrax.platform_proof_descriptor.v3`).
 
 **Related but separate:** `testing_support/decision_e2e/` hosts **behavioral / model-matrix qualification** (e.g. DS-E2E-15J tracks, local AI incident qualification). That layer consumes scenario application code paths but is **not** the authoring scaffold for new Platform Proof scenarios.
 
-**ERL-QUAL-004** exists as scenario package `enterprise_payment_uncertainty_recovery` with lifecycle **IMPLEMENTATION_INITIALIZED** (catalog #4 in the frozen portfolio). A separate **design-only** payment-adjacent template, `payment_exception_recovery`, is **not** catalog #4 and is **not** part of frozen portfolio v1—see [`ENTERPRISE_E2E_SCENARIO_CATALOG.md`](../maintainers/plans/ENTERPRISE_E2E_SCENARIO_CATALOG.md). ERL program context: [`ENTERPRISE_RELIABILITY_LAYER.md`](../maintainers/plans/ENTERPRISE_RELIABILITY_LAYER.md).
+**ERL-QUAL-004** exists as scenario package `enterprise_payment_uncertainty_recovery` with lifecycle **IMPLEMENTATION_INITIALIZED** (catalog #4 in the frozen portfolio). A separate **design-only** payment-adjacent template, `payment_exception_recovery`, is **not** catalog #4 and is **not** part of frozen portfolio v1-see [`ENTERPRISE_E2E_SCENARIO_CATALOG.md`](../maintainers/plans/ENTERPRISE_E2E_SCENARIO_CATALOG.md). ERL program context: [`ENTERPRISE_RELIABILITY_LAYER.md`](../maintainers/plans/ENTERPRISE_RELIABILITY_LAYER.md).
 
 ---
 
@@ -55,9 +55,9 @@ All scenario packages live under `platform_proofs/scenarios/`. Existence is **fi
 
 **Maturity tiers observed:**
 
-- **Reference executable:** `ai_incident_investigation` — full `application/` + `proof/` + fixtures, dual-variant evaluator, HTML reports under `output/`, `public_evidence_eligible: false` in `proof.json`.
-- **Executable application, proof evolution in progress:** `indirect_prompt_investigation` — same skeleton pattern; README/spec state business path executable, canonical real-model proof verification pending.
-- **Initialized, extended domain layout:** `verified_product_identification` — skeleton plus large scenario-specific subtrees (`dataset/`, `storage_bootstrap/`, `qualification/`, `scripts/`, etc.); not yet treated as publicly accepted proof.
+- **Reference executable:** `ai_incident_investigation` - full `application/` + `proof/` + fixtures, dual-variant evaluator, HTML reports under `output/`, `public_evidence_eligible: false` in `proof.json`.
+- **Executable application, proof evolution in progress:** `indirect_prompt_investigation` - same skeleton pattern; README/spec state business path executable, canonical real-model proof verification pending.
+- **Initialized, extended domain layout:** `verified_product_identification` - skeleton plus large scenario-specific subtrees (`dataset/`, `storage_bootstrap/`, `qualification/`, `scripts/`, etc.); not yet treated as publicly accepted proof.
 
 **Public catalog (in development only):** [`docs/project/proofs/PROOF_LIBRARY.md`](../proofs/PROOF_LIBRARY.md) lists three scenarios (AI incident, indirect prompt injection, VPI). Status text states **no accepted Scenario Proofs published yet**.
 
@@ -87,7 +87,7 @@ Optional after Scenario Quality Gate:
 
 ### 3.2 `SCENARIO_SPEC.md` contract
 
-**YAML frontmatter** (machine-readable lifecycle — canonical source per `scripts/proof/scenario_lifecycle.py`):
+**YAML frontmatter** (machine-readable lifecycle - canonical source per `scripts/proof/scenario_lifecycle.py`):
 
 | Field | Role |
 | --- | --- |
@@ -99,7 +99,7 @@ Optional after Scenario Quality Gate:
 | `observability_contract` | `NOT_COMPLETED` / `COMPLETED` |
 | `application_vs_proof_ownership` | `NOT_COMPLETED` / `COMPLETED` |
 
-**Body sections (A–E)** — scaffolded by `create_scenario_proof.py`, filled during design:
+**Body sections (A–E)** - scaffolded by `create_scenario_proof.py`, filled during design:
 
 | Section | Content |
 | --- | --- |
@@ -167,7 +167,7 @@ uv run python scripts/proof/create_scenario_proof.py --slug <slug> --title "<tit
 ↓
 DESIGN / NOT YET ACCEPTED  (README.md + SCENARIO_SPEC.md only)
 ↓
-PART A — Design (Stages 1–6)
+PART A - Design (Stages 1–6)
   REAL PROBLEM → WOW QUALIFICATION → SOLUTION ARCHITECTURE → PROOF DESIGN
   → SCENARIO QUALITY GATE → ACCEPTED FOR IMPLEMENTATION
 ↓
@@ -177,7 +177,7 @@ uv run python scripts/proof/init_scenario_implementation.py --slug <slug>
 ↓
 IMPLEMENTATION_INITIALIZED
 ↓
-PART B — Build (implement application/ + proof/; pause scenario if reusable platform gap found)
+PART B - Build (implement application/ + proof/; pause scenario if reusable platform gap found)
 ↓
 TARGETED TESTING → REAL PROOF EXECUTION → EVIDENCE / REPORT VERIFICATION
 ↓
@@ -227,10 +227,10 @@ Cross-links: README → SCENARIO_SPEC; SCENARIO_SPEC → README (relative paths)
 ### 6.2 Writing style
 
 - Problem-first, plain language in README; platform mechanism names deferred to spec § C where possible.
-- Truthful lifecycle status—no PASS badges or fake run metrics at design stage.
+- Truthful lifecycle status-no PASS badges or fake run metrics at design stage.
 - **Abstract:** 4–8 sentences, no Intergrax internals (Authoring Guide § Abstract contract).
 - **At a glance** table: Problem, Observed impact, Trap, Decision risk, Scenario outcome (RESOLVED/UNRESOLVED), Status, Proof class SCENARIO.
-- Conditional sections (HITL, recovery, governance, temporal semantics) only when relevant—see spec scaffold “Conditional authoring prompts”.
+- Conditional sections (HITL, recovery, governance, temporal semantics) only when relevant-see spec scaffold “Conditional authoring prompts”.
 
 ### 6.3 Validation results in docs
 
@@ -251,7 +251,7 @@ Cross-links: README → SCENARIO_SPEC; SCENARIO_SPEC → README (relative paths)
 | --- | --- |
 | Location | `platform_proofs/scenarios/<slug>/assets/` |
 | Preferred format | Light/dark **SVG** pairs per [`docs/project/technical/guides/DOCUMENTATION_DESIGN_SYSTEM.md`](../technical/guides/DOCUMENTATION_DESIGN_SYSTEM.md) |
-| Scaffold behavior | HTML comment placeholder in README until after Scenario Quality Gate—no auto-generated decorative SVG |
+| Scaffold behavior | HTML comment placeholder in README until after Scenario Quality Gate-no auto-generated decorative SVG |
 | Content | Explanatory proof-story diagrams; no fake dashboards or screenshots of nonexistent runs |
 | Target | One strong proof-story diagram; optional second supporting diagram |
 | README embedding | `<picture>` / linked full-size SVG pattern (see `ai_incident_investigation`, `indirect_prompt_injection` READMEs) |
@@ -263,7 +263,7 @@ Cross-links: README → SCENARIO_SPEC; SCENARIO_SPEC → README (relative paths)
 
 **Public catalog previews:** `PROOF_LIBRARY.md` uses thumbnail links to scenario `assets/` (180px width). Root README may use duplicated marketing diagrams under `docs/project/proofs/assets/public/readme/` for featured scenarios (AI incident).
 
-**Note:** `verified_product_identification` README and `PROOF_LIBRARY.md` reference `assets/scenario-overview.png`; that file was **not** present under `assets/` in the audited tree—only a documentation/catalog reference at audit time.
+**Note:** `verified_product_identification` README and `PROOF_LIBRARY.md` reference `assets/scenario-overview.png`; that file was **not** present under `assets/` in the audited tree-only a documentation/catalog reference at audit time.
 
 ---
 
@@ -275,13 +275,13 @@ Scenarios become **visible** through layered steps:
 | --- | --- |
 | **Existence** | Directory under `platform_proofs/scenarios/<slug>/` |
 | **Discovery for execution** | Package `proof.json` scanned by `scripts/proof/` (no manual manifest entry for descriptor-backed proofs) |
-| **In-development publicity** | Manual curation in [`docs/project/proofs/PROOF_LIBRARY.md`](../proofs/PROOF_LIBRARY.md) (catalog table + featured sections)—currently three scenarios |
+| **In-development publicity** | Manual curation in [`docs/project/proofs/PROOF_LIBRARY.md`](../proofs/PROOF_LIBRARY.md) (catalog table + featured sections)-currently three scenarios |
 | **Claims / evidence dashboard** | [`docs/project/proofs/PROOFS.md`](../proofs/PROOFS.md) when accepted public evidence boundaries change |
 | **Full acceptance** | Authoring Guide § Public Library acceptance gate; descriptor `public_evidence_eligible` may remain `false` until publication (all three initialized scenarios audited with `false`) |
 
 Contract tests guard public docs: `tests/unit/docs/test_proof_library_public_contract.py` (problem-first framing, catalog truth, featured scenario wording).
 
-**Community intake:** `PROOF_LIBRARY.md` references `scenario_proposal.yml` for “Challenge Intergrax” proposals—separate from filesystem package creation.
+**Community intake:** `PROOF_LIBRARY.md` references `scenario_proposal.yml` for “Challenge Intergrax” proposals-separate from filesystem package creation.
 
 There is **no** automatic registration when `create_scenario_proof.py` runs; ten design-only slugs exist without catalog entries.
 
@@ -318,8 +318,8 @@ Proof lifecycle phases documented for README authors: CONFIGURE → PREFLIGHT �
 
 ### 9.4 Adjacent E2E qualification (not scenario package scaffold)
 
-- `testing_support/decision_e2e/` — local AI incident qualification (`local_ai_incident_qualification.py`), controlled/natural alignment, model matrix (DS-E2E-15J-*), with CLIs under `scripts/proof/` (`ds_e2e_*` CLIs).
-- Uses frozen source lists pointing at `platform_proofs/scenarios/ai_incident_investigation/application/*` for behavioral evidence—not a substitute for Platform Proof library acceptance.
+- `testing_support/decision_e2e/` - local AI incident qualification (`local_ai_incident_qualification.py`), controlled/natural alignment, model matrix (DS-E2E-15J-*), with CLIs under `scripts/proof/` (`ds_e2e_*` CLIs).
+- Uses frozen source lists pointing at `platform_proofs/scenarios/ai_incident_investigation/application/*` for behavioral evidence-not a substitute for Platform Proof library acceptance.
 
 ### 9.5 CI
 
@@ -331,7 +331,7 @@ No dedicated GitHub workflow filename was required for this audit; scenario gate
 
 These are **process recommendations only** for “ERL Payment Uncertainty Recovery Scenario” (fourth enterprise-oriented showcase), aligned with existing discipline:
 
-1. **Use Platform Proof SCENARIO lifecycle**, not a parallel E2E folder: either qualify and expand an existing slug (`payment_exception_recovery` is design-only and title-aligned) or create a new slug via `create_scenario_proof.py` if the architect requires a distinct identity—do not hand-create implementation directories.
+1. **Use Platform Proof SCENARIO lifecycle**, not a parallel E2E folder: either qualify and expand an existing slug (`payment_exception_recovery` is design-only and title-aligned) or create a new slug via `create_scenario_proof.py` if the architect requires a distinct identity-do not hand-create implementation directories.
 
 2. **Complete PART A before any init:** ERL UNKNOWN / reconcile / recovery semantics belong in § A–B (Application Observability Test and observability contract are mandatory for payment uncertainty). Map ERL boundaries from [`ENTERPRISE_RELIABILITY_LAYER.md`](ENTERPRISE_RELIABILITY_LAYER.md) in § C INTERGRAX FIT during implementation preparation, not as proof-local substitutes.
 
@@ -339,11 +339,11 @@ These are **process recommendations only** for “ERL Payment Uncertainty Recove
 
 4. **Plan visuals after Scenario Quality Gate:** light/dark SVG proof-story under `assets/`; hero image per architect remains outside this framework’s auto-scaffold.
 
-5. **Publication expectations:** ERL implementation plan Phase 6 explicitly allows **maintainer qualification notes** without a dedicated **public** proof route until architecture gates pass—mirror that in README status until Public Library acceptance; keep `public_evidence_eligible: false` until acceptance.
+5. **Publication expectations:** ERL implementation plan Phase 6 explicitly allows **maintainer qualification notes** without a dedicated **public** proof route until architecture gates pass-mirror that in README status until Public Library acceptance; keep `public_evidence_eligible: false` until acceptance.
 
 6. **Validation path:** reuse `execute_scenario_task` baseline; add targeted unit gates under `tests/unit/platform_proofs/scenarios/<slug>/`; prove via `run_proof.py` + optional suite profile; do not conflate with `testing_support/decision_e2e` unless a separate behavioral qualification track is explicitly requested.
 
-7. **Catalog:** after library acceptance, update `PROOF_LIBRARY.md` (and `PROOFS.md` if claims change)—fourth catalog row is manual, not discovery-driven.
+7. **Catalog:** after library acceptance, update `PROOF_LIBRARY.md` (and `PROOFS.md` if claims change)-fourth catalog row is manual, not discovery-driven.
 
 8. **Reference implementations to study (in repo order of maturity):** `ai_incident_investigation` (evaluator + dual RESOLVED/UNRESOLVED), `indirect_prompt_injection` (governance boundary), `verified_product_identification` (large scenario extension pattern only where ERL needs data/infra depth).
 

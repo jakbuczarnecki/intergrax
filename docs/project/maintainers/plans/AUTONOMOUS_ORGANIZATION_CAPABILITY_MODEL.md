@@ -1,8 +1,8 @@
 # Autonomous Organization Capability Model
 
-**Document type:** Architecture direction — capability domains and gap clusters (not code)
+**Document type:** Architecture direction - capability domains and gap clusters (not code)
 **Initiative SSOT:** [`AUTONOMOUS_ORGANIZATION_INITIATIVE.md`](AUTONOMOUS_ORGANIZATION_INITIATIVE.md)
-**Status:** Planned capability model for scenario-driven discovery — **not implemented as runtime**
+**Status:** Planned capability model for scenario-driven discovery - **not implemented as runtime**
 
 > **Naming discipline:** Domains, critical capabilities, and gap clusters below are **not** class names, module names, or service identifiers.
 
@@ -14,7 +14,7 @@ This model describes **what a self-organizing virtual organization must be able 
 
 Atomic capability inventories may grow in later program stages; v1 keeps **domains**, **critical capabilities**, **fourteen gap clusters**, and the **dependency spine**.
 
-**Integrax Intelligence reuse (architecture ratified; qualification pending):** [../../capabilities/architecture/INTEGRAX_INTELLIGENCE.md](../../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) — prefer shared qualified intelligence mechanisms over duplicate organizational harnesses when authorized; domain ownership unchanged.
+**Integrax Intelligence reuse (architecture ratified; qualification pending):** [../../capabilities/architecture/INTEGRAX_INTELLIGENCE.md](../../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) - prefer shared qualified intelligence mechanisms over duplicate organizational harnesses when authorized; domain ownership unchanged.
 
 ---
 
@@ -61,13 +61,13 @@ IDENTITY / CONTINUITY
 
 **Surround (continuous constraints):** governance, constitution, evidence, risk, memory.
 
-Execution at the bottom of the spine **delegates to existing Intergrax substrate** (Governance, Authorization, Execution Engine, evidence, recovery) — Autonomous Organization does not replace Frozen-30 concerns.
+Execution at the bottom of the spine **delegates to existing Intergrax substrate** (Governance, Authorization, Execution Engine, evidence, recovery) - Autonomous Organization does not replace Frozen-30 concerns.
 
 ---
 
 ## Fourteen canonical gap clusters
 
-These clusters group expected **platform and architecture discovery** work — **not** product module boundaries:
+These clusters group expected **platform and architecture discovery** work - **not** product module boundaries:
 
 1. Mission → Goal Formation
 2. Persistent Organizational World Model
@@ -84,7 +84,7 @@ These clusters group expected **platform and architecture discovery** work — *
 13. Organizational Governance Integration
 14. Capability / Organization Economics & Stabilization
 
-Scenarios should map discovered gaps to **one or more clusters** when stopping for architecture — without renaming clusters after code packages.
+Scenarios should map discovered gaps to **one or more clusters** when stopping for architecture - without renaming clusters after code packages.
 
 ---
 
@@ -104,7 +104,7 @@ Scenarios should map discovered gaps to **one or more clusters** when stopping f
 
 **Gap cluster touchpoints:** 1, 14.
 
-**Open boundary:** unification with Autonomous Work `WorkerGoal` — **future architecture review**.
+**Open boundary:** unification with Autonomous Work `WorkerGoal` - **future architecture review**.
 
 ---
 
@@ -126,7 +126,7 @@ Scenarios should map discovered gaps to **one or more clusters** when stopping f
 
 ### 5. Discovery & Experimentation
 
-**Critical capabilities:** propose hypotheses and bounded experiments; measure outcomes; stop or scale based on evidence — not ad-hoc agent loops.
+**Critical capabilities:** propose hypotheses and bounded experiments; measure outcomes; stop or scale based on evidence - not ad-hoc agent loops.
 
 **Gap cluster touchpoints:** 3, 4.
 
@@ -168,7 +168,7 @@ Scenarios should map discovered gaps to **one or more clusters** when stopping f
 
 **Critical capabilities:** compose work from goals through governed execution; bind Virtual Workers and agents as **executors** (AO-P3); no private execution stacks.
 
-**Gap cluster touchpoints:** 5, 13 — **reuse** Execution Engine and Autonomous Work where correct.
+**Gap cluster touchpoints:** 5, 13 - **reuse** Execution Engine and Autonomous Work where correct.
 
 ---
 
@@ -184,13 +184,13 @@ Scenarios should map discovered gaps to **one or more clusters** when stopping f
 
 **Critical capabilities:** institutional memory beyond single worker horizon; attributable history for reorganization; retrieve relevant context for org-level decisions.
 
-**Gap cluster touchpoints:** 8, 12 — **reuse** platform memory contracts where generic.
+**Gap cluster touchpoints:** 8, 12 - **reuse** platform memory contracts where generic.
 
 ---
 
 ### 13. Outcomes, Learning & Adaptation
 
-**Critical capabilities:** capture outcomes at org level; update policies and models; feed self-evaluation — distinct from single-run telemetry.
+**Critical capabilities:** capture outcomes at org level; update policies and models; feed self-evaluation - distinct from single-run telemetry.
 
 **Gap cluster touchpoints:** 8, 9.
 
@@ -216,7 +216,7 @@ Scenarios should map discovered gaps to **one or more clusters** when stopping f
 
 **Critical capabilities:** integrate org decisions with platform Governance and evidence; no parallel “org governance”; crisis and recovery alignment with Frozen-30 themes.
 
-**Gap cluster touchpoints:** 13 — **primarily reuse**, extend only via contract-first gaps.
+**Gap cluster touchpoints:** 13 - **primarily reuse**, extend only via contract-first gaps.
 
 ---
 
@@ -257,4 +257,4 @@ Scenarios should map discovered gaps to **one or more clusters** when stopping f
 
 Every generic mechanism discovered through this model must land as a **reusable platform contract** (AO-P8). Scenario-local implementations of generic concerns are **disqualifying** unless explicitly bounded to non-generic, problem-specific surface area.
 
-If a gap implies a **new execution authority** or core boundary move → **ARCHITECTURAL DECISION REQUIRED** — do not implement inside a scenario session by default.
+If a gap implies a **new execution authority** or core boundary move → **ARCHITECTURAL DECISION REQUIRED** - do not implement inside a scenario session by default.

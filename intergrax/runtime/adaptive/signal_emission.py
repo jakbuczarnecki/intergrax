@@ -4,14 +4,14 @@
 
 from __future__ import annotations
 
-from intergrax.runtime.architecture.online_evaluation_models import OnlineEvaluationObservation
+from intergrax.contracts.run_budget import RunBudget
+from intergrax.runtime.adaptive.contracts import HarnessOutcomeSignal
 from intergrax.runtime.adaptive.llm_call_summary import LLMCallSummary
 from intergrax.runtime.adaptive.signal_collector import SignalAssemblyInput, SignalCollector
-from intergrax.runtime.adaptive.contracts import HarnessOutcomeSignal
+from intergrax.runtime.architecture.online_evaluation_models import OnlineEvaluationObservation
 from intergrax.runtime.architecture.online_evaluation_registry import OnlineEvaluationRegistry
-from intergrax.runtime.metrics.export import RunMetricsExport
-from intergrax.contracts.run_budget import RunBudget
 from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
+from intergrax.runtime.metrics.export import RunMetricsExport
 from intergrax.runtime.replay.regression import RegressionSignals
 from intergrax.runtime.task.task import Task, TaskResult, TaskState
 
@@ -23,6 +23,13 @@ def _resolve_task_class(task: Task, result: TaskResult) -> str:
     if capability:
         return str(capability)
     return result.agent_id or task.agent_id or "unknown"
+
+
+def _workspace_of(value: object) -> str | None:
+    """The run's workspace; ``None`` rather than a guess when the identity carries none."""
+    if not isinstance(value, str):
+        return None
+    return value.strip() or None
 
 
 def _resolve_hitl_interventions(task: Task, result: TaskResult) -> int:
@@ -78,6 +85,7 @@ def record_task_outcome_signal(
             application_id=collector.application_id,
             agent_id=result.agent_id or task.agent_id,
             task_class=_resolve_task_class(task, result),
+            workspace_id=_workspace_of(task.metadata.get("workspace_id")),
             validation_passed=validation_passed,
             run_metrics=run_metrics,
             regression=regression,
@@ -122,6 +130,7 @@ def record_runtime_engine_outcome_signal(
             application_id=collector.application_id,
             agent_id=request.agent_id,
             task_class=str(request.metadata.get("capability") or request.agent_id),
+            workspace_id=_workspace_of(request.workspace_id),
             validation_passed=bool(answer.strip()),
             run_metrics=metrics,
             evaluation_observation=observation,

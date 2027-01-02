@@ -440,7 +440,7 @@ def test_committed_record_is_active_and_structurally_valid() -> None:
     assert set(record) == {"schema_version", "status", "phase", "g2_sha", "history", "exceptions"}
     assert record["schema_version"] == "held_path_freeze.v1"
     assert record["status"] == "ACTIVE"
-    assert record["phase"] == "FREEZE_HOLD"
+    assert record["phase"] == "POST_FREEZE"
     assert re.fullmatch(r"[0-9a-f]{40}", record["g2_sha"])
     assert record["history"]
     decisions = f"{_QUAL}/arch_freeze_program/operator_decisions/"
@@ -448,7 +448,6 @@ def test_committed_record_is_active_and_structurally_valid() -> None:
         assert set(entry) == {"operator_decision"}
         assert entry["operator_decision"].startswith(decisions)
         assert (_ROOT / entry["operator_decision"]).is_file()
-    assert record["exceptions"] == []
     ancestor = subprocess.run(
         ["git", "merge-base", "--is-ancestor", record["g2_sha"], "HEAD"], cwd=_ROOT, capture_output=True, check=False
     )
@@ -456,3 +455,29 @@ def test_committed_record_is_active_and_structurally_valid() -> None:
     ladder = (_ROOT / _LADDER).read_text(encoding="utf-8")
     rows = [[cell.strip() for cell in line.split("|")] for line in ladder.splitlines()]
     assert [row[2].strip("`* ") for row in rows if len(row) > 3 and row[1] == "G2"] == [record["g2_sha"]]
+    exceptions = record["exceptions"]
+    assert isinstance(exceptions, list) and exceptions
+    assert len({item["id"] for item in exceptions}) == len(exceptions)
+    for item in exceptions:
+        assert set(item) == {"id", "paths", "change_class", "base_sha", *_REFERENCES}
+        assert re.fullmatch(r"HPX-[0-9]{4}", item["id"])
+        assert item["change_class"] in {"A", "B", "C"}
+        assert re.fullmatch(r"[0-9a-f]{40}", item["base_sha"])
+        base = subprocess.run(
+            ["git", "merge-base", "--is-ancestor", item["base_sha"], "HEAD"],
+            cwd=_ROOT,
+            capture_output=True,
+            check=False,
+        )
+        assert base.returncode == 0, "base_sha must be an ancestor of HEAD"
+        assert item["paths"]
+        assert len({entry["path"] for entry in item["paths"]}) == len(item["paths"])
+        for entry in item["paths"]:
+            assert set(entry) == {"path", "result"}
+            assert entry["path"] in HELD_FILES or entry["path"].startswith(HELD_PREFIXES), entry["path"]
+            assert re.fullmatch(r"[0-9a-f]{40}|deleted", entry["result"])
+    for item in exceptions:
+        references = [item[name] for name in _REFERENCES]
+        assert len(set(references)) == len(_REFERENCES), references
+        for reference in references:
+            assert (_ROOT / reference).is_file(), f"{item['id']}: missing reference file {reference}"

@@ -192,7 +192,7 @@ Parallel tracing system
 
 ### Phase AHI-ADAS-10 - Contracts and candidate archive
 
-**Status:** **Delivered (W1-B01-P, configuration-only LAB)** — phase-level **NOT_CLOSED**; seven-file qualification @ `88b85392559783666c97878d6b620de7dc66517f` is **separate** from historical development integration @ `d20a3eac1616115878421b658006b0d9433dd035`; independent acceptance **PENDING**.
+**Status:** **Delivered (W1-B01-P, configuration-only LAB)** - phase-level **NOT_CLOSED**; seven-file qualification @ `88b85392559783666c97878d6b620de7dc66517f` is **separate** from historical development integration @ `d20a3eac1616115878421b658006b0d9433dd035`; independent acceptance **PENDING**.
 
 **Evidence:** `88b85392559783666c97878d6b620de7dc66517f` (qualified product; tree `95047e21166073d1023db334d7b5768087e291f7`) · `d20a3eac1616115878421b658006b0d9433dd035` (development integration) · `bc744454e7d6c702f7ba0289452cb1fbc48a2122` (prior verified baseline) · publication `base_sha` `67199b2e03fbab00770889c73e5c188712314d3e` · `T-IGX-093-A` / `T-IGX-093-B` / **OD-AHE-W1-CLOSURE-01**.
 
@@ -209,11 +209,11 @@ Parallel tracing system
 | AHI-ADAS-10.7 | `AgentCandidateEvaluationResult` | Delivered (W1-B01 LAB) / acceptance **PENDING** | High | Evaluation contract fields; evaluator runner deferred (**AHI-ADAS-30**) |
 | AHI-ADAS-10.8 | `AgentCandidateEvidenceBundle` | **LAB seal + digest delivered** / promotion-grade bundle assembly **not in B01** / acceptance **PENDING** | Critical | `compute_evidence_bundle_digest`, `verify_evidence_bundle_digest`; promotion evidence deferred |
 | AHI-ADAS-10.9 | `AgentDesignArchive` protocol | Delivered (W1-B01 LAB) / acceptance **PENDING** | Critical | Append, get, list by tenant/objective/status/lineage; no cross-tenant list by default |
-| AHI-ADAS-10.10 | In-memory archive | Delivered (W1-B01 LAB) / acceptance **PENDING** | High | `InMemoryAgentDesignArchive` — tenant isolation and append-only semantics |
-| AHI-ADAS-10.11 | SQLite archive | Delivered (W1-B01 LAB) / acceptance **PENDING** | Critical | `SQLiteAgentDesignArchive(db_path: Path)` — explicit caller path; **no** enforced LAB directory; production persistence residual |
+| AHI-ADAS-10.10 | In-memory archive | Delivered (W1-B01 LAB) / acceptance **PENDING** | High | `InMemoryAgentDesignArchive` - tenant isolation and append-only semantics |
+| AHI-ADAS-10.11 | SQLite archive | Delivered (W1-B01 LAB) / acceptance **PENDING** | Critical | `SQLiteAgentDesignArchive(db_path: Path)` - explicit caller path; **no** enforced LAB directory; production persistence residual |
 | AHI-ADAS-10.12 | Archive lineage queries | **LAB lineage delivered** / promotion lifecycle queries **not in B01** / acceptance **PENDING** | High | Parent/child lineage in archive stores; later lifecycle query surfaces deferred |
 | AHI-ADAS-10.13 | Package exports | Delivered (W1-B01 LAB) / acceptance **PENDING** | Medium | `__init__.py` exports contracts and stores |
-| AHI-ADAS-10.14 | Unit tests for contracts and archive | Delivered (W1-B01 LAB) / acceptance **PENDING** | Critical | `test_contracts.py`, `test_archive.py`, `test_sqlite_archive.py` — 359 tests @ `88b85392559783666c97878d6b620de7dc66517f` (**REPORTED / NOT_INDEPENDENTLY_VERIFIED**) |
+| AHI-ADAS-10.14 | Unit tests for contracts and archive | Delivered (W1-B01 LAB) / acceptance **PENDING** | Critical | `test_contracts.py`, `test_archive.py`, `test_sqlite_archive.py` - 359 tests @ `88b85392559783666c97878d6b620de7dc66517f` (**REPORTED / NOT_INDEPENDENTLY_VERIFIED**) |
 
 
 **Gates:**

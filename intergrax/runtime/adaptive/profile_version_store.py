@@ -41,6 +41,14 @@ class ProfileVersionStore(Protocol):
         limit: int = 100,
     ) -> list[ProfileVersionRecord]: ...
 
+    def save_canary_allocation(self, version_id: str, *, workspace_id: str, allocation_json: str) -> None:
+        """Record the approved canary allocation of one version in one workspace (opaque to the store)."""
+        ...
+
+    def canary_allocations(self, version_id: str) -> dict[str, str]:
+        """Recorded allocations by workspace; empty for a version with no approved allocation."""
+        ...
+
     def clear(self) -> None: ...
 
 
@@ -75,6 +83,7 @@ class InMemoryProfileVersionStore:
 
     def __init__(self) -> None:
         self._records: dict[str, ProfileVersionRecord] = {}
+        self._allocations: dict[str, dict[str, str]] = {}
 
     def create_from_draft(
         self,
@@ -122,8 +131,15 @@ class InMemoryProfileVersionStore:
         items.sort(key=lambda item: item.created_at)
         return items[-limit:]
 
+    def save_canary_allocation(self, version_id: str, *, workspace_id: str, allocation_json: str) -> None:
+        self._allocations.setdefault(version_id, {})[workspace_id] = allocation_json
+
+    def canary_allocations(self, version_id: str) -> dict[str, str]:
+        return dict(self._allocations.get(version_id, {}))
+
     def clear(self) -> None:
         self._records.clear()
+        self._allocations.clear()
 
 
 class SQLiteProfileVersionStore:
@@ -149,6 +165,16 @@ class SQLiteProfileVersionStore:
                     task_class TEXT NOT NULL,
                     status TEXT NOT NULL,
                     payload_json TEXT NOT NULL
+                );
+                """
+            )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS profile_canary_allocations (
+                    version_id TEXT NOT NULL,
+                    workspace_id TEXT NOT NULL,
+                    allocation_json TEXT NOT NULL,
+                    PRIMARY KEY (version_id, workspace_id)
                 );
                 """
             )
@@ -238,6 +264,25 @@ class SQLiteProfileVersionStore:
             records = [record for record in records if record.artifact_type == artifact_type]
         return records[-max(1, limit) :]
 
+    def save_canary_allocation(self, version_id: str, *, workspace_id: str, allocation_json: str) -> None:
+        with self._connection() as conn:
+            conn.execute(
+                """
+                INSERT OR REPLACE INTO profile_canary_allocations (version_id, workspace_id, allocation_json)
+                VALUES (?, ?, ?)
+                """,
+                (version_id, workspace_id, allocation_json),
+            )
+
+    def canary_allocations(self, version_id: str) -> dict[str, str]:
+        with self._connection() as conn:
+            rows = conn.execute(
+                "SELECT workspace_id, allocation_json FROM profile_canary_allocations WHERE version_id = ?",
+                (version_id,),
+            ).fetchall()
+        return {row["workspace_id"]: row["allocation_json"] for row in rows}
+
     def clear(self) -> None:
         with self._connection() as conn:
             conn.execute("DELETE FROM profile_versions")
+            conn.execute("DELETE FROM profile_canary_allocations")

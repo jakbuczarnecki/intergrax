@@ -1,7 +1,7 @@
-# Execution Engine — Production Operations & Incident Model (EE-B4-C)
+# Execution Engine - Production Operations & Incident Model (EE-B4-C)
 
 **Status:** Certified reference on `development` (EE-B4-C).  
-**Scope:** Operator incident taxonomy, severity, degraded modes, and diagnostic-first response — **no** second incident runtime.
+**Scope:** Operator incident taxonomy, severity, degraded modes, and diagnostic-first response - **no** second incident runtime.
 
 ## 1. Purpose
 
@@ -75,7 +75,7 @@ Typed catalog: `testing_support/operations/incident_taxonomy.py`.
 | **SEV-3** | Scoped provider outage; tenant-local degradation; partial worker pool degradation; retry exhaustion for bounded cohort |
 | **SEV-4** | Best-effort observability outage; minor diagnostics degradation; non-blocking operational anomaly |
 
-Severity is assigned **after** scope identification — never from a single raw metric.
+Severity is assigned **after** scope identification - never from a single raw metric.
 
 ## 5. Diagnostics-first invariant
 
@@ -106,7 +106,7 @@ Avoid unqualified “check logs” without state/event/diagnostic/scope.
 
 ## 7. Evidence as source of truth
 
-When durable runtime events / causal evidence reconstruction is available, operators use that plane — not raw OTLP export — to establish facts (NPSC-5F ownership unchanged).
+When durable runtime events / causal evidence reconstruction is available, operators use that plane - not raw OTLP export - to establish facts (NPSC-5F ownership unchanged).
 
 ## 8. Nexus vs ExecutionRuntime
 

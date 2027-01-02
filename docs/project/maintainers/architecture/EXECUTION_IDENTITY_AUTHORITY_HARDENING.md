@@ -10,14 +10,14 @@
 
 | Surface | Role |
 | --- | --- |
-| `intergrax/contracts/execution_identity_authority.py` | Port contract (`ExecutionIdentityAuthorityPort`) — no minting |
+| `intergrax/contracts/execution_identity_authority.py` | Port contract (`ExecutionIdentityAuthorityPort`) - no minting |
 | `intergrax/contracts/execution_identity.py` | Primitive mint helpers + validation + active context bind API |
 | `intergrax/runtime/execution/identity_authority.py` | **Sole production mint owner** for Run / Attempt / Execution lifecycle |
 
 `DefaultExecutionIdentityAuthority` delegates **ExecutionId** creation only through:
 
-- `mint_root_execution_identity()` — root admission
-- `mint_child_execution_id()` — child segments under an active parent tree
+- `mint_root_execution_identity()` - root admission
+- `mint_child_execution_id()` - child segments under an active parent tree
 
 Run / Attempt minting remains on the authority port methods; background transport uses `mint_background_transport_identity()`.
 
@@ -38,7 +38,7 @@ ExecutionRuntime + ExecutionBoundary (bind_active_execution_identity)
 Workflow · Recovery · Evidence · Checkpoint · Audit
         |
         v
-Execution Spine (unchanged — HARDENING-6)
+Execution Spine (unchanged - HARDENING-6)
 ```
 
 Recovery and checkpoint planes **reuse** existing Run / Execution; retry transitions mint **AttemptId** only via `mint_retry_attempt_id()` / `AttemptLifecycleService`.

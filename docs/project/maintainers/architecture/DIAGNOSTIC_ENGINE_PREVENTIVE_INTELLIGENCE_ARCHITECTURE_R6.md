@@ -1,4 +1,4 @@
-# Central Diagnostic Engine — Preventive Intelligence (R6)
+# Central Diagnostic Engine - Preventive Intelligence (R6)
 
 **Task:** `DIAGNOSTIC-ENGINE-PREDICTIVE-PREVENTIVE-INTELLIGENCE-R6`
 
@@ -47,7 +47,7 @@ Categories use `PreventiveRecommendationCategory` namespace (base strings + dott
 
 ---
 
-## 3. SPI — `PreventiveAnalyzer`
+## 3. SPI - `PreventiveAnalyzer`
 
 **Input:** `PreventiveAnalysisInput` (`PredictiveContext`, `PredictiveRiskSignal`, `HistoricalOutcome`, `DiagnosticEvidenceContext`).
 
@@ -114,7 +114,7 @@ Recommendations without evidence are rejected at validation.
 
 ## 9. Read model
 
-`DiagnosticInvestigationView.preventive_recommendations`: readonly `RelatedPreventiveRecommendationView` tuples projected from engine output — not actions.
+`DiagnosticInvestigationView.preventive_recommendations`: readonly `RelatedPreventiveRecommendationView` tuples projected from engine output - not actions.
 
 ---
 
@@ -150,4 +150,4 @@ Analyzer: `CrmLatencyPreventiveAnalyzer`.
 
 ## 13. Operator workstation constraint (agents)
 
-Run **one** `uv run pytest …` process per verification step. Do **not** spawn dozens of parallel `uv`/`python` workers on a laptop — it causes memory pressure and OS freezes.
+Run **one** `uv run pytest …` process per verification step. Do **not** spawn dozens of parallel `uv`/`python` workers on a laptop - it causes memory pressure and OS freezes.

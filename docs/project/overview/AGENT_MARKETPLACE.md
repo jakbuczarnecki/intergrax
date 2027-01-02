@@ -6,7 +6,7 @@ See LICENSE for permitted evaluation, collaboration, and contribution use.
 
 # Intergrax Agent Marketplace - Concept and Reference Architecture
 
-> **Document type:** Public product and architecture concept (**Agent vertical** over the common Capability Marketplace Engine — not a separate marketplace implementation)  
+> **Document type:** Public product and architecture concept (**Agent vertical** over the common Capability Marketplace Engine - not a separate marketplace implementation)  
 > **Canonical engine architecture:** [`CAPABILITY_MARKETPLACE_ENGINE.md`](../architecture/CAPABILITY_MARKETPLACE_ENGINE.md) (ME-RB1 frozen)  
 > **Audience:** CTOs, principal/staff engineers, AI architects, agent developers, enterprise platform teams, technical evaluators, product decision makers  
 > **Status legend used throughout this document:**
@@ -44,7 +44,7 @@ Execution Engine owns execution and routing boundaries.
 Nexus remains private orchestration inside Execution Engine.
 ```
 
-Applications compose **governed agent capabilities** through **Agent Distribution** and domain contracts — not by calling marketplace or orchestration implementations directly. Work enters the **Execution Engine public execution boundary**; capability-based routing is **Execution-owned**, independent of marketplace origin. **Agent Distribution** owns verification, materialization, activation, and roster projection; the marketplace is a **catalog and discovery layer**, not a second execution engine.
+Applications compose **governed agent capabilities** through **Agent Distribution** and domain contracts - not by calling marketplace or orchestration implementations directly. Work enters the **Execution Engine public execution boundary**; capability-based routing is **Execution-owned**, independent of marketplace origin. **Agent Distribution** owns verification, materialization, activation, and roster projection; the marketplace is a **catalog and discovery layer**, not a second execution engine.
 
 ```mermaid
 flowchart LR
@@ -121,7 +121,7 @@ flowchart TB
 
 > **ARCHITECTURE FROZEN:** The marketplace is explicitly **one future `CatalogSourceProvider` implementation** plus product/discovery/commercial layers. It is **not** a second Execution Engine public surface, a second AgentRegistry, a special marketplace runtime, hot arbitrary Python installation, an LKW-specific subsystem, or a replacement for [Agent Distribution](../architecture/AGENT_DISTRIBUTION.md).
 
-**Vertical ownership (ME-RB1):** **Capability Marketplace Engine** owns listing, discovery, publisher presentation, commercial metadata, availability projection, and generic governed discovery. **Agent Distribution** owns package resolution, trust, install, bind, activation, and dynamic agent acquisition. **Execution Engine** owns execution lifecycle, public execution admission, and routing boundary. **Nexus** is private orchestration inside Execution Engine only — never a marketplace contract.
+**Vertical ownership (ME-RB1):** **Capability Marketplace Engine** owns listing, discovery, publisher presentation, commercial metadata, availability projection, and generic governed discovery. **Agent Distribution** owns package resolution, trust, install, bind, activation, and dynamic agent acquisition. **Execution Engine** owns execution lifecycle, public execution admission, and routing boundary. **Nexus** is private orchestration inside Execution Engine only - never a marketplace contract.
 
 ### Mandatory execution chain
 
@@ -823,7 +823,7 @@ AgentRegistry / serving projection
   → governed execution (private Nexus orchestration only when orchestration strategy applies)
 ```
 
-Marketplace source remains **provenance and audit metadata** - not execution routing logic. The Execution Engine resolves **`required_capability`** → registry entries by **`capabilities[]`**, as defined in [Agent Contracts and Assembly](../architecture/AGENT_CONTRACTS_AND_ASSEMBLY.md). **Nexus** participates only as **private orchestration** behind Execution-owned contracts — not as a marketplace or Agent Distribution public API.
+Marketplace source remains **provenance and audit metadata** - not execution routing logic. The Execution Engine resolves **`required_capability`** → registry entries by **`capabilities[]`**, as defined in [Agent Contracts and Assembly](../architecture/AGENT_CONTRACTS_AND_ASSEMBLY.md). **Nexus** participates only as **private orchestration** behind Execution-owned contracts - not as a marketplace or Agent Distribution public API.
 
 ```mermaid
 sequenceDiagram
@@ -1041,7 +1041,7 @@ Conservative maturity assessment verified against repository evidence (2026-08-1
 | Dependency lock producer + activation orchestration (AP-7–AP-9) | **PLANNED** |
 | Generic Tier-3 harness admin API (AP-11) | **PLANNED** |
 | LKW marketplace-style agent management UI (AP-12) | **PLANNED** |
-| Official public marketplace product | **IMPLEMENTED (read-only product surface)** — typed listing contracts + in-memory `MarketplaceCapabilityCatalogSource`; no public website, billing, or install UX |
+| Official public marketplace product | **IMPLEMENTED (read-only product surface)** - typed listing contracts + in-memory `MarketplaceCapabilityCatalogSource`; no public website, billing, or install UX |
 | Publisher portal, billing, reviews | **FUTURE PRODUCT** |
 
 ```mermaid

@@ -82,3 +82,34 @@ def test_tx_r1_head_q02_host_normalized_provenance_is_positive(value: str) -> No
 )
 def test_tx_r1_head_q03_other_provenance_is_not_positive(body: str) -> None:
     assert not _binds_host_tenant(body)
+
+
+_CALLER_REWRITE = "substitution candidate"
+
+
+def _flags_caller_substitution(source: str) -> bool:
+    func = ast.parse(source).body[0]
+    assert isinstance(func, ast.FunctionDef)
+    return any(_CALLER_REWRITE in e.detail for e in collect_function_authority_evidence(func, source))
+
+
+def test_tx_r1_head_q04_caller_identity_validator_is_not_a_tenant_rewrite() -> None:
+    assert not _flags_caller_substitution(
+        "def require_caller(caller_id):\n"
+        "    if not caller_id.strip():\n"
+        "        raise ValueError(caller_id)\n"
+        "    return caller_id\n"
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "def pick(tenant_id, caller_id):\n    return caller_id\n",
+        "def pick(caller_id, *, tenant_id):\n    return caller_id\n",
+        "def pick(caller_tenant_id):\n    return caller_tenant_id\n",
+        "def pick(caller_id):\n    caller_id = lookup()\n    return caller_id\n",
+    ],
+)
+def test_tx_r1_head_q05_other_caller_returns_stay_flagged(source: str) -> None:
+    assert _flags_caller_substitution(source)

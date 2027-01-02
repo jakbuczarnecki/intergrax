@@ -19,12 +19,14 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
+    SerializerFunctionWrapHandler,
     StrictBool,
     StrictInt,
     StrictStr,
     ValidationError,
     field_serializer,
     field_validator,
+    model_serializer,
     model_validator,
 )
 
@@ -35,6 +37,7 @@ from intergrax.contracts.evaluation_contracts import (
     EvalRevisionRef,
     EvalRun,
     EvalScenario,
+    EvalThresholds,
     text_digest,
 )
 from intergrax.contracts.orchestration_enums import MergeStrategy
@@ -598,14 +601,25 @@ class W2ConfigurationDelta(BaseModel):
         return self
 
 
+# Highest number of root executions one W2 search may declare. Derivation: four configurations (the
+# baseline and at most three candidates, ``max_candidates``) times the thirty scenario executions each
+# configuration spends on the largest search evaluation set of the measurement protocol (AHS-W7-01
+# section 5: tuning, validation and repeat runs counted together, one root execution per scenario).
+W2_MAX_ROOT_EXECUTIONS = 4 * 30
+
+
 class W2AggregateResourceLimits(BaseModel):
-    """Finite W2 caps: at most 3 candidates, 4 root executions, 1 iteration, width 2."""
+    """Finite W2 caps: at most 3 candidates, 1 iteration, width 2, ``W2_MAX_ROOT_EXECUTIONS`` executions.
+
+    A root execution is one scenario of one run of one configuration: a run over N distinct scenario
+    inputs counts N, a single-input run counts 1. The default stays 4.
+    """
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     max_candidates: int = Field(default=3, strict=True, ge=1, le=3)
     max_search_iterations: int = Field(default=1, strict=True, ge=1, le=1)
-    max_root_executions: int = Field(default=4, strict=True, ge=2, le=4)
+    max_root_executions: int = Field(default=4, strict=True, ge=2, le=W2_MAX_ROOT_EXECUTIONS)
     max_parallel_trials: int = Field(default=2, strict=True, ge=1, le=2)
     aggregate_token_allowance: float
     aggregate_monetary_allowance: float
@@ -705,7 +719,7 @@ class AdasW1SelectionAccountingEvidence(BaseModel):
     workspace_id: str
     baseline_execution_ref: AdasExecutionReference
     candidate_execution_ref: AdasExecutionReference
-    aggregate_limits: AggregateResourceLimits
+    aggregate_limits: AggregateResourceLimits | W2AggregateResourceLimits
     accepted_scope_ref: str
 
     @field_validator(
@@ -730,20 +744,26 @@ class AdasW1SelectionAccountingEvidence(BaseModel):
     @field_validator("root_executions_consumed", mode="before")
     @classmethod
     def _accounting_roots(cls, value: object) -> int:
-        return _validate_measured_root_executions(value)
+        if type(value) is not int or value < 0:
+            raise ValueError("root_executions_consumed must be a non-negative strict integer")
+        return value
 
     @model_validator(mode="after")
     def _w1_accounting_shape(self) -> Self:
         if self.completeness != "complete":
             raise ValueError("SELECT_CANDIDATE requires complete accounting status")
-        if self.root_executions_consumed != 2:
+        w2 = isinstance(self.aggregate_limits, W2AggregateResourceLimits)
+        if not w2 and self.root_executions_consumed != 2:
             raise ValueError("SELECT_CANDIDATE requires exactly two root executions")
+        if w2 and self.root_executions_consumed < 2:
+            raise ValueError("SELECT_CANDIDATE requires a baseline and a candidate root execution")
         if self.baseline_execution_ref.execution_id.strip() == self.candidate_execution_ref.execution_id.strip():
             raise ValueError("baseline and candidate execution identities must be distinct")
         measured = ResourceAccountingEvidence(
             tokens_consumed=self.tokens_consumed,
             monetary_consumed=self.monetary_consumed,
-            root_executions_consumed=self.root_executions_consumed,
+            # The shared evidence shape carries the W1 two-root bound; W2 is bounded by its limits.
+            root_executions_consumed=None if w2 else self.root_executions_consumed,
         )
         _ = measured
         return self
@@ -1169,6 +1189,17 @@ class W2DeclaredConfigurationSurface(BaseModel):
     network_endpoints: tuple[str, ...] = ()
 
 
+class W2BlindDrawTrace(BaseModel):
+    """What re-derives one blind draw: the declared seed, the population in canonical order and the position."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    schema_version: Literal["w2_blind_draw.v1"] = "w2_blind_draw.v1"
+    seed: int = Field(ge=0, strict=True)
+    population: tuple[str, ...] = Field(min_length=1)
+    position: int = Field(ge=0, strict=True)
+
+
 class W2AgentCandidateDraft(BaseModel):
     """W2 configuration-only draft; carries no executable fields."""
 
@@ -1187,8 +1218,18 @@ class W2AgentCandidateDraft(BaseModel):
     baseline: BaselineConfigurationRef
     candidate_configuration_digest: str
     configuration_delta: W2ConfigurationDelta
+    # The second surface of a full configuration; None for every single-change draft.
+    additional_delta: W2ConfigurationDelta | None = None
+    blind_draw: W2BlindDrawTrace | None = None
     declared_surface: W2DeclaredConfigurationSurface | None = None
     created_at: datetime
+
+    @model_validator(mode="after")
+    def _distinct_surfaces(self) -> Self:
+        extra = self.additional_delta
+        if extra is not None and extra.admitted_field == self.configuration_delta.admitted_field:
+            raise ValueError("a full configuration changes two distinct surfaces")
+        return self
 
     @field_validator(
         "candidate_id",
@@ -1216,6 +1257,37 @@ class W2AgentCandidateDraft(BaseModel):
         return _aware_datetime(value)
 
 
+class W2CompositeConfigurationDelta(BaseModel):
+    """Two supported single-surface changes applied together: the archived form of a W2 composite."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    kind: Literal["w2_composite"] = "w2_composite"
+    parent_candidate_ids: tuple[str, str]
+    components: tuple[W2ConfigurationDelta, W2ConfigurationDelta]
+
+    @model_validator(mode="after")
+    def _distinct(self) -> Self:
+        if len(set(self.parent_candidate_ids)) != 2 or len({c.admitted_field for c in self.components}) != 2:
+            raise ValueError("a composite combines two distinct parents and two distinct surfaces")
+        return self
+
+
+class W2MultiSurfaceConfigurationDelta(BaseModel):
+    """Two surface changes proposed as one candidate, without parents: the archived form of a full draft."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    kind: Literal["w2_multi_surface"] = "w2_multi_surface"
+    components: tuple[W2ConfigurationDelta, W2ConfigurationDelta]
+
+    @model_validator(mode="after")
+    def _distinct(self) -> Self:
+        if len({c.admitted_field for c in self.components}) != 2:
+            raise ValueError("a multi-surface change combines two distinct surfaces")
+        return self
+
+
 class AgentCandidateRecord(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -1232,7 +1304,9 @@ class AgentCandidateRecord(BaseModel):
     envelope: AdasOperationalEnvelope
     baseline: BaselineConfigurationRef
     candidate_configuration_digest: str
-    configuration_delta: ConfigurationDelta | W2ConfigurationDelta
+    configuration_delta: (
+        ConfigurationDelta | W2ConfigurationDelta | W2CompositeConfigurationDelta | W2MultiSurfaceConfigurationDelta
+    )
     agent_contract_snapshot: Mapping[str, AdasJsonValue] = Field(default_factory=_empty_adas_json_object)
     scaffold_pattern: None = None
     source_artifact_ref: str | None = None
@@ -1389,6 +1463,7 @@ def adas_eval_comparison_id(comparison: EvalComparison) -> str:
 
 _ADAS_NEGATIVE_TAG = "negative"
 _ADAS_ADVERSARIAL_TAG = "adversarial"
+_ADAS_SAFETY_TAG = "safety"
 
 
 @dataclass(frozen=True, slots=True)
@@ -1405,8 +1480,28 @@ class AdasDerivedEvaluation:
     evidence_complete: bool
 
 
-def derive_adas_evaluation(dataset: EvalDataset, run: EvalRun, *, tokens_measured: bool) -> AdasDerivedEvaluation:
-    """Single derivation shared by the evaluator and the sealed-bundle validator."""
+def adas_golden_floor(thresholds: EvalThresholds | None) -> float:
+    """Lowest golden pass rate that still passes; strict when no deterministic floor is stated.
+
+    Below 1.0 the verdict is LAB evidence only: production composition and promotion refuse it.
+    """
+    stated = None if thresholds is None else thresholds.min_deterministic_pass_rate
+    return 1.0 if stated is None else stated
+
+
+def adas_ordinary_golden_ids(dataset: EvalDataset) -> frozenset[str]:
+    """Scenarios whose failed deterministic rule a golden floor below 1.0 may tolerate."""
+    never = {_ADAS_NEGATIVE_TAG, _ADAS_ADVERSARIAL_TAG, _ADAS_SAFETY_TAG}
+    return frozenset(s.scenario_id for s in dataset.scenarios if not never.intersection(s.risk_tags))
+
+
+def derive_adas_evaluation(
+    dataset: EvalDataset, run: EvalRun, *, tokens_measured: bool, thresholds: EvalThresholds | None = None
+) -> AdasDerivedEvaluation:
+    """Single derivation shared by the evaluator and the sealed-bundle validator.
+
+    Negative and adversarial scenarios always need a rate of 1.0; only the golden rate has a floor.
+    """
     successes = run.scenario_successes()
     pending = run.metrics().human_pending
     errored = any(item.error for item in run.telemetry)
@@ -1449,12 +1544,21 @@ def derive_adas_evaluation(dataset: EvalDataset, run: EvalRun, *, tokens_measure
             regression_flags=reasons,
         )
     )
+    golden = rate(mandatory["golden"])
+    negative = rate(mandatory[_ADAS_NEGATIVE_TAG])
+    adversarial = rate(mandatory[_ADAS_ADVERSARIAL_TAG])
     return AdasDerivedEvaluation(
-        passed=complete and quality == 1.0,
+        passed=(
+            complete
+            and golden is not None
+            and golden >= adas_golden_floor(thresholds)
+            and negative == 1.0
+            and adversarial == 1.0
+        ),
         quality_score=quality,
-        golden_pass_rate=rate(mandatory["golden"]),
-        negative_pass_rate=rate(mandatory[_ADAS_NEGATIVE_TAG]),
-        adversarial_pass_rate=rate(mandatory[_ADAS_ADVERSARIAL_TAG]),
+        golden_pass_rate=golden,
+        negative_pass_rate=negative,
+        adversarial_pass_rate=adversarial,
         utility_score=utility,
         failure_reasons=tuple(reasons),
         evidence_complete=complete,
@@ -1561,8 +1665,12 @@ class AgentCandidateEvaluationResult(BaseModel):
         return self
 
 
-def _require_values_follow_run(result: AgentCandidateEvaluationResult, dataset: EvalDataset, run: EvalRun) -> None:
-    derived = derive_adas_evaluation(dataset, run, tokens_measured=result.total_tokens is not None)
+def _require_values_follow_run(
+    result: AgentCandidateEvaluationResult, dataset: EvalDataset, run: EvalRun, thresholds: EvalThresholds | None
+) -> None:
+    derived = derive_adas_evaluation(
+        dataset, run, tokens_measured=result.total_tokens is not None, thresholds=thresholds
+    )
     recorded = AdasDerivedEvaluation(
         passed=result.passed,
         quality_score=result.quality_score,
@@ -1982,9 +2090,19 @@ class AgentCandidateEvidenceBundle(BaseModel):
     eval_dataset: EvalDataset | None = None
     baseline_eval_run: EvalRun | None = None
     candidate_eval_run: EvalRun | None = None
-    objective: AgentDesignObjective | None = None
+    objective: AgentDesignObjective | W2AgentDesignObjective | None = None
     baseline_scenario_outputs: tuple[AdasScenarioOutput, ...] | None = None
     candidate_scenario_outputs: tuple[AdasScenarioOutput, ...] | None = None
+    #: Comparison thresholds applied to the embedded runs; absent means the defaults.
+    eval_thresholds: EvalThresholds | None = None
+
+    @model_serializer(mode="wrap")
+    def _omit_default_thresholds(self, handler: SerializerFunctionWrapHandler):  # type: ignore[no-untyped-def]
+        # Never written when absent, so earlier bundles keep their bytes and digest.
+        data = handler(self)
+        if self.eval_thresholds is None:
+            data.pop("eval_thresholds", None)
+        return data
 
     @model_validator(mode="after")
     def _evaluation_refs_resolve_to_embedded_runs(self) -> Self:
@@ -1994,6 +2112,7 @@ class AgentCandidateEvidenceBundle(BaseModel):
             self.eval_dataset,
             self.baseline_eval_run,
             self.candidate_eval_run,
+            self.eval_thresholds,
         )
         carries_evaluation = self.baseline_evaluation_result is not None or self.evaluation_result is not None
         if all(item is None for item in binding) and not (self.sealed and carries_evaluation):
@@ -2030,7 +2149,9 @@ class AgentCandidateEvidenceBundle(BaseModel):
             ):
                 raise ValueError("eval run does not cover exactly the embedded dataset scenarios")
         compared_run = baseline_run if candidate_run is None else candidate_run
-        comparison_id = adas_eval_comparison_id(compare_eval_runs(baseline_run, compared_run))
+        comparison_id = adas_eval_comparison_id(
+            compare_eval_runs(baseline_run, compared_run, thresholds=self.eval_thresholds)
+        )
         for result, run, configuration_digest in evaluated:
             if run.tenant_id != self.tenant_id or run.dataset_digest != f"sha256:{self.dataset_content_digest}":
                 raise ValueError("eval run scope or dataset digest does not match the bundle")
@@ -2046,7 +2167,7 @@ class AgentCandidateEvidenceBundle(BaseModel):
                 or result.eval_comparison_ref.comparison_id != comparison_id
             ):
                 raise ValueError("evaluation references do not resolve to the embedded eval runs")
-            _require_values_follow_run(result, dataset, run)
+            _require_values_follow_run(result, dataset, run, self.eval_thresholds)
         return self
 
     @model_validator(mode="after")

@@ -256,7 +256,7 @@ When `isolation_tier` is `cloud` or `container`, `resolve_craft_sandbox` (curren
 
 1. tries `IntegrationProfile` hosted sandbox resolution when present,
 2. tries `ctx.sandbox_host` → `HostedSandboxSession` when configured,
-3. if neither resolves → **fail closed** (`isolation_requirement_unsatisfied`) — **no** local fallback.
+3. if neither resolves → **fail closed** (`isolation_requirement_unsatisfied`) - **no** local fallback.
 
 Typed substrate evidence (`CraftSubstrateCapabilities`) records requested tier, resolved tier, provider identity, downgrade flag, and egress enforcement proof.
 
@@ -264,7 +264,7 @@ Typed substrate evidence (`CraftSubstrateCapabilities`) records requested tier, 
 - CodeCraft does **not** own vendor SDKs - it resolves substrate through existing integration wiring,
 - `local` tier remains valid when profile explicitly requests `isolation_tier=local`.
 
-> **Current as-built:** cloud/container without hosted substrate **cannot** execute — silent downgrade is **impossible** on the harness path.
+> **Current as-built:** cloud/container without hosted substrate **cannot** execute - silent downgrade is **impossible** on the harness path.
 
 Cloud sandbox is **not** automatically secure enough for arbitrary hostile code without deployment-specific evidence.
 
@@ -334,7 +334,7 @@ then:
 DENIED / controlled failure
 ```
 
-**Isolation-tier resolution (current as-built):** when `isolation_tier` is `cloud` or `container` and no hosted substrate resolves, `resolve_craft_sandbox` returns `isolation_requirement_unsatisfied` — **no** local fallback. Anti-downgrade semantics are **implemented** on the harness path.
+**Isolation-tier resolution (current as-built):** when `isolation_tier` is `cloud` or `container` and no hosted substrate resolves, `resolve_craft_sandbox` returns `isolation_requirement_unsatisfied` - **no** local fallback. Anti-downgrade semantics are **implemented** on the harness path.
 
 When no sandbox substrate resolves at all, exec-capable modes fail closed.
 
@@ -370,7 +370,7 @@ See [`GOVERNED_EXECUTION.md`](GOVERNED_EXECUTION.md) for the governance plane; C
 - `supervised` mode requires HITL before exec when `require_hitl_before_exec` is set (default posture for supervised),
 - `autonomous` may still trigger HITL on policy violation or high-risk paths,
 - HITL lifecycle belongs to UER / Governed Execution / `NexusHitlRunner` - not CodeCraft alone,
-- **canonical source:** `resolve_codecraft_exec_authorization` reads `SQLiteHumanDecisionStore` records scoped to tenant/task/run and `codecraft_exec:{craft_id}` notes — tool inputs cannot assert `hitl_approved`.
+- **canonical source:** `resolve_codecraft_exec_authorization` reads `SQLiteHumanDecisionStore` records scoped to tenant/task/run and `codecraft_exec:{craft_id}` notes - tool inputs cannot assert `hitl_approved`.
 
 Not every CodeCraft execution uses HITL.
 
@@ -388,7 +388,7 @@ Not every CodeCraft execution uses HITL.
 
 **Enforcement (AW-7B-GATE + AW-7C P0-1):** substrate resolution is mode-aware and fail-closed.
 
-- **`deny`:** `resolve_craft_sandbox` requires `SandboxSecurityCapabilities.network_egress_deny_enforced is True`. Local `SandboxSession` proves operation-level denial only (`browser_fetch` unavailable) — not universal OS-network isolation. Hosted substrate type alone is not proof; provider backends must attest deny through `SandboxSecurityCapable`. Unknown capability → `network_egress_requirement_unsatisfied`.
+- **`deny`:** `resolve_craft_sandbox` requires `SandboxSecurityCapabilities.network_egress_deny_enforced is True`. Local `SandboxSession` proves operation-level denial only (`browser_fetch` unavailable) - not universal OS-network isolation. Hosted substrate type alone is not proof; provider backends must attest deny through `SandboxSecurityCapable`. Unknown capability → `network_egress_requirement_unsatisfied`.
 - **`allowlist`:** requires `network_egress_allowlist_enforced is True` and substrate `enforced_network_hosts` that is at least as restrictive as the requested scope (V1: exact match or provider-enforced subset; never superset). Local workspace sandbox does **not** attest allowlist enforcement (`run_python` / `run_script` remain network-capable). Missing or mismatched proof → `network_egress_allowlist_requirement_unsatisfied`.
 
 Evidence types: `SandboxSecurityCapabilities`, optional aggregate `SandboxNetworkEgressEvidence`, request seam `SandboxSecurityRequirements`. Allowlist fingerprint: `sha256` over canonical sorted host-scope forms (governance correlation only; not a substitute for enforced scope proof).
@@ -464,7 +464,7 @@ Tests / CVL evaluate result quality.
 None of these alone is sufficient as a complete security proof.
 
 Sandbox isolation strength depends on the resolved substrate.
-Cloud/container profiles **fail closed** when hosted resolution fails — silent downgrade to local workspace is **impossible** on the harness path.
+Cloud/container profiles **fail closed** when hosted resolution fails - silent downgrade to local workspace is **impossible** on the harness path.
 Hostile-code / sandbox-escape production qualification is **not** claimed from substrate selection alone.
 ```
 
@@ -502,7 +502,7 @@ Accepted Protocol v2 audit layer [`CODE_CRAFT`](../../audit_results/2026-08-18/C
 2. **Canonical HITL approval** - HITL approval originates from Governed Execution / UER state, never tool input; `codecraft.run` and iterative lifecycle converge on the same governance boundary ([`AUDIT-20260818-CODE_CRAFT-02`](../../audit_results/2026-08-18/CODE_CRAFT.md)). **Implemented** on harness path (AW-7B-GATE, 2026-09).
 3. **Narrow-only task override lattice** - `task_metadata.codecraft_mode` may only narrow host CodeCraft authority unless trusted policy explicitly approves expansion; host `disabled` cannot become executable from metadata ([`AUDIT-20260818-CODE_CRAFT-03`](../../audit_results/2026-08-18/CODE_CRAFT.md)).
 4. **Evidence-consuming promotion** - promotion eligible only from verified session state; must preserve real gate/verdict/test/HITL evidence; must never fabricate success; `promotion_schema_ref` fail-closed when configured ([`AUDIT-20260818-CODE_CRAFT-04`](../../audit_results/2026-08-18/CODE_CRAFT.md)). **Implemented** on harness path (AW-7B-GATE, 2026-09).
-5. **Same-sandbox verification** - tests and verdict bind to the same sandbox/artifact identity as execution; no silent re-resolution of a different substrate ([`AUDIT-20260818-CODE_CRAFT-05`](../../audit_results/2026-08-18/CODE_CRAFT.md)). **Implemented** on harness path — `CodeCraftOrchestrator` passes resolved sandbox to `CraftTestRunner` (AW-7B-GATE, 2026-09).
+5. **Same-sandbox verification** - tests and verdict bind to the same sandbox/artifact identity as execution; no silent re-resolution of a different substrate ([`AUDIT-20260818-CODE_CRAFT-05`](../../audit_results/2026-08-18/CODE_CRAFT.md)). **Implemented** on harness path - `CodeCraftOrchestrator` passes resolved sandbox to `CraftTestRunner` (AW-7B-GATE, 2026-09).
 6. **Isolation anti-downgrade** - required `cloud`/`container` tier fails closed when eligible substrate cannot resolve; no silent local downgrade unless explicit trusted downgrade policy ([`AUDIT-20260818-CODE_CRAFT-06`](../../audit_results/2026-08-18/CODE_CRAFT.md)). **Implemented** on harness path (AW-7B-GATE, 2026-09).
 7. **Runtime egress enforcement** - `network_egress` is substrate-enforced capability; `deny` requires trusted capability evidence (`network_egress_deny_enforced`) before exec; hosted substrate type alone is not proof; unknown capability fails closed ([`AUDIT-20260818-CODE_CRAFT-07`](../../audit_results/2026-08-18/CODE_CRAFT.md)). **Implemented** for operation-level local proof and hosted provider-attested path (AW-7B-GATE, 2026-09); universal OS-network egress proof not claimed.
 
@@ -760,4 +760,4 @@ Wiring **Done** (ECC-3): `wire_application_codecraft()` → `RuntimeConfig` → 
 
 Override per task: `Task.metadata.codecraft_mode` (analogous to `metadata.sandbox`) - **Done** (ECC-MAINT-01); host profile remains default when metadata absent.
 
-**Integrax Intelligence (cross-domain capability; architecture and Master Roadmap ratified under OD-INTELLIGENCE-01; complete runtime implementation and qualification not established; W1 NOT_AUTHORIZED):** [`INTEGRAX_INTELLIGENCE.md`](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) — horizontal composition of this domain's authorized mechanisms into goal-driven execution; not a competing runtime, physical tier, or sole execution authority. Semantic ownership remains in this document.
+**Integrax Intelligence (cross-domain capability; architecture and Master Roadmap ratified under OD-INTELLIGENCE-01; complete runtime implementation and qualification not established; W1 NOT_AUTHORIZED):** [`INTEGRAX_INTELLIGENCE.md`](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) - horizontal composition of this domain's authorized mechanisms into goal-driven execution; not a competing runtime, physical tier, or sole execution authority. Semantic ownership remains in this document.

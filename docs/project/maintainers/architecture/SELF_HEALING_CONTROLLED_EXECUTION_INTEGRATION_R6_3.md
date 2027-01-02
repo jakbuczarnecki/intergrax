@@ -1,4 +1,4 @@
-# Self-Healing R6.3 — Controlled Execution Integration
+# Self-Healing R6.3 - Controlled Execution Integration
 
 ## Purpose
 
@@ -33,7 +33,7 @@ Integration surface:
 |-------|----------|
 | Contracts | `AutonomyExecutionBoundary`, `AutonomyExecutionAuthorization`, `AutonomyExecutionAuditRepository` |
 | Runtime | `DefaultAutonomyExecutionGuard`, `DefaultAutonomyExecutionBoundary` |
-| Spine hook | `ExecutionAdmissionHook` on `ExecutionBoundary` — no change to delegate semantics |
+| Spine hook | `ExecutionAdmissionHook` on `ExecutionBoundary` - no change to delegate semantics |
 
 Hosts attach autonomy via `DefaultAutonomyExecutionBoundary.spine_admission_hook(source)`. When `AutonomyAdmissionContextSource.admission_for` returns `None`, the legacy path is unchanged.
 

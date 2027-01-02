@@ -76,13 +76,13 @@ Other branches serve distinct reader intents.
 | Explore difficult real-world Scenario Proofs | [Proof Library](../proofs/PROOF_LIBRARY.md) |
 | Audit evidence and public claims | [docs/project/proofs/PROOFS.md](../proofs/PROOFS.md) |
 | Explore a partner, integrator or design-partner path | [Partners](PARTNERS.md) |
-| Explore platform execution | [Unified Execution Architecture](../architecture/UNIFIED_EXECUTION_ARCHITECTURE.md) · [Unified Execution Runtime](../architecture/UNIFIED_EXECUTION_RUNTIME.md) — **Execution Engine** = sole legal execution authority; Nexus = private orchestration implementation |
+| Explore platform execution | [Unified Execution Architecture](../architecture/UNIFIED_EXECUTION_ARCHITECTURE.md) · [Unified Execution Runtime](../architecture/UNIFIED_EXECUTION_RUNTIME.md) - **Execution Engine** = sole legal execution authority; Nexus = private orchestration implementation |
 | Explore Governed Execution | [Governed Execution](../architecture/GOVERNED_EXECUTION.md) |
 | Explore Diagnostics | [Diagnostics](../architecture/DIAGNOSTICS.md) |
-| Explore Decision System | [Decision System](../architecture/DECISION_SYSTEM.md) — semantic capability **hosted by Execution**: proposals, verification, deliberation, authoritative outcomes separate from authorization; pluggable **Decision Strategies**; [Critic Verification](../architecture/CRITIC_VERIFICATION.md) is **historical** only |
+| Explore Decision System | [Decision System](../architecture/DECISION_SYSTEM.md) - semantic capability **hosted by Execution**: proposals, verification, deliberation, authoritative outcomes separate from authorization; pluggable **Decision Strategies**; [Critic Verification](../architecture/CRITIC_VERIFICATION.md) is **historical** only |
 | Explore Token Optimization | [Token Optimization](../capabilities/token_optimization/README.md) |
 | Explore Virtual Workforce / Virtual Workers | [Virtual Workforce](../overview/VIRTUAL_WORKFORCE.md) → [Autonomous Work](../architecture/AUTONOMOUS_WORK.md) |
-| Explore dynamic capability discovery, Agent/Skill/Tool ecosystem, or future marketplace architecture | [Capability Catalog & Discovery](../architecture/CAPABILITY_CATALOG_AND_DISCOVERY.md) — frozen architecture for governed federated Agent/Skill/Tool discovery; implementation planned |
+| Explore dynamic capability discovery, Agent/Skill/Tool ecosystem, or future marketplace architecture | [Capability Catalog & Discovery](../architecture/CAPABILITY_CATALOG_AND_DISCOVERY.md) - frozen architecture for governed federated Agent/Skill/Tool discovery; implementation planned |
 | Explore strategic future directions | [Multiplayer AI](../capabilities/architecture/MULTIPLAYER_AI.md) (enterprise core shipped in certified scopes; MP-8/MP-9 future) · [Virtual Workforce](../overview/VIRTUAL_WORKFORCE.md) · [Autonomous Organization](../overview/AUTONOMOUS_ORGANIZATION.md) · [Platform Extensibility / Plugins](../architecture/PLATFORM_PLUGINS.md) · [Agent Marketplace](../overview/AGENT_MARKETPLACE.md) · [Capability Catalog & Discovery](../architecture/CAPABILITY_CATALOG_AND_DISCOVERY.md) - see [Strategic directions](#strategic-directions) below |
 | Read about the planned Scenario Factory | [Scenario Factory](../overview/SCENARIO_FACTORY.md) - planned, not yet implemented; not a Scenario Proof - see [Strategic directions](#strategic-directions) below |
 | Check current proof status | [docs/project/proofs/PROOFS.md](../proofs/PROOFS.md) |
@@ -193,7 +193,7 @@ Governed multi-principal collaboration primitives (identity, shared work, artifa
 
 ### Autonomous Organization
 
-**Strategic Initiative — North Star program; not a shipped product or platform domain**
+**Strategic Initiative - North Star program; not a shipped product or platform domain**
 
 Strategic North Star exploring governed organizations that can form and evolve capabilities, responsibilities, and structure around mission and constraints.
 
@@ -207,7 +207,7 @@ Strategic North Star exploring governed organizations that can form and evolve c
 
 ### Capability Catalog & Discovery
 
-**Frozen architecture for governed federated Agent/Skill/Tool discovery — implementation planned**
+**Frozen architecture for governed federated Agent/Skill/Tool discovery - implementation planned**
 
 [Open the Capability Catalog & Discovery architecture](../architecture/CAPABILITY_CATALOG_AND_DISCOVERY.md)
 
@@ -258,7 +258,7 @@ Use the [intent table](#start-by-what-you-want-to-do) first. This quick index he
 | [LKW Platform Proof](../../../applications/local_workspace_application/docs/proof/LKW_PLATFORM_PROOF.md) | Guided LKW product proof path |
 | [Token Optimization guide](../capabilities/token_optimization/README.md) | Token Optimization engine overview and proof catalog |
 | [Agent Marketplace concept](../overview/AGENT_MARKETPLACE.md) | Future ecosystem direction - governed agent distribution concept and reference architecture (not a shipped product) |
-| [Autonomous Organization overview](../overview/AUTONOMOUS_ORGANIZATION.md) | Strategic North Star program — governed self-organizing virtual organization (not an implemented runtime) |
+| [Autonomous Organization overview](../overview/AUTONOMOUS_ORGANIZATION.md) | Strategic North Star program - governed self-organizing virtual organization (not an implemented runtime) |
 | [Intergrax Proofs](../proofs/PROOFS.md) | Current evidence status / public evidence dashboard - status legend and verification paths |
 | [Intergrax Proof Library](../proofs/PROOF_LIBRARY.md) | Problem-first Scenario Proof catalog - difficult real-world problems, scenario designs, and their proof status |
 

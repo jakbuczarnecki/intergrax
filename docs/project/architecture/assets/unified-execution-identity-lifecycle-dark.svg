@@ -61,5 +61,5 @@
 <rect x="190" y="760" width="820" height="62" rx="12" fill="#351316" stroke="#f85149" stroke-width="2"/>
 <text x="600.0" y="788.0" text-anchor="middle" font-family="system-ui,Segoe UI,sans-serif" font-size="17" font-weight="700" fill="#f0f6fc">Event causality ≠ Execution lineage</text>
 <text x="600.0" y="811.0" text-anchor="middle" font-family="system-ui,Segoe UI,sans-serif" font-size="14" fill="#9da7b3">parent_event_id orders/causes events · parent_execution_id relates independent work</text>
-<text x="600" y="858" text-anchor="middle" font-family="system-ui,Segoe UI,sans-serif" font-size="13" fill="#9da7b3">Canonical conceptual architecture — see UNIFIED_EXECUTION_ARCHITECTURE.md for normative semantics.</text>
+<text x="600" y="858" text-anchor="middle" font-family="system-ui,Segoe UI,sans-serif" font-size="13" fill="#9da7b3">Canonical conceptual architecture - see UNIFIED_EXECUTION_ARCHITECTURE.md for normative semantics.</text>
 </svg>

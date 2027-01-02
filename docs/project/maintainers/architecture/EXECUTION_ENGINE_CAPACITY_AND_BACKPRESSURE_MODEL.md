@@ -1,4 +1,4 @@
-# Execution Engine — Capacity & Backpressure Model (EE-B1.2)
+# Execution Engine - Capacity & Backpressure Model (EE-B1.2)
 
 **Status:** Certified baseline on `development` (EE-B1.2).  
 **Predecessor:** W1-A process-local root admission; EE-B1.1 failure semantics.
@@ -16,7 +16,7 @@ Define a single, auditable model for **execution capacity admission** and **back
 | Host composition | Optional port injected at composition root | `host_task.py`, recovery handoff |
 | Typed decision preview (no slot) | `ExecutionCapacityEvaluator` / `assess_root_execution_capacity` | `intergrax/contracts/execution_capacity/` |
 
-**Answer — who owns execution capacity admission?**  
+**Answer - who owns execution capacity admission?**  
 The **Execution admission plane** owns root process-local slots via `ExecutionCapacityAdmissionPort`. Nexus fan-out bounds, graph executor semaphores, and tool thread pools are **separate layers** (see §12).
 
 ## 3. Backpressure owner
@@ -35,7 +35,7 @@ No unbounded buffering: saturated REJECT does not enqueue work inside the capaci
 | **Capacity** | May this root execution enter the runtime now? |
 | **Execution budget** | How much work may this run consume after admission? |
 
-`RunBudget` / ledger is created **after** capacity permit is held inside `ExecutionRuntime` — orthogonal concerns.
+`RunBudget` / ledger is created **after** capacity permit is held inside `ExecutionRuntime` - orthogonal concerns.
 
 ## 5. Capacity vs governance
 
@@ -99,15 +99,15 @@ Nexus bounded scheduling (MAX_FAN_OUT_*, GraphExecutor caps)
 Execution-level budget (RunBudget ledger)
 ```
 
-NPSC-5B fan-out limits remain owned by `bounded_multi_agent_fanout` — capacity policy does not duplicate them.
+NPSC-5B fan-out limits remain owned by `bounded_multi_agent_fanout` - capacity policy does not duplicate them.
 
 ## 13. Nested child execution
 
-`ChildExecutionRunner` does **not** acquire root `ExecutionCapacityAdmissionPort` slots (child budget via ledger). Parent holding the last root slot while awaiting a child does not consume a second root slot for the child — **no root-slot nested deadlock** for the qualified model. Child concurrency is bounded by parent budget and Nexus/graph caps, not the root admission counter.
+`ChildExecutionRunner` does **not** acquire root `ExecutionCapacityAdmissionPort` slots (child budget via ledger). Parent holding the last root slot while awaiting a child does not consume a second root slot for the child - **no root-slot nested deadlock** for the qualified model. Child concurrency is bounded by parent budget and Nexus/graph caps, not the root admission counter.
 
 ## 14. Recovery interaction
 
-`handoff_task_resume_recovery_start` may acquire the same port before `ExecutionRuntime` when wired — single permit handed via `held_root_capacity_permit` to avoid double admission.
+`handoff_task_resume_recovery_start` may acquire the same port before `ExecutionRuntime` when wired - single permit handed via `held_root_capacity_permit` to avoid double admission.
 
 ## 15. Shutdown
 

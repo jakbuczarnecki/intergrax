@@ -10,7 +10,7 @@
 | **Deciders** | Execution Engine / UCA-6C architecture |
 | **Related** | [ADR-UCA-6C-EXECUTION-CONTINUATION-INTEGRATION](ADR-UCA-6C-EXECUTION-CONTINUATION-INTEGRATION.md) · [ADR-GR-5-001](../2026-09-15/ADR-GR-5-001.md) · [ADR-HARNESS-003](ADR-HARNESS-003.md) · [ADR-PLATFORM-PLUGIN-001](../2026-09-20/ADR-PLATFORM-PLUGIN-001.md) |
 
-## Revision — UCA-6C-ADR2-R1 (claim, ordering, codec)
+## Revision - UCA-6C-ADR2-R1 (claim, ordering, codec)
 
 Independent audit **PARTIAL PASS** at `e9ea0bdf…` accepted P4 / D2 / `ExecutionSuspendedWorkReentryPort` but left open:
 
@@ -41,7 +41,7 @@ This ADR closes the **durable materialization + canonical work re-entry** gap wi
 
 | Layer | Present today | Missing for QCE HITL resume |
 |-------|---------------|-----------------------------|
-| Lifecycle | `ExecutionContinuationPort` + `ExecutionContinuationStateStore` | — |
+| Lifecycle | `ExecutionContinuationPort` + `ExecutionContinuationStateStore` | - |
 | HITL scope | `GovernedContinuationCorrelation.operation_id`, bridge `invocation_scope_id` (`dhr_*`) | Durable **invocation intent** beyond correlation ids |
 | Tool path | In-process `ExecutionBoundCatalogToolInvokeRequest` / `ToolExecutionRequest` | Restart-safe **descriptor** + **re-entry** |
 | Code source | `CodeCraftSessionManager` (process-local session) | Pinned **exact** `code.exec` input in durable descriptor |
@@ -57,7 +57,7 @@ This ADR closes the **durable materialization + canonical work re-entry** gap wi
 | `invocation_scope_id` | declarative HITL bridge | **`generate_invocation_scope_id()`** in `declarative_policy_hitl_bridge.py` at **`raise_hitl_pause_from_tool_invocation`** (`dhr_*`) | exact declarative tool approval scope (one-shot grant binding) |
 | `suspended_operation_id` | suspended-work store / domain | **`prepare()`** on descriptor insert | local durable entity key only |
 
-**Correlation triad (three meanings — never substitute):**
+**Correlation triad (three meanings - never substitute):**
 
 ```text
 continuation_id          ↔ lifecycle episode (ExecutionContinuationPort)
@@ -83,7 +83,7 @@ ExecutionId (four-ID bundle)
 
 | Step | Contract / symbol |
 | ---- | ----------------- |
-| Mint **value** | `GovernedContinuationRequest.continuation_request_id` — default `gcr_{uuid4().hex[:12]}` (`intergrax/contracts/governed_continuation.py`) |
+| Mint **value** | `GovernedContinuationRequest.continuation_request_id` - default `gcr_{uuid4().hex[:12]}` (`intergrax/contracts/governed_continuation.py`) |
 | Map to lifecycle id | `apply_governed_continuation_pause` passes `continuation_id=request.continuation_request_id` into `establish_canonical_hitl_pause` → `ExecutionPauseRequest.continuation_id` → `PendingExecutionContinuation.continuation_id` (`governed_continuation_bridge.py`, `internal_continuation_orchestration.py`) |
 | Equality rule | `execution_continuation.py` documents: **`continuation_id` equals governed `continuation_request_id`** when pause is HITL-governed; enforced by `assert_governed_correlation_matches_continuation` |
 
@@ -107,9 +107,9 @@ For declarative catalog HITL, **`operation_id` on governed correlation MUST equa
 | Four-ID identity | `ExecutionIdentityAuthority` / admission | **No change** |
 | REQUIRE_HUMAN / grant | Declarative HITL bridge + Governance | Reuse; fresh eval on re-entry |
 | Physical invoke | `RuntimeToolInvoker` (ToolRuntime) | Mandatory boundary |
-| Task checkpoint | `TaskCheckpointPersistence` | Task/runner scope — **not** catalog op replay |
-| Agent run checkpoint | `AgentRunCheckpoint` (ACP) | Agent-step scope — **not** EE catalog op |
-| Idempotency (effect) | `IdempotencyStore` + `IdempotencyPreEffectCoordinator` | Reuse keys from descriptor — **separate layer from work claim** |
+| Task checkpoint | `TaskCheckpointPersistence` | Task/runner scope - **not** catalog op replay |
+| Agent run checkpoint | `AgentRunCheckpoint` (ACP) | Agent-step scope - **not** EE catalog op |
+| Idempotency (effect) | `IdempotencyStore` + `IdempotencyPreEffectCoordinator` | Reuse keys from descriptor - **separate layer from work claim** |
 | External op attempt lifecycle | `ExternalOperationAttempt` | **Not** reusable for suspended-work claim (different aggregate); no fencing reuse proven |
 | Work claim lease shape | **`LeaseOwnership`** (`owner_id`, `lease_expires_at`, `fence`) + **`StaleClaimError`** | **Reuse field semantics** for suspended-operation claim record (not idempotency claim) |
 | UCA / AW / CodeCraft | Coordination & L2 invoke only | **No** replay ownership |
@@ -133,7 +133,7 @@ For declarative catalog HITL, **`operation_id` on governed correlation MUST equa
 
 `ExecutionContinuationPort.resume()` remains **lifecycle-only**.
 
-## 7. Descriptor scope (D2 — unchanged)
+## 7. Descriptor scope (D2 - unchanged)
 
 **Chosen level:** execution-bound catalog operation (D2). D2 verdict unchanged from ADR2 options matrix.
 
@@ -142,17 +142,17 @@ For declarative catalog HITL, **`operation_id` on governed correlation MUST equa
 Location: `intergrax/contracts/execution/suspended_operation.py` (names may adjust).
 
 - **`SuspendedExecutionOperationDescriptor`**
-  - `schema_version` — descriptor envelope version (e.g. `suspended_execution_operation.v1`)
-  - `suspended_operation_id` — store primary key (not identity authority)
-  - `operation_kind` — `SuspendedOperationKind` enum; initial: `execution_bound_catalog_tool`
-  - `identity` — `ExecutionContinuationIdentity`
-  - `continuation_id` — correlates lifecycle episode
-  - **`invocation_scope_id`** — exact declarative HITL scope (`dhr_*`) for grant correlation verify
-  - **`materialization_state`** — `PREPARED` | `BLOCKED` | `CLAIMED` | `CONSUMED` | `ABANDONED` (materialization only)
-  - **`materialization_revision`** — monotonic CAS for all transitions (including claim / consume / abandon)
-  - **`claim_ownership`** — present only in `CLAIMED`; typed **`SuspendedOperationClaimOwnership`** mirroring **`LeaseOwnership`** (`owner_id`, `lease_expires_at`, `fence`); **internal persistence — not consumer API**
-  - **`payload_digest`** — digest over **canonical serialized semantic payload** (integrity only)
-  - **`payload`** — discriminated **`SuspendedOperationPayload`** (see §12), never `dict[str, Any]` / `Any` / semantic `object`
+  - `schema_version` - descriptor envelope version (e.g. `suspended_execution_operation.v1`)
+  - `suspended_operation_id` - store primary key (not identity authority)
+  - `operation_kind` - `SuspendedOperationKind` enum; initial: `execution_bound_catalog_tool`
+  - `identity` - `ExecutionContinuationIdentity`
+  - `continuation_id` - correlates lifecycle episode
+  - **`invocation_scope_id`** - exact declarative HITL scope (`dhr_*`) for grant correlation verify
+  - **`materialization_state`** - `PREPARED` | `BLOCKED` | `CLAIMED` | `CONSUMED` | `ABANDONED` (materialization only)
+  - **`materialization_revision`** - monotonic CAS for all transitions (including claim / consume / abandon)
+  - **`claim_ownership`** - present only in `CLAIMED`; typed **`SuspendedOperationClaimOwnership`** mirroring **`LeaseOwnership`** (`owner_id`, `lease_expires_at`, `fence`); **internal persistence - not consumer API**
+  - **`payload_digest`** - digest over **canonical serialized semantic payload** (integrity only)
+  - **`payload`** - discriminated **`SuspendedOperationPayload`** (see §12), never `dict[str, Any]` / `Any` / semantic `object`
 
 **No** grant, wiring resolver, or Nexus types on descriptor.
 
@@ -160,7 +160,7 @@ Location: `intergrax/contracts/execution/suspended_operation.py` (names may adju
 
 Pinned typed catalog input in payload; `CodeCraftSessionManager` not replay authority; `tool_input.code` authoritative for UCA-6C until artifact ref exists.
 
-## 8. Canonical pause ordering (O3 — reuse existing orchestration)
+## 8. Canonical pause ordering (O3 - reuse existing orchestration)
 
 **Decision:** Reuse the **MSE / governed continuation** pattern already implemented: mint HITL scope → compose **`GovernedContinuationRequest`** → durable **`PREPARED`** → **`establish_canonical_hitl_pause`** → lifecycle to **`WAITING_FOR_HUMAN`** → **`PREPARED` → `BLOCKED`** with fail-closed validation.
 
@@ -187,7 +187,7 @@ Pinned typed catalog input in payload; `CodeCraftSessionManager` not replay auth
       - payload_digest / operation_kind valid
 ```
 
-**Answer (ordering gate):** **`continuation_id` value** may exist on **`GovernedContinuationRequest`** **before** `prepare(PREPARED)` and **before** `request_pause` (`GovernedContinuationRequest` mint). **`PAUSE_REQUESTED`** in continuation store is **not** required before **`PREPARED`**, but **`PREPARED` without ever reaching durable pause** is a **transient fault** → reconciler **`ABANDONED`**. **`BLOCKED`** **requires** durable continuation at least **`WAITING_FOR_HUMAN`** with exact correlation — **not** `PREPARED` alone.
+**Answer (ordering gate):** **`continuation_id` value** may exist on **`GovernedContinuationRequest`** **before** `prepare(PREPARED)` and **before** `request_pause` (`GovernedContinuationRequest` mint). **`PAUSE_REQUESTED`** in continuation store is **not** required before **`PREPARED`**, but **`PREPARED` without ever reaching durable pause** is a **transient fault** → reconciler **`ABANDONED`**. **`BLOCKED`** **requires** durable continuation at least **`WAITING_FOR_HUMAN`** with exact correlation - **not** `PREPARED` alone.
 
 **Work reentry timing:** only after **`resume()`** → **`RESUMED`** (preferred: canonical `resume()` CAS first, then reentry coordinator). **`RESUME_AUTHORIZED`** alone is insufficient for ToolRuntime invoke.
 
@@ -219,11 +219,11 @@ Reuse **`LeaseOwnership`** semantics + **`StaleClaimError`** pattern from `inter
 | --------- | ---- |
 | CAS | All mutating store ops take **`expected_materialization_revision`** |
 | Claim | `claim(expected_revision, claim_owner_id)` → **`CLAIMED`** with new **`fence`** (monotonic int) + **`lease_expires_at`** |
-| Fencing | `mark_consumed` / `abandon` / reclaim require matching **`fence`** + **`owner_id`**; stale host → typed **`STALE_CLAIM`** — fail closed |
+| Fencing | `mark_consumed` / `abandon` / reclaim require matching **`fence`** + **`owner_id`**; stale host → typed **`STALE_CLAIM`** - fail closed |
 | Reclaim | If lease expired before ToolRuntime effect: worker **`reclaim`** with **`fence + 1`**, returning **`BLOCKED`** then allowing new **`claim`** |
 | Multi-host | At most one **`CLAIMED`** with valid lease per active descriptor; concurrent claim → **`ALREADY_CLAIMED`** |
 
-**Do not** reuse **`IdempotencyStore.claim`** / **`ClaimOutcome`** for work ownership — effect layer only (§14).
+**Do not** reuse **`IdempotencyStore.claim`** / **`ClaimOutcome`** for work ownership - effect layer only (§14).
 
 ### 9.3 `SuspendedOperationClaimResult` (typed)
 
@@ -275,11 +275,11 @@ operation_kind + payload_schema_version
 **`ExecutionBoundCatalogToolOperationPayload` fields (typed models):**
 
 - `tool_id`, `tool_input_schema_id` (stable platform id, not Python class name)
-- **`tool_input`** — typed model matching schema (UCA-6C: explicit **`CodeExecInput`** codec)
+- **`tool_input`** - typed model matching schema (UCA-6C: explicit **`CodeExecInput`** codec)
 - catalog scope: `tenant_id`, `task_id`, `run_id`, `agent_id`, `step_id`
 - `idempotency_key`, optional `correlation_request_id`
 
-**Store** persists **`SerializedSuspendedOperationEnvelope`** only; **codec registry** (coordinator) resolves encode/decode — **no store service locator**.
+**Store** persists **`SerializedSuspendedOperationEnvelope`** only; **codec registry** (coordinator) resolves encode/decode - **no store service locator**.
 
 ## 13. Store contract semantics (conceptual API)
 
@@ -307,7 +307,7 @@ After-effect crash: reclaim → invoke same **`idempotency_key`** → **`REPLAY_
 
 ## 15. Cross-store consistency (reconciler owner: Execution Engine)
 
-Reconciler **repairs materialization only** — **never** governance decisions.
+Reconciler **repairs materialization only** - **never** governance decisions.
 
 | State A | State B | Recovery |
 | ------- | ------- | -------- |
@@ -322,7 +322,7 @@ Reconciler **repairs materialization only** — **never** governance decisions.
 
 **PAUSE_REQUESTED** without descriptor: allowed **transiently** during ordering step 4→5; reconciler must **fail closed** on resume without **`BLOCKED`** descriptor.
 
-Correctness **must not** rely solely on a background daemon — **`load` / resume / reentry paths** enforce fail-closed.
+Correctness **must not** rely solely on a background daemon - **`load` / resume / reentry paths** enforce fail-closed.
 
 ## 16. Crash matrix
 
@@ -350,11 +350,11 @@ Process B: load continuation → approve → RESUME_AUTHORIZED → resume() → 
          → load_active_for_continuation → claim (fence) → ToolRuntime → CONSUMED
 ```
 
-**Multi-host:** **YES** — durable store + revision CAS + claim lease/fence + effect idempotency.
+**Multi-host:** **YES** - durable store + revision CAS + claim lease/fence + effect idempotency.
 
 ## 18. Observability (conceptual)
 
-Events: descriptor prepared, blocked, claim acquired, reclaim, stale claim, reentry started, idempotent replay, consumed, abandoned. **No raw code** in telemetry — refs/digests only.
+Events: descriptor prepared, blocked, claim acquired, reclaim, stale claim, reentry started, idempotent replay, consumed, abandoned. **No raw code** in telemetry - refs/digests only.
 
 ## 19. R6 phases (updated)
 
@@ -410,5 +410,5 @@ TIGAE removed from final UCA production path (R6)
 
 ---
 
-**UCA-6C-ADR2 — Durable Suspended Operation & Execution Work Re-entry**
-**UCA-6C-ADR2-R1 — Suspended Operation Claim & Pause Correlation Hardening**
+**UCA-6C-ADR2 - Durable Suspended Operation & Execution Work Re-entry**
+**UCA-6C-ADR2-R1 - Suspended Operation Claim & Pause Correlation Hardening**

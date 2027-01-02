@@ -30,18 +30,18 @@ Therefore old revisions cannot depend on current desired state for projection au
 
 Freeze **immutable historical lifecycle snapshot authority** for the exact `EffectiveRoster` used to build each `RuntimeRevision`.
 
-### Source-of-truth model — two distinct roles
+### Source-of-truth model - two distinct roles
 
 | Role | What it is | Used for |
 |------|------------|----------|
-| **Current desired state** | Installations, bindings, manifest defaults — mutable operator intent | Deriving **future** `EffectiveRoster` at build time via `EffectiveRosterBuilder` |
+| **Current desired state** | Installations, bindings, manifest defaults - mutable operator intent | Deriving **future** `EffectiveRoster` at build time via `EffectiveRosterBuilder` |
 | **Historical runtime authority** | Immutable `EffectiveRoster` snapshot keyed by `effective_roster_revision_id` | Reproducing an **already-built** `RuntimeRevision` for projection, replay, and rollback |
 
-`EffectiveRoster` remains **derived desired-state output at build time** — not a durable desired-state store of record. The snapshot is **not** current desired-state SoT. It **is** allowed and required as immutable historical lifecycle evidence for a built revision.
+`EffectiveRoster` remains **derived desired-state output at build time** - not a durable desired-state store of record. The snapshot is **not** current desired-state SoT. It **is** allowed and required as immutable historical lifecycle evidence for a built revision.
 
 This resolves the apparent conflict with `EffectiveRosterEntry` docstring *"derived only, not durable SoT"* ([`roster.py`](../../../../../../intergrax/agent_distribution/roster.py) §13.4): **not** durable desired-state SoT; **is** durable historical lifecycle evidence per revision.
 
-### Concept — `EffectiveRosterSnapshotStore`
+### Concept - `EffectiveRosterSnapshotStore`
 
 Content-addressed immutable store for exact `EffectiveRoster` payloads.
 
@@ -86,9 +86,9 @@ For a given `effective_roster_revision_id`:
 
 | Case | Behavior |
 |------|----------|
-| **1** — no existing record | persist exact roster (success) |
-| **2** — existing record, payload bitwise-equivalent | idempotent success |
-| **3** — existing record, different payload under same id | conflict / fail closed |
+| **1** - no existing record | persist exact roster (success) |
+| **2** - existing record, payload bitwise-equivalent | idempotent success |
+| **3** - existing record, different payload under same id | conflict / fail closed |
 
 Case 3 should be impossible under valid hashing; the store must defend against corruption or implementation bugs. **Never** silently overwrite content under the same revision id.
 
@@ -106,7 +106,7 @@ On read, `EffectiveRosterAuthorityService` must recompute `snapshot.compute_revi
 
 No trust in store key name alone.
 
-### `RuntimeRevision` reference — no new field
+### `RuntimeRevision` reference - no new field
 
 **No** new `effective_roster_snapshot_ref` (or similar) on `RuntimeRevision` V1.
 
@@ -152,7 +152,7 @@ If an existing `RuntimeRevision` references `effective_roster_revision_id = H`, 
 | Reconstruct **H** from current desired state | **forbidden** |
 | Synthesize roster from hash | **forbidden** |
 
-### Projection authority — `EffectiveRosterAuthorityService`
+### Projection authority - `EffectiveRosterAuthorityService`
 
 Future service (not implemented in this ADR):
 
@@ -162,7 +162,7 @@ Future service (not implemented in this ADR):
 4. Verify scope alignment:
    - `application_id`
    - `application_environment_id`
-   - `manifest_release_id` on snapshot equals `application_release_id` on revision (current build semantics — invariant **R5**)
+   - `manifest_release_id` on snapshot equals `application_release_id` on revision (current build semantics - invariant **R5**)
 5. Return exact historical `EffectiveRoster`
 
 Production projection must **not** accept caller-supplied `EffectiveRoster` after Phase 4 implementation (invariant **R11**). Caller-fed roster is not production authority.
@@ -171,7 +171,7 @@ Production projection must **not** accept caller-supplied `EffectiveRoster` afte
 
 Example: revision **N** uses roster **H_N**; revision **N+1** uses **H_N1**; current desired state may correspond to **H_N2**.
 
-Rollback to **N** must load **H_N** from snapshot store — not **H_N1**, not **H_N2**, not a roster rebuilt from current installation/binding state. Snapshot store is essential for exact rollback without rematerialization of roster semantics.
+Rollback to **N** must load **H_N** from snapshot store - not **H_N1**, not **H_N2**, not a roster rebuilt from current installation/binding state. Snapshot store is essential for exact rollback without rematerialization of roster semantics.
 
 ### Desired-state mutation
 
@@ -256,7 +256,7 @@ Snapshots referenced by any retained `RuntimeRevision` are immutable historical 
 
 ### Storage duplication (intentional)
 
-`EffectiveRoster` is already materialized transiently during build. Persisting the exact roster payload is **intentional** — the hash alone cannot reconstruct payload. This is required historical evidence, not accidental duplication.
+`EffectiveRoster` is already materialized transiently during build. Persisting the exact roster payload is **intentional** - the hash alone cannot reconstruct payload. This is required historical evidence, not accidental duplication.
 
 ### Error semantics
 
@@ -273,9 +273,9 @@ Possible names: `EffectiveRosterSnapshotConflict`, `EffectiveRosterAuthorityMiss
 
 | Alternative | Verdict | Reason |
 |-------------|---------|--------|
-| **Versioned desired-state history** — version every binding/installation/manifest-default and support as-of reconstruction | **Rejected for AC-3 V1** | Much broader subsystem; requires coherent cross-store historical transaction/version point; unnecessary when exact merged roster already exists at build time. May be future audit architecture. |
+| **Versioned desired-state history** - version every binding/installation/manifest-default and support as-of reconstruction | **Rejected for AC-3 V1** | Much broader subsystem; requires coherent cross-store historical transaction/version point; unnecessary when exact merged roster already exists at build time. May be future audit architecture. |
 | **Inline roster in `RuntimeRevision`** | **Rejected** | Revision already has content-addressed roster identity; inline payload enlarges revision contract; duplicates roster across revisions sharing same roster; complicates schema migration. Separate content-addressed snapshot allows reuse. |
-| **Current-state reconstruction** — `effective_roster_revision_id` + current installation/binding → rebuild and compare | **Rejected** | Works only until desired state changes; fails historical serving and rollback ([`ADR-AGENT-006`](../2026-09-01/ADR-AGENT-006.md) adjacent direction superseded). |
+| **Current-state reconstruction** - `effective_roster_revision_id` + current installation/binding → rebuild and compare | **Rejected** | Works only until desired state changes; fails historical serving and rollback ([`ADR-AGENT-006`](../2026-09-01/ADR-AGENT-006.md) adjacent direction superseded). |
 | **`EffectiveRosterStore` as mutable desired-state SoT** | **Rejected** | Conflicts with derived-roster architecture; conflates desired state with historical authority. |
 
 ## Consequences
@@ -284,7 +284,7 @@ Possible names: `EffectiveRosterSnapshotConflict`, `EffectiveRosterAuthorityMiss
 
 - Closes AC-3-PHASE-4-HISTORICAL-ROSTER-AUTHORITY-GAP with minimal contract surface
 - Enables exact rollback and historical projection after desired-state mutation
-- Reuses existing `effective_roster_revision_id` on `RuntimeRevision` — no schema migration
+- Reuses existing `effective_roster_revision_id` on `RuntimeRevision` - no schema migration
 - Aligns with `RuntimeMaterializationRecord` immutability pattern (ADR-AGENT-006)
 - Clear separation: desired state derives future rosters; snapshots authorize past revisions
 
@@ -333,13 +333,13 @@ Possible names: `EffectiveRosterSnapshotConflict`, `EffectiveRosterAuthorityMiss
 - Aligns with [`AGENT_DISTRIBUTION.md`](../../../architecture/AGENT_DISTRIBUTION.md) §13–§18
 - Extends store ownership from [`ADR-AGENT-005`](../2026-08-17/ADR-AGENT-005.md)
 
-## Implementation plan — Phase 4 sequence
+## Implementation plan - Phase 4 sequence
 
 | Phase | Scope |
 |-------|-------|
 | **A** | `EffectiveRosterSnapshotStore` Protocol + in-memory shared-state implementation + atomic persist tests |
 | **B** | Persist snapshot in `build_application_revision()` + replay fail-closed if snapshot missing |
-| **C** | `EffectiveRosterAuthorityService` — revision → snapshot lookup + validation |
+| **C** | `EffectiveRosterAuthorityService` - revision → snapshot lookup + validation |
 | **D** | Remove `EffectiveRoster` from public production projection API (caller-fed roster no longer authority) |
 | **E** | Historical proof: build N → mutate desired state → build N+1 → project N → exact roster N; then Phase 4 closure |
 

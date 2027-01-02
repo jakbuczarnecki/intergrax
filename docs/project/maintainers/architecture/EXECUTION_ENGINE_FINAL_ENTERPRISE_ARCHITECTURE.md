@@ -1,4 +1,4 @@
-# Execution Engine — Final Enterprise Architecture (EE-FINAL)
+# Execution Engine - Final Enterprise Architecture (EE-FINAL)
 
 **Classification:** `MAINTAINER_CERTIFICATION`
 **Status:** `FROZEN FOR CURRENT PLATFORM STAGE` (EE-FINAL PASS; post-freeze gap audit PASS)
@@ -93,7 +93,7 @@ Child effective authority **≤** parent. Retry, resume, recovery, and HITL cont
 
 ## 6. Governance model
 
-Outcomes: `ALLOW`, `DENY`, `MODIFY`, `ESCALATE`, `REQUIRE_HUMAN` per decision contract. Policy/governance failure is **fail-closed** — it must not yield execution success. No implicit allow on evaluation failure.
+Outcomes: `ALLOW`, `DENY`, `MODIFY`, `ESCALATE`, `REQUIRE_HUMAN` per decision contract. Policy/governance failure is **fail-closed** - it must not yield execution success. No implicit allow on evaluation failure.
 
 ---
 
@@ -144,13 +144,13 @@ Historical reconstruction is **read-only** (NPSC-5F R4). No active replay from e
 
 ## 14. Observability
 
-Facts flow through typed export boundaries to plugins/sinks. OTLP/export outage degrades observability only — not canonical execution correctness (EE-B2 F-05).
+Facts flow through typed export boundaries to plugins/sinks. OTLP/export outage degrades observability only - not canonical execution correctness (EE-B2 F-05).
 
 ---
 
 ## 15. Diagnostics
 
-Diagnostics **read, interpret, explain** — they do not execute, retry, recover, or mutate governance.
+Diagnostics **read, interpret, explain** - they do not execute, retry, recover, or mutate governance.
 
 ---
 

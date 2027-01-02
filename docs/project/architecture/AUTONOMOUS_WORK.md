@@ -2,7 +2,7 @@
 
 **Autonomous Work** is the Intergrax domain for persistent governed AI workers that own business responsibilities and goals across many executions.
 
-Its primary abstraction is the **Virtual Worker** — a durable operational entity, not an agent, task, execution, or application.
+Its primary abstraction is the **Virtual Worker** - a durable operational entity, not an agent, task, execution, or application.
 
 ---
 
@@ -56,8 +56,8 @@ Intergrax already provides governed execution, agents, tools, policy, evidence, 
 | **Owns** | Responsibilities, goals, worker lifecycle, wake-up semantics, worker→work/execution correlation, obstacle classification hand-off |
 | **Reuses** | Collaborative Principal/authority, WorkItem, Governed Execution, Agents, Tools/Skills/Integrations, CodeCraft, Sandbox, Memory, Observability, Diagnostics, Hosting |
 | **Does not own** | Agent cognition, policy engine, execution lifecycle, memory store, generated-code synthesis, evidence truth, application UX |
-| **Current maturity** | **Partially implemented** — AW-1, AW-2, AW-3, AW-5, AW-6 DONE; AW-4 and AW-7 in progress; AW-8..AW-14 not started. Phase status is decided by the [plan hub](../maintainers/plans/AUTONOMOUS_WORK.md); no production qualification is claimed |
-| **First planned proof** | **Autonomous Order Operations Worker** — planned / not implemented |
+| **Current maturity** | **Partially implemented** - AW-1, AW-2, AW-3, AW-5, AW-6 DONE; AW-4 and AW-7 in progress; AW-8..AW-14 not started. Phase status is decided by the [plan hub](../maintainers/plans/AUTONOMOUS_WORK.md); no production qualification is claimed |
+| **First planned proof** | **Autonomous Order Operations Worker** - planned / not implemented |
 
 ---
 
@@ -97,17 +97,17 @@ wake up
 → sleep / continue
 ```
 
-1. A **Virtual Worker** exists as a durable responsibility holder — usually **IDLE**, not continuously reasoning.
-2. On wake-up the worker **restores orientation** from durable continuity state — not from full history replay.
+1. A **Virtual Worker** exists as a durable responsibility holder - usually **IDLE**, not continuously reasoning.
+2. On wake-up the worker **restores orientation** from durable continuity state - not from full history replay.
 3. An external **event**, **schedule**, or **goal evaluation** triggers action when required.
 4. The worker **accepts or creates work** in the collaborative work plane.
-5. The worker dispatches a canonical **Governed Execution** — it does not replace execution semantics.
+5. The worker dispatches a canonical **Governed Execution** - it does not replace execution semantics.
 6. An **Agent** performs reasoning inside that execution on a **bounded active context** assembled by Context Engineering.
 7. **Governance** evaluates authority and policy at configured boundaries.
 8. When progress stalls or fails, **obstacle classification** precedes any recovery strategy.
 9. The worker first tries to **reuse an existing capability**; a true gap may route to **CodeCraft**.
 10. Generated code runs through **Sandbox + verification** before resuming the original work item.
-11. After execution completes, the worker **updates continuity state**, persists valuable knowledge, releases transient context, and **remains responsible** — ready for the next wake-up.
+11. After execution completes, the worker **updates continuity state**, persists valuable knowledge, releases transient context, and **remains responsible** - ready for the next wake-up.
 
 Persistent availability is **event-driven and bounded**, not an infinite LLM loop.
 
@@ -162,7 +162,7 @@ Autonomous Work sits above governed execution and composes existing domains:
 | [Unified Execution Runtime](UNIFIED_EXECUTION_RUNTIME.md) / Nexus | Actual Task/Run/Attempt/Execution lifecycle |
 | [Agents](AGENT_CONTRACTS_AND_ASSEMBLY.md) / [Reasoning](REASONING_AND_COGNITION.md) | Cognition inside worker-triggered executions |
 | [Code Craft](CODE_CRAFT.md) / Sandbox | Canonical missing-code capability path |
-| [Memory](MEMORY.md) | Durable facts, experiences, profiles — recalled selectively for continuity |
+| [Memory](MEMORY.md) | Durable facts, experiences, profiles - recalled selectively for continuity |
 | [Context Engineering](CONTEXT_ENGINEERING.md) | Bounded active working context per model call |
 | [Unified Context Lifecycle](UNIFIED_CONTEXT_LIFECYCLE.md) | Durable context artifact reuse, compaction coordination |
 | [RAG](RAG.md) | External knowledge retrieval when worker needs corpus/documents |
@@ -186,7 +186,7 @@ Autonomous Work owns      → persistent work orientation and continuity require
 
 ## Evidence / proof
 
-**Planned flagship proof:** [Autonomous Order Operations Worker](#reference-enterprise-scenario) — **not implemented**.
+**Planned flagship proof:** [Autonomous Order Operations Worker](#reference-enterprise-scenario) - **not implemented**.
 
 No dedicated public Autonomous Work proof route exists. Architecture existence does not imply production qualification.
 
@@ -196,7 +196,7 @@ No dedicated public Autonomous Work proof route exists. Architecture existence d
 
 | Depth | Route |
 | --- | --- |
-| Extended architecture depth | [`satellites/AUTONOMOUS_WORK_extended_depth.md`](satellites/AUTONOMOUS_WORK_extended_depth.md) — domain model, lifecycle, recovery, A0–A4, budgets, observability, control plane, enterprise scenarios |
+| Extended architecture depth | [`satellites/AUTONOMOUS_WORK_extended_depth.md`](satellites/AUTONOMOUS_WORK_extended_depth.md) - domain model, lifecycle, recovery, A0–A4, budgets, observability, control plane, enterprise scenarios |
 | Implementation plan | [`../maintainers/plans/AUTONOMOUS_WORK.md`](../maintainers/plans/AUTONOMOUS_WORK.md) |
 | ADR | [`ADR-AW-001`](../technical/adr/entries/2026-09-02/ADR-AW-001.md) |
 | Audit origin | [`AUTONOMOUS_WORK_VIRTUAL_WORKFORCE_ARCHITECTURE_GAP_AUDIT.md`](../../audit_results/2026-09-02/AUTONOMOUS_WORK_VIRTUAL_WORKFORCE_ARCHITECTURE_GAP_AUDIT.md) · [`..._REVIEW.md`](../../audit_results/2026-09-02/AUTONOMOUS_WORK_VIRTUAL_WORKFORCE_ARCHITECTURE_GAP_AUDIT_REVIEW.md) |
@@ -310,18 +310,18 @@ The key distinction is:
 
 ### Autonomous Work does not own
 
-- collaborative identity, membership, delegation or base authority — [`COLLABORATIVE_WORK`](COLLABORATIVE_WORK.md),
-- policy evaluation / enforcement / HITL — [`GOVERNED_EXECUTION`](GOVERNED_EXECUTION.md) and [`RELIABILITY_FAILURE_AND_HITL`](RELIABILITY_FAILURE_AND_HITL.md),
-- `Task`, `Run`, `Attempt`, `Execution` lifecycle — [`UNIFIED_EXECUTION_RUNTIME`](UNIFIED_EXECUTION_RUNTIME.md), Nexus and orchestration,
-- agent cognition — [`AGENT_CONTRACTS_AND_ASSEMBLY`](AGENT_CONTRACTS_AND_ASSEMBLY.md), [`REASONING_AND_COGNITION`](REASONING_AND_COGNITION.md),
-- tools / skills / integrations — their owning domains,
-- memory/context persistence or composition — Memory/UCL/Context Engineering,
-- generated code lifecycle — [`CODE_CRAFT`](CODE_CRAFT.md),
-- execution isolation — Sandbox runtime/substrate owned by existing sandbox mechanisms,
-- evidence truth — [`OBSERVABILITY`](OBSERVABILITY.md), HOS / RuntimeEvent,
-- diagnostic truth — [`DIAGNOSTICS`](DIAGNOSTICS.md),
-- host process lifetime — [`APPLICATION_HOSTING`](APPLICATION_HOSTING.md),
-- business application UX — Tier-3 application.
+- collaborative identity, membership, delegation or base authority - [`COLLABORATIVE_WORK`](COLLABORATIVE_WORK.md),
+- policy evaluation / enforcement / HITL - [`GOVERNED_EXECUTION`](GOVERNED_EXECUTION.md) and [`RELIABILITY_FAILURE_AND_HITL`](RELIABILITY_FAILURE_AND_HITL.md),
+- `Task`, `Run`, `Attempt`, `Execution` lifecycle - [`UNIFIED_EXECUTION_RUNTIME`](UNIFIED_EXECUTION_RUNTIME.md), Nexus and orchestration,
+- agent cognition - [`AGENT_CONTRACTS_AND_ASSEMBLY`](AGENT_CONTRACTS_AND_ASSEMBLY.md), [`REASONING_AND_COGNITION`](REASONING_AND_COGNITION.md),
+- tools / skills / integrations - their owning domains,
+- memory/context persistence or composition - Memory/UCL/Context Engineering,
+- generated code lifecycle - [`CODE_CRAFT`](CODE_CRAFT.md),
+- execution isolation - Sandbox runtime/substrate owned by existing sandbox mechanisms,
+- evidence truth - [`OBSERVABILITY`](OBSERVABILITY.md), HOS / RuntimeEvent,
+- diagnostic truth - [`DIAGNOSTICS`](DIAGNOSTICS.md),
+- host process lifetime - [`APPLICATION_HOSTING`](APPLICATION_HOSTING.md),
+- business application UX - Tier-3 application.
 
 ---
 
@@ -331,7 +331,7 @@ The key distinction is:
 
 Reusable definition of a worker role. References domain-owned profiles (governance, budget, memory, capability, CodeCraft, risk, schedule, escalation, collaboration, observability) rather than embedding duplicate configuration. Profile references identify logical, versioned domain-owned configuration; concrete provider/plugin resolution remains outside Autonomous Work.
 
-See [extended depth — Detailed domain model](satellites/AUTONOMOUS_WORK_extended_depth.md#detailed-domain-model) for full entity relationships, profile references and version/revision semantics.
+See [extended depth - Detailed domain model](satellites/AUTONOMOUS_WORK_extended_depth.md#detailed-domain-model) for full entity relationships, profile references and version/revision semantics.
 
 ### WorkerInstance
 
@@ -369,7 +369,7 @@ A Responsibility may exist while no task is running and may create many goals/wo
 
 Durable measurable outcome, not an LLM prompt. Carries objective, success criteria, metric/SLA refs, cadence and progress projection. A goal may generate multiple WorkItems and Executions.
 
-See [extended depth — Detailed domain model](satellites/AUTONOMOUS_WORK_extended_depth.md#detailed-domain-model) for conceptual field contracts (`WorkerPrincipalBinding`, `WorkerWorkBinding`, `WorkerRecoveryContext`).
+See [extended depth - Detailed domain model](satellites/AUTONOMOUS_WORK_extended_depth.md#detailed-domain-model) for conceptual field contracts (`WorkerPrincipalBinding`, `WorkerWorkBinding`, `WorkerRecoveryContext`).
 
 ---
 
@@ -395,7 +395,7 @@ Responsibilities and goals **never grant authority**.
 
 A worker display role such as `Order Operations Worker` is descriptive business semantics only. It cannot authorize CRM access, production writes, credential use or policy mutation.
 
-If future review proves current Principal taxonomy insufficient, Principal extensions belong to Collaborative Work — not an Autonomous Work-private authority model.
+If future review proves current Principal taxonomy insufficient, Principal extensions belong to Collaborative Work - not an Autonomous Work-private authority model.
 
 ---
 
@@ -428,7 +428,7 @@ Key rules:
 - host restart must not create a new worker identity.
 - Worker lifecycle sits **above** Task/Run/Execution lifecycle.
 
-See [extended depth — Worker lifecycle](satellites/AUTONOMOUS_WORK_extended_depth.md#worker-lifecycle) for transition matrix, pause vs quarantine semantics, and restart/recovery behavior.
+See [extended depth - Worker lifecycle](satellites/AUTONOMOUS_WORK_extended_depth.md#worker-lifecycle) for transition matrix, pause vs quarantine semantics, and restart/recovery behavior.
 
 ---
 
@@ -466,7 +466,7 @@ persist worker state
 IDLE or next bounded work
 ```
 
-See [extended depth — Wake-up and scheduling semantics](satellites/AUTONOMOUS_WORK_extended_depth.md#wake-up-and-scheduling-semantics) for full wake-up taxonomy and idempotency rules.
+See [extended depth - Wake-up and scheduling semantics](satellites/AUTONOMOUS_WORK_extended_depth.md#wake-up-and-scheduling-semantics) for full wake-up taxonomy and idempotency rules.
 
 ---
 
@@ -502,7 +502,7 @@ worker creates/prioritizes required work
 
 Proactive goal evaluation is bounded by configured cadence, budget, policy and available authority. It is not unrestricted autonomous exploration.
 
-See [extended depth — Reactive and proactive work](satellites/AUTONOMOUS_WORK_extended_depth.md#reactive-and-proactive-work) for SLA example and Worker vs Agent distinction.
+See [extended depth - Reactive and proactive work](satellites/AUTONOMOUS_WORK_extended_depth.md#reactive-and-proactive-work) for SLA example and Worker vs Agent distinction.
 
 ---
 
@@ -538,7 +538,7 @@ CollaborativeWorkIntakePort
 future Collaborative Work MP-2 canonical WorkItem / Assignment
 ```
 
-Autonomous Work **does not own** business `WorkItem` or `Assignment`. When MP-2 intake is unavailable, `UnavailableCollaborativeWorkIntake` returns `UNAVAILABLE` — no AW-local fallback WorkItem is created.
+Autonomous Work **does not own** business `WorkItem` or `Assignment`. When MP-2 intake is unavailable, `UnavailableCollaborativeWorkIntake` returns `UNAVAILABLE` - no AW-local fallback WorkItem is created.
 
 ---
 
@@ -601,7 +601,7 @@ Required base classes:
 
 > **Recovery changes strategy or capability. It does not weaken policy.**
 
-See [extended depth — Recovery Controller](satellites/AUTONOMOUS_WORK_extended_depth.md#recovery-controller) for full obstacle taxonomy (autonomous posture, HITL, forbidden behaviors) and missing-capability vs missing-authority distinction.
+See [extended depth - Recovery Controller](satellites/AUTONOMOUS_WORK_extended_depth.md#recovery-controller) for full obstacle taxonomy (autonomous posture, HITL, forbidden behaviors) and missing-capability vs missing-authority distinction.
 
 ---
 
@@ -623,9 +623,9 @@ Domain owns discovery. Autonomous Work owns reuse order and acquisition policy. 
 Discovery ≠ Selection ≠ Acquisition ≠ Execution
 ```
 
-AW-7A is a read/decision layer only — it does not invoke Tools, Skills, Agents, or CodeCraft during discovery.
+AW-7A is a read/decision layer only - it does not invoke Tools, Skills, Agents, or CodeCraft during discovery.
 
-AW-7B is the bounded A1 execution boundary — it consumes `EPHEMERAL_GENERATION_CANDIDATE` decisions only, validates A1 eligibility and correlation fail-closed, and delegates to `WorkerEphemeralCapabilityExecutionPort`. The CodeCraft adapter (`CodeCraftEphemeralCapabilityExecutionAdapter`) owns canonical craft lifecycle via public `CodeCraftOrchestrator` APIs. AW-7B does not mint authority, mutate ToolRegistry, or perform durable publication.
+AW-7B is the bounded A1 execution boundary - it consumes `EPHEMERAL_GENERATION_CANDIDATE` decisions only, validates A1 eligibility and correlation fail-closed, and delegates to `WorkerEphemeralCapabilityExecutionPort`. The CodeCraft adapter (`CodeCraftEphemeralCapabilityExecutionAdapter`) owns canonical craft lifecycle via public `CodeCraftOrchestrator` APIs. AW-7B does not mint authority, mutate ToolRegistry, or perform durable publication.
 
 ```text
 AW-7A decision (EPHEMERAL_GENERATION_CANDIDATE)
@@ -643,24 +643,24 @@ Hard separation preserved: `decision ≠ execution`. A1 result ≠ ToolRegistry 
 Ordered by least authority expansion, least operational risk, least lifecycle complexity, and reuse over creation:
 
 ```text
-1. Tool          — domain-owned Tool Discovery (when configured)
-2. Skill         — domain-owned Skill Discovery (when configured)
-3. Integration   — Integration-owned catalog/manifest query
-4. Agent         — Agent Distribution discovery + delegated-subtask semantics
+1. Tool          - domain-owned Tool Discovery (when configured)
+2. Skill         - domain-owned Skill Discovery (when configured)
+3. Integration   - Integration-owned catalog/manifest query
+4. Agent         - Agent Distribution discovery + delegated-subtask semantics
 5. Approved alternate
 6. Existing configuration
-7. CodeCraft A1  — only after every configured layer returns authoritative NO_MATCH
+7. CodeCraft A1  - only after every configured layer returns authoritative NO_MATCH
                    or permitted NOT_CONFIGURED
 ```
 
-CodeCraft cannot be selected merely because one registry adapter found nothing. `UNAVAILABLE`, `CONFLICT`, and configured-layer failures fail closed — they do not escalate to CodeCraft.
+CodeCraft cannot be selected merely because one registry adapter found nothing. `UNAVAILABLE`, `CONFLICT`, and configured-layer failures fail closed - they do not escalate to CodeCraft.
 
 ### Domain discovery ownership
 
 | Domain | Owner | Canonical surface (as-built on `development`) | AW consumption |
 |---|---|---|---|
-| **Agent** | Agent Distribution | `AgentDiscoveryRequest` / `AgentDiscoveryCandidate` / `AgentDiscoveryResult`; `AgentDiscoveryStrategy`; `FederatedAgentDiscoveryStrategy`; `delegated_subtasks` | Thin projection adapter → `WorkerCapabilityCandidate` (planned); reuse public discovery only — never `AgentRegistry` lifecycle state |
-| **Tool** | Capability Catalog (Stage 3–5) | `CapabilityDiscoveryQuery` → discovery → ranking → governance → `HOST_AVAILABLE` narrowing | AW-7A production composition uses `CapabilityCatalogToolDiscoveryAdapter` (thin projection); `ToolRegistryCapabilityDiscoveryAdapter` retained only as explicit legacy/test wiring — not canonical production discovery |
+| **Agent** | Agent Distribution | `AgentDiscoveryRequest` / `AgentDiscoveryCandidate` / `AgentDiscoveryResult`; `AgentDiscoveryStrategy`; `FederatedAgentDiscoveryStrategy`; `delegated_subtasks` | Thin projection adapter → `WorkerCapabilityCandidate` (planned); reuse public discovery only - never `AgentRegistry` lifecycle state |
+| **Tool** | Capability Catalog (Stage 3–5) | `CapabilityDiscoveryQuery` → discovery → ranking → governance → `HOST_AVAILABLE` narrowing | AW-7A production composition uses `CapabilityCatalogToolDiscoveryAdapter` (thin projection); `ToolRegistryCapabilityDiscoveryAdapter` retained only as explicit legacy/test wiring - not canonical production discovery |
 | **Skill** | Capability Catalog (Stage 3–5) | Same governed pipeline; skill manifest supplies operation evidence at projection | AW-7A production composition uses `CapabilityCatalogSkillDiscoveryAdapter`; `SkillRegistryCapabilityDiscoveryAdapter` retained only as explicit legacy/test wiring |
 | **Integration** | Integrations | `integrations.registry.catalog.iter_entries()` | `IntegrationCatalogCapabilityDiscoveryAdapter` (projection only) |
 
@@ -673,14 +673,14 @@ CodeCraft cannot be selected merely because one registry adapter found nothing. 
 | `MATCH_FOUND` | Authoritative eligible candidate(s) | AW may select after `WorkerCapabilityAuthorityCompatibilityPort` |
 | `NO_MATCH` | Configured discovery completed successfully; no eligible candidate | Continue to next layer |
 | `NOT_CONFIGURED` | Domain absent by deployment design | Continue (optional layer) |
-| `UNAVAILABLE` | Provider failure, timeout, partial failure | **Fail closed** — no further layers, no CodeCraft |
-| `CONFLICT` | Conflicting canonical facts for same identity | **Fail closed** — no arbitrary tie-break |
+| `UNAVAILABLE` | Provider failure, timeout, partial failure | **Fail closed** - no further layers, no CodeCraft |
+| `CONFLICT` | Conflicting canonical facts for same identity | **Fail closed** - no arbitrary tie-break |
 
 Candidate existence ≠ authority compatibility. An existing approved Agent still requires `WorkerCapabilityAuthorityCompatibilityPort` before selection; no agent may expand Worker authority.
 
 ### Agent representation (frozen decision)
 
-Use `WorkerCapabilityCandidateKind.AGENT` (to be added) — not `APPROVED_ALTERNATE`. Rationale: Agent candidates carry distinct provenance (`AgentDiscoveryCandidateIdentity`, strategy id, catalog entry id) and delegated execution semantics; folding them into `APPROVED_ALTERNATE` would lose type information and conflate workflow alternates with specialist delegation.
+Use `WorkerCapabilityCandidateKind.AGENT` (to be added) - not `APPROVED_ALTERNATE`. Rationale: Agent candidates carry distinct provenance (`AgentDiscoveryCandidateIdentity`, strategy id, catalog entry id) and delegated execution semantics; folding them into `APPROVED_ALTERNATE` would lose type information and conflate workflow alternates with specialist delegation.
 
 ### Provenance
 
@@ -693,11 +693,11 @@ AW projection retains domain evidence (`ProblemReference`, canonical candidate i
 - Dual canonical paths for the same deployment (domain discovery **and** registry scan without explicit fallback activation condition)
 - Registry scanning when canonical domain discovery is configured and available
 
-See [extended depth — Capability acquisition](satellites/AUTONOMOUS_WORK_extended_depth.md#capability-acquisition) for the full nine-step ladder and missing-capability vs missing-authority rules.
+See [extended depth - Capability acquisition](satellites/AUTONOMOUS_WORK_extended_depth.md#capability-acquisition) for the full nine-step ladder and missing-capability vs missing-authority rules.
 
 **Related canon:** [Capability Catalog & Discovery](CAPABILITY_CATALOG_AND_DISCOVERY.md) federation (catalog plane); AC-4 agent acquisition remains separate from AW-7A worker recovery.
 
-**Stage-14 integration seam (Capability Catalog V1):** routine work-stage capability rediscovery uses `WorkStageCapabilityDiscoveryLoopCoordinator` (`intergrax/autonomous_work/work_stage_capability_loop.py`) over Stage-8 discovery with fresh federation snapshots per typed `WorkStageCapabilityNeed`. Stage-14 reference composition is provider-neutral (`WorkStageToolExecutionPort`); `RuntimeToolInvoker` is exercised by integration qualification, not imported by AW core. AW worker orchestration, observability (AW-8), control plane (AW-9), and virtual workforce (AW-10) remain **not started** — Stage 14 is reference proof only.
+**Stage-14 integration seam (Capability Catalog V1):** routine work-stage capability rediscovery uses `WorkStageCapabilityDiscoveryLoopCoordinator` (`intergrax/autonomous_work/work_stage_capability_loop.py`) over Stage-8 discovery with fresh federation snapshots per typed `WorkStageCapabilityNeed`. Stage-14 reference composition is provider-neutral (`WorkStageToolExecutionPort`); `RuntimeToolInvoker` is exercised by integration qualification, not imported by AW core. AW worker orchestration, observability (AW-8), control plane (AW-9), and virtual workforce (AW-10) remain **not started** - Stage 14 is reference proof only.
 
 ---
 
@@ -707,11 +707,11 @@ Autonomous work needs risk-aware capability growth.
 
 | Tier | Example | Autonomous posture |
 |---|---|---|
-| **A0 — Known Capability** | existing approved tool | normal governed execution |
-| **A1 — Ephemeral Safe** | parser / transform / local helper | generate, verify and use ephemerally under hardened isolation |
-| **A2 — Scoped Adaptive** | temporary API adapter with restricted egress + scoped secret | narrow autonomous use only if policy permits |
-| **A3 — Production Change** | durable connector/workflow update | generate/test/shadow/canary; governed promotion, commonly human approval |
-| **A4 — Authority Change** | new credential, broader DB scope, disable policy | **never self-authorized** |
+| **A0 - Known Capability** | existing approved tool | normal governed execution |
+| **A1 - Ephemeral Safe** | parser / transform / local helper | generate, verify and use ephemerally under hardened isolation |
+| **A2 - Scoped Adaptive** | temporary API adapter with restricted egress + scoped secret | narrow autonomous use only if policy permits |
+| **A3 - Production Change** | durable connector/workflow update | generate/test/shadow/canary; governed promotion, commonly human approval |
+| **A4 - Authority Change** | new credential, broader DB scope, disable policy | **never self-authorized** |
 
 > **A4 = never self-authorized**
 
@@ -720,7 +720,7 @@ Normative direction:
 > **SELF-EXTENDING CAPABILITY: conditionally allowed.**
 > **SELF-EXTENDING AUTHORITY: forbidden.**
 
-See [extended depth — A0–A4 capability autonomy tiers](satellites/AUTONOMOUS_WORK_extended_depth.md#a0-a4-capability-autonomy-tiers) for per-tier isolation, governance, HITL and persistence rules.
+See [extended depth - A0–A4 capability autonomy tiers](satellites/AUTONOMOUS_WORK_extended_depth.md#a0-a4-capability-autonomy-tiers) for per-tier isolation, governance, HITL and persistence rules.
 
 ---
 
@@ -737,7 +737,7 @@ CodeCraft → generation → static gate → governance/HITL
 
 Known current CodeCraft/sandbox limitations remain release blockers for production-style autonomous workers. If a worker risk profile requires hardened container/cloud isolation and that substrate cannot be proven, execution must fail closed.
 
-See [extended depth — CodeCraft and Sandbox recovery](satellites/AUTONOMOUS_WORK_extended_depth.md#codecraft-and-sandbox-recovery) for full recovery flow, explicit prohibitions and production blockers. Full CodeCraft canon: [`CODE_CRAFT.md`](CODE_CRAFT.md).
+See [extended depth - CodeCraft and Sandbox recovery](satellites/AUTONOMOUS_WORK_extended_depth.md#codecraft-and-sandbox-recovery) for full recovery flow, explicit prohibitions and production blockers. Full CodeCraft canon: [`CODE_CRAFT.md`](CODE_CRAFT.md).
 
 ---
 
@@ -751,13 +751,13 @@ Target promotion lifecycle: proof package → static/security validation → iso
 
 A3 promotion is a control-plane mutation and must use explicit authorization/evidence.
 
-See [extended depth — Durable capability promotion](satellites/AUTONOMOUS_WORK_extended_depth.md#durable-capability-promotion) for proof package contents.
+See [extended depth - Durable capability promotion](satellites/AUTONOMOUS_WORK_extended_depth.md#durable-capability-promotion) for proof package contents.
 
 ---
 
 ## Memory and context / Long-Horizon Work Continuity
 
-Virtual Workers need continuity across days, weeks, or months — thousands of WorkItems, executions, and millions of records — without loading full history into every model call.
+Virtual Workers need continuity across days, weeks, or months - thousands of WorkItems, executions, and millions of records - without loading full history into every model call.
 
 **Long-Horizon Work Continuity** is a fundamental Virtual Worker property, not an optional Memory feature:
 
@@ -782,7 +782,7 @@ persist state
 | Level | Name | Owner | Role |
 | --- | --- | --- | --- |
 | 1 | Active Working Context | Context Engineering | Small context for the current model call |
-| 2 | Work Continuity State | **Autonomous Work** | Durable worker orientation — what is open, blocked, learned, next |
+| 2 | Work Continuity State | **Autonomous Work** | Durable worker orientation - what is open, blocked, learned, next |
 | 3 | Durable Memory | Memory | Facts, experiences, profiles, important events |
 | 4 | Knowledge / External Information Space | RAG, Tools, Integrations, … | Retrieved on demand; worker knows how to find it again |
 | 5 | Durable Context Lifecycle / Optimization | UCL, Context Engineering, Token Optimization | Artifact reuse, compaction, token budgeting |
@@ -801,7 +801,7 @@ WorkerMemoryProfile
   sensitive_context_policy_ref
 ```
 
-The profile composes Memory, UCL, Context Engineering and Collaborative Work scoping. See [extended depth — Long-Horizon Work Continuity](satellites/AUTONOMOUS_WORK_extended_depth.md#long-horizon-work-continuity).
+The profile composes Memory, UCL, Context Engineering and Collaborative Work scoping. See [extended depth - Long-Horizon Work Continuity](satellites/AUTONOMOUS_WORK_extended_depth.md#long-horizon-work-continuity).
 
 ---
 
@@ -821,7 +821,7 @@ existing durable execution budget mechanisms
 
 Worker budget **aggregates / constrains** existing execution budgets. The execution ledger remains the source of truth for individual run expenditure.
 
-See [extended depth — Budgets](satellites/AUTONOMOUS_WORK_extended_depth.md#budgets) for time-window examples (cost/day, tokens, CodeCraft attempts, recovery caps, proactive cadence).
+See [extended depth - Budgets](satellites/AUTONOMOUS_WORK_extended_depth.md#budgets) for time-window examples (cost/day, tokens, CodeCraft attempts, recovery caps, proactive cadence).
 
 ---
 
@@ -837,7 +837,7 @@ WorkerInstance → Responsibility / Goal → WorkItem → Task/Run/Attempt/Execu
 
 A worker dashboard is a projection, not a second execution history.
 
-See [extended depth — Observability](satellites/AUTONOMOUS_WORK_extended_depth.md#observability) for worker/control-plane fact taxonomy, execution evidence boundaries and operator projection requirements.
+See [extended depth - Observability](satellites/AUTONOMOUS_WORK_extended_depth.md#observability) for worker/control-plane fact taxonomy, execution evidence boundaries and operator projection requirements.
 
 ---
 
@@ -855,7 +855,7 @@ Enterprise Autonomous Work requires explicit fleet operations:
 
 All sensitive control-plane mutations are governed and evidenced.
 
-See [extended depth — Control plane](satellites/AUTONOMOUS_WORK_extended_depth.md#control-plane) for operation/governance matrix.
+See [extended depth - Control plane](satellites/AUTONOMOUS_WORK_extended_depth.md#control-plane) for operation/governance matrix.
 
 ---
 
@@ -901,40 +901,40 @@ email event
 → worker returns IDLE
 ```
 
-Extended obstacle and proactive scenarios (unknown attachment, vendor API drift, proactive SLA) are documented in [extended depth — Enterprise examples](satellites/AUTONOMOUS_WORK_extended_depth.md#enterprise-examples).
+Extended obstacle and proactive scenarios (unknown attachment, vendor API drift, proactive SLA) are documented in [extended depth - Enterprise examples](satellites/AUTONOMOUS_WORK_extended_depth.md#enterprise-examples).
 
 ---
 
 ## Normative invariants
 
-- **AW-INV-01 — Worker is not Agent:** `WorkerInstance != AgentDefinition != AgentRun`.
-- **AW-INV-02 — Worker is not execution:** `WorkerInstance != Task != Run != Attempt != Execution`.
-- **AW-INV-03 — Worker is not Principal:** worker business identity binds to canonical Collaborative Principal; it does not define authority.
-- **AW-INV-04 — Responsibility outlives execution:** a responsibility spans zero or many executions and survives host restart.
-- **AW-INV-05 — Work plane stays separate:** `WorkItem != Nexus Task`.
-- **AW-INV-06 — Persistent does not mean infinite LLM loop:** worker availability is event/schedule/goal driven and cognition is bounded.
-- **AW-INV-07 — Capability growth does not imply authority growth:** recovery may synthesize capability but never self-expand effective authority.
-- **AW-INV-08 — Code generation has one canonical path:** generated executable code uses CodeCraft + approved sandbox; no agent-private subprocess loop.
-- **AW-INV-09 — Isolation requirement is non-downgradable:** required hardened isolation unavailable → fail closed.
-- **AW-INV-10 — Governance remains canonical:** no Autonomous Work-private policy or HITL engine.
-- **AW-INV-11 — Recovery cannot bypass DENY:** policy denial is not a recoverable capability obstacle.
-- **AW-INV-12 — Evidence has one runtime truth:** execution facts derive from HOS/RuntimeEvent; worker dashboard is a projection.
-- **AW-INV-13 — Worker lifetime is not host-process lifetime:** restart does not recreate worker identity or responsibility state.
-- **AW-INV-14 — Reuse before create:** existing Tool/Skill/Integration/approved alternative precedes CodeCraft.
-- **AW-INV-15 — Ephemeral before durable promotion:** generated capability is narrow/ephemeral by default; durable promotion is separate and governed.
-- **AW-INV-16 — Proactive work is bounded:** goal evaluation operates only within cadence, budget, authority and policy.
-- **AW-INV-17 — Control-plane mutations are governed:** worker state/profile/promotion mutations require explicit authorization and evidence.
-- **AW-INV-18 — Application does not own worker semantics:** Tier-3 Virtual Workforce UI consumes the domain.
-- **AW-INV-19 — Worker budget composes execution budgets:** no competing execution-budget ledger.
-- **AW-INV-20 — Recovery classification precedes capability synthesis:** `on_error → CodeCraft` is forbidden architecture.
-- **AW-INV-21 — Bounded Context, Unbounded Work Horizon:** worker work lifetime and accessible information space may be effectively unbounded, but every model-facing active context remains bounded by canonical Context Engineering budgets.
-- **AW-INV-22 — Durable Orientation:** worker continuation must be reconstructable from durable canonical state after restart, model change, long idle period or execution loss. Continuation must not depend on process memory or a previous model context window.
-- **AW-INV-23 — Retrieve, Do Not Accumulate:** a Worker retrieves relevant information when needed instead of accumulating its full work history into every active model context.
-- **AW-INV-24 — No Full-History Replay Dependency:** continuing worker responsibility must not require replaying the complete historical conversation, execution history or work history.
-- **AW-INV-25 — Provenance-Preserving Recall:** context restored for autonomous work must preserve enough source identity/provenance to distinguish durable facts, retrieved knowledge, execution evidence and inferred summaries.
-- **AW-INV-26 — Context Efficiency Is Observable:** worker context usage must emit sufficient evidence to measure retrieval volume, active-context size, reuse, stale-context failures and continuation quality.
+- **AW-INV-01 - Worker is not Agent:** `WorkerInstance != AgentDefinition != AgentRun`.
+- **AW-INV-02 - Worker is not execution:** `WorkerInstance != Task != Run != Attempt != Execution`.
+- **AW-INV-03 - Worker is not Principal:** worker business identity binds to canonical Collaborative Principal; it does not define authority.
+- **AW-INV-04 - Responsibility outlives execution:** a responsibility spans zero or many executions and survives host restart.
+- **AW-INV-05 - Work plane stays separate:** `WorkItem != Nexus Task`.
+- **AW-INV-06 - Persistent does not mean infinite LLM loop:** worker availability is event/schedule/goal driven and cognition is bounded.
+- **AW-INV-07 - Capability growth does not imply authority growth:** recovery may synthesize capability but never self-expand effective authority.
+- **AW-INV-08 - Code generation has one canonical path:** generated executable code uses CodeCraft + approved sandbox; no agent-private subprocess loop.
+- **AW-INV-09 - Isolation requirement is non-downgradable:** required hardened isolation unavailable → fail closed.
+- **AW-INV-10 - Governance remains canonical:** no Autonomous Work-private policy or HITL engine.
+- **AW-INV-11 - Recovery cannot bypass DENY:** policy denial is not a recoverable capability obstacle.
+- **AW-INV-12 - Evidence has one runtime truth:** execution facts derive from HOS/RuntimeEvent; worker dashboard is a projection.
+- **AW-INV-13 - Worker lifetime is not host-process lifetime:** restart does not recreate worker identity or responsibility state.
+- **AW-INV-14 - Reuse before create:** existing Tool/Skill/Integration/approved alternative precedes CodeCraft.
+- **AW-INV-15 - Ephemeral before durable promotion:** generated capability is narrow/ephemeral by default; durable promotion is separate and governed.
+- **AW-INV-16 - Proactive work is bounded:** goal evaluation operates only within cadence, budget, authority and policy.
+- **AW-INV-17 - Control-plane mutations are governed:** worker state/profile/promotion mutations require explicit authorization and evidence.
+- **AW-INV-18 - Application does not own worker semantics:** Tier-3 Virtual Workforce UI consumes the domain.
+- **AW-INV-19 - Worker budget composes execution budgets:** no competing execution-budget ledger.
+- **AW-INV-20 - Recovery classification precedes capability synthesis:** `on_error → CodeCraft` is forbidden architecture.
+- **AW-INV-21 - Bounded Context, Unbounded Work Horizon:** worker work lifetime and accessible information space may be effectively unbounded, but every model-facing active context remains bounded by canonical Context Engineering budgets.
+- **AW-INV-22 - Durable Orientation:** worker continuation must be reconstructable from durable canonical state after restart, model change, long idle period or execution loss. Continuation must not depend on process memory or a previous model context window.
+- **AW-INV-23 - Retrieve, Do Not Accumulate:** a Worker retrieves relevant information when needed instead of accumulating its full work history into every active model context.
+- **AW-INV-24 - No Full-History Replay Dependency:** continuing worker responsibility must not require replaying the complete historical conversation, execution history or work history.
+- **AW-INV-25 - Provenance-Preserving Recall:** context restored for autonomous work must preserve enough source identity/provenance to distinguish durable facts, retrieved knowledge, execution evidence and inferred summaries.
+- **AW-INV-26 - Context Efficiency Is Observable:** worker context usage must emit sufficient evidence to measure retrieval volume, active-context size, reuse, stale-context failures and continuation quality.
 
-See [extended depth — Invariants](satellites/AUTONOMOUS_WORK_extended_depth.md#invariants---extended-explanation) for elaborated meaning of each invariant.
+See [extended depth - Invariants](satellites/AUTONOMOUS_WORK_extended_depth.md#invariants---extended-explanation) for elaborated meaning of each invariant.
 
 ---
 
@@ -1052,4 +1052,4 @@ Future multi-worker product/cross-layer positioning: **Virtual Workforce**.
 
 Use `Virtual Employee` only as explanatory market language where useful; do not make it the canonical type/domain name.
 
-**Integrax Intelligence (cross-domain capability; architecture and Master Roadmap ratified under OD-INTELLIGENCE-01; complete runtime implementation and qualification not established; W1 NOT_AUTHORIZED):** [`INTEGRAX_INTELLIGENCE.md`](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) — horizontal composition of this domain's authorized mechanisms into goal-driven execution; not a competing runtime, physical tier, or sole execution authority. Semantic ownership remains in this document.
+**Integrax Intelligence (cross-domain capability; architecture and Master Roadmap ratified under OD-INTELLIGENCE-01; complete runtime implementation and qualification not established; W1 NOT_AUTHORIZED):** [`INTEGRAX_INTELLIGENCE.md`](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) - horizontal composition of this domain's authorized mechanisms into goal-driven execution; not a competing runtime, physical tier, or sole execution authority. Semantic ownership remains in this document.

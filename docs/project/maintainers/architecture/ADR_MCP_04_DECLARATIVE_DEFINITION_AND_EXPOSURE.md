@@ -1,4 +1,4 @@
-# ADR-MCP-04 — Declarative server definition and exposure policy
+# ADR-MCP-04 - Declarative server definition and exposure policy
 
 | Field | Value |
 | --- | --- |
@@ -13,7 +13,7 @@ Catalog mount today is all-or-nothing: enabled registry ⇒ all catalog tools on
 ## Decision (proposed)
 
 1. **Declarative typed definition** (contract v1) is the SSOT for what may appear on a server.
-2. **Programmatic builder** is a thin overlay producing the same typed object — not a second semantic path.
+2. **Programmatic builder** is a thin overlay producing the same typed object - not a second semantic path.
 3. **Exposure changes** at runtime require CONFIG-X-driven **recomposition** (restart / remount), not mutation of `ToolRegistry`.
 4. Disabled or retired bindings are **absent from discovery**; invoke by retired id returns contract error (P4).
 
@@ -21,8 +21,8 @@ Catalog mount today is all-or-nothing: enabled registry ⇒ all catalog tools on
 
 | Option | Outcome |
 | --- | --- |
-| A. Shadow tool map inside MCP engine | **Rejected** — duplicate registry |
-| B. Dynamic hot-reload without config | **Rejected** — second control plane |
+| A. Shadow tool map inside MCP engine | **Rejected** - duplicate registry |
+| B. Dynamic hot-reload without config | **Rejected** - second control plane |
 | C. Definition + allowlist + config recompose | **Recommended** |
 
 ## Consequences

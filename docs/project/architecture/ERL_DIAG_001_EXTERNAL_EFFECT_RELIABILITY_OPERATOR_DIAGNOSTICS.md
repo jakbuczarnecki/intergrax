@@ -4,7 +4,7 @@ Intergrax is source-available under the Intergrax Evaluation and Collaboration L
 See LICENSE for permitted evaluation, collaboration, and contribution use.
 -->
 
-# ERL-DIAG-001 — External-Effect Reliability Operator Diagnostics Architecture
+# ERL-DIAG-001 - External-Effect Reliability Operator Diagnostics Architecture
 
 **Task:** ERL-DIAG-001  
 **Status:** Architecture design (implementation not in scope)  
@@ -37,7 +37,7 @@ ERL authoritative facts (case lifecycle + decision artifacts)
         ↓
 Public emission port (domain-neutral observations)
         ↓
-Diagnostics bridge (runtime — maps observations → assessments)
+Diagnostics bridge (runtime - maps observations → assessments)
         ↓
 Plugin strategies (grouping, severity, recommendation, enrichment)
         ↓
@@ -82,22 +82,22 @@ Tracing answers **what happened**. Diagnostics must answer **why this matters** 
 
 | Area | Location |
 | --- | --- |
-| Reliability case lifecycle | `intergrax.contracts.enterprise_reliability.case_lifecycle` — `case_id`, `correlation_id`, `ReliabilityCaseLifecycleRecord` |
-| Semantic observability facts | `intergrax.contracts.enterprise_reliability.observability` — admission, reconciliation, resolution facts (contracts; emitter maturity varies) |
+| Reliability case lifecycle | `intergrax.contracts.enterprise_reliability.case_lifecycle` - `case_id`, `correlation_id`, `ReliabilityCaseLifecycleRecord` |
+| Semantic observability facts | `intergrax.contracts.enterprise_reliability.observability` - admission, reconciliation, resolution facts (contracts; emitter maturity varies) |
 | Evidence, reconciliation, governance, recovery | `evidence.py`, `reconciliation.py`, `governance_decision.py`, `recovery_decision.py` |
 | Plugin SPI | `plugin_spi.py` |
 
-### 3.3 Runtime (internal — not a public application boundary)
+### 3.3 Runtime (internal - not a public application boundary)
 
 `DiagnosticOrchestrator`, `ProblemLifecycleEngine`, `PlatformProblemSignal`, `TerminalExecutionDiagnosticTrigger`, problem grouping strategies (`intergrax.runtime.diagnostics.problem_grouping`), investigation projections.
 
 ### 3.4 Observability spine (Plane B)
 
-`intergrax.contracts.tracing` — `TraceEvent`, `DiagnosticPayload` for chronology; used heavily by ERL-QUAL-004 proof today.
+`intergrax.contracts.tracing` - `TraceEvent`, `DiagnosticPayload` for chronology; used heavily by ERL-QUAL-004 proof today.
 
 ### 3.5 Precedent: persistence reliability diagnostics
 
-`PersistenceReliabilityDecisionObserver` + `PersistenceReliabilityDiagnostic` — typed diagnostic view, pluggable sink, **no execution mutation**. This design mirrors that pattern at ERL scope.
+`PersistenceReliabilityDecisionObserver` + `PersistenceReliabilityDiagnostic` - typed diagnostic view, pluggable sink, **no execution mutation**. This design mirrors that pattern at ERL scope.
 
 ---
 
@@ -143,12 +143,12 @@ There is **no** public contract or documented bridge that:
 
 | Principle | Decision |
 | --- | --- |
-| Facts before interpretation | **DECIDED** — ERL emits structured facts; platform classifies; domain enriches wording |
-| Platform operates on contracts | **DECIDED** — emission port + strategy SPIs in `intergrax.contracts.*` |
-| One Problem spine | **DECIDED** — reuse `ProblemPersistence` |
-| No execution authority | **DECIDED** — recommendations are hints only |
-| Trace ≠ diagnostics truth | **DECIDED** — trace is supporting chronology |
-| No scenario runtime imports | **DECIDED** — Tier-3 uses public ports only |
+| Facts before interpretation | **DECIDED** - ERL emits structured facts; platform classifies; domain enriches wording |
+| Platform operates on contracts | **DECIDED** - emission port + strategy SPIs in `intergrax.contracts.*` |
+| One Problem spine | **DECIDED** - reuse `ProblemPersistence` |
+| No execution authority | **DECIDED** - recommendations are hints only |
+| Trace ≠ diagnostics truth | **DECIDED** - trace is supporting chronology |
+| No scenario runtime imports | **DECIDED** - Tier-3 uses public ports only |
 
 ---
 
@@ -158,19 +158,19 @@ There is **no** public contract or documented bridge that:
 
 | Candidate | Verdict |
 | --- | --- |
-| A. Direct ERL lifecycle emissions | **Supporting** — transport into diagnostics, not sole authority |
-| B. Canonical ERL journal / case lifecycle record | **Authoritative** — `ReliabilityCaseLifecycleRecord` + immutable transition log |
-| C. Decision artifacts (`GovernanceDecision`, `RecoveryDecision`, evidence verdicts) | **Authoritative** — content of observations |
-| D. Trace events | **Supporting evidence only** — chronology, not Problem truth |
-| E. Execution terminal state | **Supporting** — correlation anchor for UER-hosted runs |
-| F. Hybrid | **DECIDED — chosen model** |
+| A. Direct ERL lifecycle emissions | **Supporting** - transport into diagnostics, not sole authority |
+| B. Canonical ERL journal / case lifecycle record | **Authoritative** - `ReliabilityCaseLifecycleRecord` + immutable transition log |
+| C. Decision artifacts (`GovernanceDecision`, `RecoveryDecision`, evidence verdicts) | **Authoritative** - content of observations |
+| D. Trace events | **Supporting evidence only** - chronology, not Problem truth |
+| E. Execution terminal state | **Supporting** - correlation anchor for UER-hosted runs |
+| F. Hybrid | **DECIDED - chosen model** |
 
 ### 8.2 Authoritative model (DECIDED)
 
 **Primary source of truth for reliability diagnostic content:**
 
-1. **Reliability case identity and lifecycle position** — `ReliabilityCaseLifecycleRecord` (`case_id`, `correlation_id`, `lifecycle_state`, `refs.*`).
-2. **Typed ERL decision artifacts** already produced by orchestration (evidence verdict refs, reconciliation disposition, resolution platform action, governance disposition, recovery disposition) — referenced by `refs` and/or stable artifact URIs, not re-derived in diagnostics.
+1. **Reliability case identity and lifecycle position** - `ReliabilityCaseLifecycleRecord` (`case_id`, `correlation_id`, `lifecycle_state`, `refs.*`).
+2. **Typed ERL decision artifacts** already produced by orchestration (evidence verdict refs, reconciliation disposition, resolution platform action, governance disposition, recovery disposition) - referenced by `refs` and/or stable artifact URIs, not re-derived in diagnostics.
 
 **Supporting (non-authoritative):**
 
@@ -191,11 +191,11 @@ There is **no** public contract or documented bridge that:
 
 ## 9. Public contracts
 
-### 9.1 Package placement (DECIDED — OQ-1)
+### 9.1 Package placement (DECIDED - OQ-1)
 
 Canonical public surface: **`intergrax.contracts.enterprise_reliability.diagnostics`**.
 
-Rejected alternative: `intergrax.contracts.diagnostics.reliability` — would split ERL-sourced facts from the ERL contract spine and risk coupling central diagnostics persistence into the emission contract graph.
+Rejected alternative: `intergrax.contracts.diagnostics.reliability` - would split ERL-sourced facts from the ERL contract spine and risk coupling central diagnostics persistence into the emission contract graph.
 
 Rationale: emission is ERL-sourced but consumed by central diagnostics; colocating with ERL facts avoids circular imports while keeping diagnostics persistence in `intergrax.contracts.diagnostics`.
 
@@ -240,8 +240,8 @@ Frozen Pydantic/dataclass with `extra="forbid"`, explicit `schema_version`:
 - `reliability_case_id: str`
 - `correlation: ReliabilityDiagnosticCorrelation`
 - `lifecycle_state: ReliabilityCaseLifecycleState` (snapshot at emit)
-- `artifact_refs: ReliabilityDiagnosticArtifactRefs` (evidence, governance, recovery, resolution — optional fields)
-- `execution_safety_hint: AutomationSafetyHint` (enum: `SAFE`, `UNSAFE`, `UNKNOWN`) — factual hint from ERL, not operator prose
+- `artifact_refs: ReliabilityDiagnosticArtifactRefs` (evidence, governance, recovery, resolution - optional fields)
+- `execution_safety_hint: AutomationSafetyHint` (enum: `SAFE`, `UNSAFE`, `UNKNOWN`) - factual hint from ERL, not operator prose
 - `trace_refs: tuple[str, ...]` (optional, bounded)
 - `source_transition_id: str | None` (journal line id when available)
 
@@ -261,7 +261,7 @@ Composition registers a **runtime bridge implementation** that forwards to inter
 
 ## 10. Correlation model
 
-Four **distinct** identity classes — **DECIDED: never collapse into one string**.
+Four **distinct** identity classes - **DECIDED: never collapse into one string**.
 
 | Class | Fields | Purpose |
 | --- | --- | --- |
@@ -285,7 +285,7 @@ idempotency_key | None        # business idempotency when declared
 observation_id              # diagnostic emission idempotency
 ```
 
-**ProblemId** remains allocated by Problem lifecycle engine after grouping — not equal to `reliability_case_id` (many observations → one Problem).
+**ProblemId** remains allocated by Problem lifecycle engine after grouping - not equal to `reliability_case_id` (many observations → one Problem).
 
 ---
 
@@ -295,7 +295,7 @@ observation_id              # diagnostic emission idempotency
 
 One **occurrence** = one accepted `ExternalEffectReliabilityObservation` that passes validation and is reconciled into Problem lifecycle (may update an existing Problem aggregate).
 
-Not every trace event. Not every reconciliation retry as a new Problem — retries may be **timeline entries** on the same Problem.
+Not every trace event. Not every reconciliation retry as a new Problem - retries may be **timeline entries** on the same Problem.
 
 ### 11.2 One Problem (DECIDED)
 
@@ -312,9 +312,9 @@ One **Problem** = operator-facing aggregate for a stable **grouping subject** un
 
 Rationale: `ProblemGroupingSubjectRef` is intentionally minimal; reliability case id is the natural ERL operator unit. Business entity grouping is a **strategy override**, not a new subject protocol.
 
-### 11.4 Grouping strategy (DECIDED — pluginable)
+### 11.4 Grouping strategy (DECIDED - pluginable)
 
-New public SPI: **`ExternalEffectReliabilityProblemGroupingStrategy`** (contracts), implemented in runtime, registered via existing diagnostics strategy composition (same registry patterns as `ProblemGroupingStrategy` — **DECIDED: extend strategy family**, not a sixth global singleton registry).
+New public SPI: **`ExternalEffectReliabilityProblemGroupingStrategy`** (contracts), implemented in runtime, registered via existing diagnostics strategy composition (same registry patterns as `ProblemGroupingStrategy` - **DECIDED: extend strategy family**, not a sixth global singleton registry).
 
 **Default strategy (DECIDED):** `ReliabilityCaseDefaultGroupingStrategy`
 
@@ -337,18 +337,18 @@ Platform **must not** hard-code payment keys in `intergrax/`.
 | # | Mechanism | SPI location | Reuse |
 | --- | --- | --- | --- |
 | 1 | Problem grouping | `ExternalEffectReliabilityProblemGroupingStrategy` | Extends grouping infrastructure |
-| 2 | Severity classification | `ExternalEffectReliabilityDiagnosticSeverityStrategy` | **001D** — `ExternalEffectReliabilityDiagnosticClassificationContext` |
-| 3 | Recommendation derivation | `ExternalEffectReliabilityDiagnosticRecommendationStrategy` | **001D** — `ExternalEffectReliabilityOperatorRecommendationKind` (+ 001E projection to `DiagnosticRecommendationKind`) |
+| 2 | Severity classification | `ExternalEffectReliabilityDiagnosticSeverityStrategy` | **001D** - `ExternalEffectReliabilityDiagnosticClassificationContext` |
+| 3 | Recommendation derivation | `ExternalEffectReliabilityDiagnosticRecommendationStrategy` | **001D** - `ExternalEffectReliabilityOperatorRecommendationKind` (+ 001E projection to `DiagnosticRecommendationKind`) |
 | 4 | Diagnostic enrichment | `ReliabilityDiagnosticEnrichmentContributor` | May wrap `DiagnosticExtensionEvidence` |
-| 5 | Domain wording | `DiagnosticExtensionEvidenceContributor` | **Existing SPI — sufficient** with schema ids |
-| 6 | Evidence augmentation | `DiagnosticExtensionEvidenceContributor` | **Existing** — add refs, not blobs |
+| 5 | Domain wording | `DiagnosticExtensionEvidenceContributor` | **Existing SPI - sufficient** with schema ids |
+| 6 | Evidence augmentation | `DiagnosticExtensionEvidenceContributor` | **Existing** - add refs, not blobs |
 
 **DECIDED:** Do not create six separate registries. One **composition root** (`ReliabilityDiagnosticStrategyBundle` or diagnostics wiring) resolves strategies by `strategy_id` with explicit version pins.
 
 ### 12.1 Severity (DECIDED)
 
 - **Default:** deterministic mapping from `signal_kind` + `automation_safety_hint` + `lifecycle_state` (conservative).
-- **Strategy input:** `SeverityContext` — optional business risk attributes (amount tier, SLA class) supplied by application/scenario via **public context port**, never hard-coded payment fields in platform.
+- **Strategy input:** `SeverityContext` - optional business risk attributes (amount tier, SLA class) supplied by application/scenario via **public context port**, never hard-coded payment fields in platform.
 - **Fallback:** `DiagnosticInvestigationSeverity.UNKNOWN` on strategy failure.
 
 ### 12.2 Recommendations (DECIDED)
@@ -383,7 +383,7 @@ Domain **wording** ("retry may double-charge") via `DiagnosticExtensionEvidence`
 
 All defaults: deterministic, conservative, auditable, domain-neutral.
 
-**DEFAULT CLASSIFICATION IS FACT-BOUND AND NO-GUESSING (001D-H):** Platform default severity and recommendation strategies classify only from facts present in `ExternalEffectReliabilityDiagnosticClassificationContext` (signal kind, lifecycle state, automation-safety hint, artifact ref presence). Posture signals (`GOVERNANCE_POSTURE`, `RECOVERY_POSTURE`, `RESOLUTION_POSTURE`) do **not** imply disposition or outcome. `TRUTH_ESTABLISHED` means external truth is known — not a positive business outcome and not “no operator action required.” Strong recommendations (`REQUEST_APPROVAL`, `NO_OPERATOR_ACTION_REQUIRED`, `CRITICAL`) require explicit supporting facts or a **custom** replaceable strategy — not signal-name inference alone.
+**DEFAULT CLASSIFICATION IS FACT-BOUND AND NO-GUESSING (001D-H):** Platform default severity and recommendation strategies classify only from facts present in `ExternalEffectReliabilityDiagnosticClassificationContext` (signal kind, lifecycle state, automation-safety hint, artifact ref presence). Posture signals (`GOVERNANCE_POSTURE`, `RECOVERY_POSTURE`, `RESOLUTION_POSTURE`) do **not** imply disposition or outcome. `TRUTH_ESTABLISHED` means external truth is known - not a positive business outcome and not “no operator action required.” Strong recommendations (`REQUEST_APPROVAL`, `NO_OPERATOR_ACTION_REQUIRED`, `CRITICAL`) require explicit supporting facts or a **custom** replaceable strategy - not signal-name inference alone.
 
 ---
 
@@ -406,11 +406,11 @@ ReliabilityDiagnosticBridge (runtime internal)
 DiagnosticOrchestrator / ProblemLifecycleEngine
 ```
 
-**Phase C (ERL-DIAG-001C) grouping + occurrence identity:** Public SPI `ExternalEffectReliabilityProblemGroupingStrategy` (`intergrax/contracts/enterprise_reliability/diagnostics/grouping.py`); default batch strategy `ReliabilityCaseDefaultGroupingStrategy` (`strategy_id=intergrax.diagnostics.external_effect_reliability.case.v1`) groups by the SPI-returned `index_token` (default `erl:case:{reliability_case_id}` via `ReliabilityCaseDefaultObservationGroupingStrategy`). **001C-H:** `ReliabilityObservationGroupingAdapter` invokes the public SPI at the bridge; `grouping_subject_index_token` is carried on `DiagnosticSignalSubjectScope` / `ProblemGroupingSubject` so batch grouping does not re-derive policy from `instance_id` parsing. Orchestration `instance_id` still encodes `reliability_diagnostic_occurrence_instance_id(case, observation_id)` for occurrence identity only. Reconciliation uses `ReliabilityCaseProblemReconciliationKey.grouping_subject_index_token` (generic token; custom plugins e.g. `erl:correlation:{id}` without per-plugin codec branches). Replay of the same `observation_id` is idempotent via existing `ProblemOccurrencePersistence.append_if_absent`. Composition: `build_reliability_case_default_grouping_strategy` / `register_reliability_case_default_grouping_strategy` + shared `observation_grouping` injection on bridge emitter — no new global registry.
+**Phase C (ERL-DIAG-001C) grouping + occurrence identity:** Public SPI `ExternalEffectReliabilityProblemGroupingStrategy` (`intergrax/contracts/enterprise_reliability/diagnostics/grouping.py`); default batch strategy `ReliabilityCaseDefaultGroupingStrategy` (`strategy_id=intergrax.diagnostics.external_effect_reliability.case.v1`) groups by the SPI-returned `index_token` (default `erl:case:{reliability_case_id}` via `ReliabilityCaseDefaultObservationGroupingStrategy`). **001C-H:** `ReliabilityObservationGroupingAdapter` invokes the public SPI at the bridge; `grouping_subject_index_token` is carried on `DiagnosticSignalSubjectScope` / `ProblemGroupingSubject` so batch grouping does not re-derive policy from `instance_id` parsing. Orchestration `instance_id` still encodes `reliability_diagnostic_occurrence_instance_id(case, observation_id)` for occurrence identity only. Reconciliation uses `ReliabilityCaseProblemReconciliationKey.grouping_subject_index_token` (generic token; custom plugins e.g. `erl:correlation:{id}` without per-plugin codec branches). Replay of the same `observation_id` is idempotent via existing `ProblemOccurrencePersistence.append_if_absent`. Composition: `build_reliability_case_default_grouping_strategy` / `register_reliability_case_default_grouping_strategy` + shared `observation_grouping` injection on bridge emitter - no new global registry.
 
 **Phase B bridge scope (updated in 001C):** `DiagnosticSignalSubjectScope.instance_id` uses occurrence encoding above (not bare `reliability_case_id`). Default emitter wiring uses ERL case grouping `strategy_id` when not overridden.
 
-**Phase B semantic transport (001B-H):** `error_code` = stable fact-type classifier (`external_effect_reliability.<signal_kind>`); `event_id` = `observation_id` (source observation identity on the signal transport); `application_attributes.observation_id` mirrors the same id. Occurrence deduplication uses encoded scope subject index tokens, not `error_code`. Bridge does **not** map business severity from `signal_kind` — it leaves `PlatformProblemSignal.severity` at the platform model default until Phase classify plugins (001D).
+**Phase B semantic transport (001B-H):** `error_code` = stable fact-type classifier (`external_effect_reliability.<signal_kind>`); `event_id` = `observation_id` (source observation identity on the signal transport); `application_attributes.observation_id` mirrors the same id. Occurrence deduplication uses encoded scope subject index tokens, not `error_code`. Bridge does **not** map business severity from `signal_kind` - it leaves `PlatformProblemSignal.severity` at the platform model default until Phase classify plugins (001D).
 
 **REJECTED:** Observer-only on trace tail without lifecycle commit (race + incomplete facts).
 
@@ -450,12 +450,12 @@ sequenceDiagram
 
 Stages:
 
-1. **Emit** — fact snapshot
-2. **Validate** — schema, tenant, required refs
-3. **Classify** — severity + recommendation strategies
-4. **Group** — strategy → subject ref
-5. **Reconcile occurrence** — idempotent
-6. **Project** — investigation view + extension evidence
+1. **Emit** - fact snapshot
+2. **Validate** - schema, tenant, required refs
+3. **Classify** - severity + recommendation strategies
+4. **Group** - strategy → subject ref
+5. **Reconcile occurrence** - idempotent
+6. **Project** - investigation view + extension evidence
 
 ---
 
@@ -495,7 +495,7 @@ Grouping reconciliation policy aligns with existing `ProblemLifecycleEngine` occ
 
 ### 18.1 Observability of diagnostics (DECIDED)
 
-Meta-events on **Plane B tracing** with dedicated payload schema `diagnostics_pipeline_health.v1` — **not** recursive Problem emission for the same failure path.
+Meta-events on **Plane B tracing** with dedicated payload schema `diagnostics_pipeline_health.v1` - **not** recursive Problem emission for the same failure path.
 
 Separate channel: metrics/logger for bridge failures.
 
@@ -545,7 +545,7 @@ Storage remains domain-neutral; payment strings only in extension payloads.
 
 - Observations carry **required** `evidence_ref` when signal kind implies evidence (e.g. reconciliation attempt).
 - Multiple refs allowed (bounded tuple).
-- **Stale evidence:** occurrence records `artifact_fingerprint` or `recorded_at`; projection shows staleness warning via read model policy — does not re-fetch evidence in diagnostics core.
+- **Stale evidence:** occurrence records `artifact_fingerprint` or `recorded_at`; projection shows staleness warning via read model policy - does not re-fetch evidence in diagnostics core.
 - **Provenance:** `plugin_id`, `probe_ref` from ERL artifacts.
 
 Prefer refs over copying blobs into Problem rows.
@@ -588,7 +588,7 @@ Recovery disposition drives `RECOVERY_POSTURE` signal and recommendation kinds (
 | --- | --- |
 | Tenant isolation | `tenant_id` on every observation; persistence queries scoped |
 | Sensitive diagnostics | Classification strategies may elevate visibility; access control on read ports (existing) |
-| Evidence access | Ref resolution through authorized evidence services — diagnostics store refs only |
+| Evidence access | Ref resolution through authorized evidence services - diagnostics store refs only |
 | Plugin leakage | Extension evidence scoped by `DiagnosticEvidenceScope` |
 | PII / redaction | Domain plugins redact extension text; platform stores enums + refs |
 | Trace/evidence exposure | Read model filters refs by operator role (**OPEN** policy integration with authz) |
@@ -601,7 +601,7 @@ Recovery disposition drives `RECOVERY_POSTURE` signal and recommendation kinds (
 | --- | --- |
 | High-volume external effects | Emit only **material** state transitions, not every probe log line |
 | Diagnostic spam | Grouping reduces Problems; reconciliation attempts roll into timeline |
-| Async projection | Bridge may enqueue to orchestrator (bounded queue) — **OPEN** sync vs async default |
+| Async projection | Bridge may enqueue to orchestrator (bounded queue) - **OPEN** sync vs async default |
 | Backpressure | Drop-to-meta-telemetry after bound; never block ERL |
 | Retries | Idempotent persistence |
 
@@ -776,12 +776,12 @@ flowchart TB
 
 | ID | Question | Status |
 | --- | --- | --- |
-| OQ-1 | Package name: `enterprise_reliability.diagnostics` vs `diagnostics.reliability` | **DECIDED** — `intergrax.contracts.enterprise_reliability.diagnostics` |
-| OQ-2 | Sync vs async bridge default for orchestrator handoff | **DECIDED FOR MVP** — synchronous `ReliabilityDiagnosticBridge.on_observation` → `DiagnosticOrchestrator.run` (bounded, failure-contained) |
-| OQ-3 | Exact `PersistedProblem` / occurrence extension schema | **PARTIALLY OPEN** — occurrence identity for ERL uses existing subject index + scope encoding (001C); optional versioned occurrence extension fields remain open |
+| OQ-1 | Package name: `enterprise_reliability.diagnostics` vs `diagnostics.reliability` | **DECIDED** - `intergrax.contracts.enterprise_reliability.diagnostics` |
+| OQ-2 | Sync vs async bridge default for orchestrator handoff | **DECIDED FOR MVP** - synchronous `ReliabilityDiagnosticBridge.on_observation` → `DiagnosticOrchestrator.run` (bounded, failure-contained) |
+| OQ-3 | Exact `PersistedProblem` / occurrence extension schema | **PARTIALLY OPEN** - occurrence identity for ERL uses existing subject index + scope encoding (001C); optional versioned occurrence extension fields remain open |
 | OQ-4 | Read model authz integration for evidence ref resolution | **OPEN** |
 | OQ-5 | Whether ERL case transition journal persistence is required before replay-from-store | **OPEN** (emit-at-commit sufficient for MVP) |
-| OQ-6 | Additive `DiagnosticRecommendationKind` values — single PR vs alias mapping | **PARTIALLY DECIDED (001D)** — ERL classification emits `ExternalEffectReliabilityOperatorRecommendationKind`; 001E maps to `DiagnosticRecommendationKind` without execution authority |
+| OQ-6 | Additive `DiagnosticRecommendationKind` values - single PR vs alias mapping | **PARTIALLY DECIDED (001D)** - ERL classification emits `ExternalEffectReliabilityOperatorRecommendationKind`; 001E maps to `DiagnosticRecommendationKind` without execution authority |
 
 All other major decisions in this document are **DECIDED**.
 

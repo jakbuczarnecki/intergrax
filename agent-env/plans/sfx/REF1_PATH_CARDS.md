@@ -1,6 +1,6 @@
 # REF-1 assisted sandbox POC - path cards
 
-**DRAFT — NOT IMPLEMENTATION_AUTHORIZED**
+**DRAFT - NOT IMPLEMENTATION_AUTHORIZED**
 
 Status: planning artifact only. No card below may be implemented until the operator/orchestrator removes this header and a ticket `T-IGX-<NN>-<L>` exists per card (AGENTS.md "Delivery DevOS"). No copied prose: every fact is an ID plus file:line.
 

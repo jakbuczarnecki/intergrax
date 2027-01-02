@@ -49,6 +49,7 @@ from intergrax.runtime.adaptive.agent_design_search.w2_store import (
 )
 from intergrax.runtime.adaptive.profile_version_store import InMemoryProfileVersionStore
 from tests.unit.runtime.adaptive.agent_design_search.test_strategies import w2_context
+from tests.unit.runtime.adaptive.agent_design_search.w2_settings_fixture import lab_w2_settings
 
 from .cost_bound import fixture_cost_bound
 from .lab_eval import LAB_DATASET_DIGEST, LAB_MARKERS, LAB_TASK_INPUT, lab_admission, lab_evaluator
@@ -122,14 +123,16 @@ def _lab(
     store = store or InMemoryW2Store()
     gate = AgentStaticGate(profiles)
     controller = W2DesignSearchController(
+        settings=controller_options.pop("settings", None) or lab_w2_settings(tmp_path),
         archive=archive,
         store=store,
         static_gate=gate,
-        strategy=RuleBasedW2VariantStrategy(),
+        strategy=controller_options.pop("strategy", None) or RuleBasedW2VariantStrategy(),
         experiment_bridge=AdasExperimentBridge(port),
         evaluator=controller_options.pop("evaluator", None) or lab_evaluator(),
         ledger=ledger or AdasLabBudgetLedger(),
-        accounting=SQLiteAdasAggregateAccounting(tmp_path / "accounting.db"),
+        accounting=controller_options.pop("accounting", None)
+        or SQLiteAdasAggregateAccounting(tmp_path / "accounting.db"),
         cost_bound=fixture_cost_bound(),
         task_input=LAB_TASK_INPUT,
         admission_context=admission or lab_admission(),
@@ -429,6 +432,7 @@ class _NeverCalledFactory:
 def _w2_controller(tmp_path: Path, **execution: Any) -> W2DesignSearchController:
     profiles = InMemoryProfileVersionStore()
     return W2DesignSearchController(
+        settings=lab_w2_settings(tmp_path),
         archive=InMemoryAgentDesignArchive(),
         store=InMemoryW2Store(),
         static_gate=AgentStaticGate(profiles),

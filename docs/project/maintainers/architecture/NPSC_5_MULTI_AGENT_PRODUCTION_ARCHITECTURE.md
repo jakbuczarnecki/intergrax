@@ -1,10 +1,10 @@
-# NPSC-5 — Multi-Agent Production Architecture
+# NPSC-5 - Multi-Agent Production Architecture
 
 **Status:** `ACTIVE`
 
 **Series owner:** Agent Distribution + frozen Execution Engine
 
-**Current phase:** NPSC-5D — Multi-Agent Governance (**FROZEN / PASS** · R1+R2+R3 unified)
+**Current phase:** NPSC-5D - Multi-Agent Governance (**FROZEN / PASS** · R1+R2+R3 unified)
 
 **R1 reconciliation:** [`NPSC_5B_CROSS_SYSTEM_FANOUT_OWNERSHIP_RECONCILIATION.md`](NPSC_5B_CROSS_SYSTEM_FANOUT_OWNERSHIP_RECONCILIATION.md)
 
@@ -101,12 +101,12 @@ Specialist Agent
 
 A coordination request contains:
 
-- `coordination_id` — stable coordination audit identity
-- `delegation_id` — reused delegated-subtask identity
-- `task_scope_id` — must match canonical active execution task scope
-- typed capability need (`AgentDistributionCapabilityNeed`) — either unresolved task intent (`TaskCapabilityResolutionRequest`) or already-resolved canonical capability authority (`AgentCapabilityRequirement`); never concrete physical agent identity
+- `coordination_id` - stable coordination audit identity
+- `delegation_id` - reused delegated-subtask identity
+- `task_scope_id` - must match canonical active execution task scope
+- typed capability need (`AgentDistributionCapabilityNeed`) - either unresolved task intent (`TaskCapabilityResolutionRequest`) or already-resolved canonical capability authority (`AgentCapabilityRequirement`); never concrete physical agent identity
 - lease identity and application binding context
-- optional `CoordinationPolicy` — typed selection constraints for audit / future policy wiring
+- optional `CoordinationPolicy` - typed selection constraints for audit / future policy wiring
 
 Capability need paths:
 
@@ -169,18 +169,18 @@ Nested delegation is already possible when a specialist acquired through `Delega
 
 ---
 
-## 8.1 NPSC-5B — Bounded fan-out / fan-in
+## 8.1 NPSC-5B - Bounded fan-out / fan-in
 
 > **R1 ownership freeze:** Fan-out scheduling and bounded parallelism are **not** canonical Agent Distribution responsibilities. See [`NPSC_5B_CROSS_SYSTEM_FANOUT_OWNERSHIP_RECONCILIATION.md`](NPSC_5B_CROSS_SYSTEM_FANOUT_OWNERSHIP_RECONCILIATION.md).
 >
 > **Historical progression:** R2 CORRECTION REQUIRED → R3 BLOCKED → R4 implemented → final qualification PASS. See [`NPSC_5B_R3_NEXUS_FANOUT_CONTRACT_REQUIREMENT.md`](NPSC_5B_R3_NEXUS_FANOUT_CONTRACT_REQUIREMENT.md) for R3 contract requirements.
 >
-> **Current status:** **FROZEN / PASS** — qualification: [`NPSC_5B_FINAL_PRODUCTION_FANOUT_FANIN_QUALIFICATION.md`](../qualification/NPSC_5B_FINAL_PRODUCTION_FANOUT_FANIN_QUALIFICATION.md)
+> **Current status:** **FROZEN / PASS** - qualification: [`NPSC_5B_FINAL_PRODUCTION_FANOUT_FANIN_QUALIFICATION.md`](../qualification/NPSC_5B_FINAL_PRODUCTION_FANOUT_FANIN_QUALIFICATION.md)
 
-### Canonical integration (R4 — implemented)
+### Canonical integration (R4 - implemented)
 
 ```text
-FanOutRequest (semantic contract — Agent Distribution)
+FanOutRequest (semantic contract - Agent Distribution)
         |
         v
 BoundedMultiAgentFanOutService (validation + fan-in projection)
@@ -205,22 +205,22 @@ typed per-slot outcomes → FanOutResult
 
 | Component | Package | Status |
 | --------- | ------- | ------ |
-| `FanOutRequest` / `FanOutItem` | `intergrax/agent_distribution/` | `KEEP` — semantic contracts |
-| `FanOutResult` / `FanOutItemOutcome` | `intergrax/agent_distribution/` | `KEEP` — semantic contracts |
-| `FanOutOrchestrationPort` | `intergrax/agent_distribution/` | `KEEP` — semantic boundary |
-| `BoundedMultiAgentFanOutService` | `intergrax/agent_distribution/` | `KEEP` — thin adapter (no scheduler) |
-| `fan_out_orchestration_adapter.py` | `intergrax/runtime/execution/` | `KEEP` — thin R4 consumer adapter |
+| `FanOutRequest` / `FanOutItem` | `intergrax/agent_distribution/` | `KEEP` - semantic contracts |
+| `FanOutResult` / `FanOutItemOutcome` | `intergrax/agent_distribution/` | `KEEP` - semantic contracts |
+| `FanOutOrchestrationPort` | `intergrax/agent_distribution/` | `KEEP` - semantic boundary |
+| `BoundedMultiAgentFanOutService` | `intergrax/agent_distribution/` | `KEEP` - thin adapter (no scheduler) |
+| `fan_out_orchestration_adapter.py` | `intergrax/runtime/execution/` | `KEEP` - thin R4 consumer adapter |
 | `multi_agent_fanout_orchestration.py` | removed in R4 | `RETIRED` |
 | `AsyncioSemaphoreBoundedFanOutExecutor` | removed in R2 | `REMOVED` |
 | `BoundedFanOutExecutor` | removed in R2 | `REMOVED` |
-| `MultiAgentCoordinationService` | `intergrax/agent_distribution/` | `KEEP` — single-delegation owner |
-| `DelegatedSubtaskService` | `intergrax/agent_distribution/` | `KEEP` — specialist child orchestration |
+| `MultiAgentCoordinationService` | `intergrax/agent_distribution/` | `KEEP` - single-delegation owner |
+| `DelegatedSubtaskService` | `intergrax/agent_distribution/` | `KEEP` - specialist child orchestration |
 
 **Canonical fan-out scheduler owner:** Nexus (via `ExecutionStrategy.ORCHESTRATION`), not Agent Distribution.
 
 **Agent Distribution fan-out ownership:** semantic contracts (`FanOutRequest`, `FanOutResult`) and per-slot specialist coordination only.
 
-**Child lifecycle owner:** unchanged — each slot flows through `MultiAgentCoordinationService` → `DelegatedSubtaskService` → `ChildExecutionPort` → `ChildExecutionRunner`.
+**Child lifecycle owner:** unchanged - each slot flows through `MultiAgentCoordinationService` → `DelegatedSubtaskService` → `ChildExecutionPort` → `ChildExecutionRunner`.
 
 **Platform caps:** `MAX_FAN_OUT_ITEMS`, `MAX_FAN_OUT_CONCURRENCY` remain validation limits on fan-out contracts.
 
@@ -228,7 +228,7 @@ typed per-slot outcomes → FanOutResult
 
 ---
 
-## 8.2 NPSC-5C — Typed coordination intent + Decision integration (FROZEN)
+## 8.2 NPSC-5C - Typed coordination intent + Decision integration (FROZEN)
 
 NPSC-5C introduces a **semantic** coordination intent layer above frozen NPSC-5A / NPSC-5B, plus a pure Decision → NPSC projection path. It describes *what* multi-agent work is requested without owning scheduling, physical agent selection, or execution lifecycle.
 
@@ -255,7 +255,7 @@ CoordinationIntentExecutor
 | `CoordinationIntent` / `CoordinationContribution` | `intergrax/agent_distribution/` | Semantic multi-agent work request |
 | `CoordinationIntentPlanner` | `intergrax/agent_distribution/` | Neutral producer protocol (not LLM-specific) |
 | `CoordinationIntentExecutor` | `intergrax/agent_distribution/` | Validate intent → governance admission → route to frozen NPSC-5A or NPSC-5B |
-| `CoordinationIntentBinding` | `intergrax/agent_distribution/` | Runtime execution binding (leases, task scope) — not part of intent |
+| `CoordinationIntentBinding` | `intergrax/agent_distribution/` | Runtime execution binding (leases, task scope) - not part of intent |
 
 **Ownership:** Decision owns WHAT; Agent Distribution owns WHO; Execution owns lifecycle; Nexus owns HOW/WHEN for FAN_OUT scheduling.
 
@@ -271,7 +271,7 @@ CoordinationIntentExecutor
 
 ---
 
-## 8.1 NPSC-5D/R1 — semantic coordination governance admission
+## 8.1 NPSC-5D/R1 - semantic coordination governance admission
 
 **Status:** NPSC-5D/R1 **FROZEN / PASS** · NPSC-5D/R2 **FROZEN / PASS** · NPSC-5D/R3 **FROZEN / PASS** · NPSC-5D **FROZEN / PASS**
 
@@ -282,7 +282,7 @@ CoordinationIntentExecutor
 | `MultiAgentCoordinationGovernanceBoundary` | `intergrax/runtime/governance/` | Fail-closed admission over configured evaluator |
 | `build_multi_agent_coordination_governance_request` | `intergrax/agent_distribution/` | Caller adapter from `CoordinationIntent` + binding |
 | `materialize_coordination_intent_binding` | `intergrax/agent_distribution/` | Runtime binding projection from governed host Task |
-| `CollaborativeWorkAuthorityResolverPort` | `intergrax/autonomous_work/execution_authority_admission.py` | Shared consumer seam (AW-3B) — Collaborative Work owns semantics |
+| `CollaborativeWorkAuthorityResolverPort` | `intergrax/autonomous_work/execution_authority_admission.py` | Shared consumer seam (AW-3B) - Collaborative Work owns semantics |
 
 **Canonical evaluation location:** `CoordinationIntentExecutor` after intent/binding validation and authoritative applicability reconciliation, before `MultiAgentCoordinationService` / `BoundedMultiAgentFanOutService`.
 
@@ -292,21 +292,21 @@ CoordinationIntentExecutor
 
 ```text
 NPSC delegation (specialist contribution) ≠ Collaborative Work authority delegation
-RequestIdentity = identity reference only — never authority proof
+RequestIdentity = identity reference only - never authority proof
 Collaborative Work owns collaborative authority via CollaborativeWorkAuthorityResolverPort
 Governance consumes authoritative EffectiveAuthorityDecision + coordination policy via compose_policy_decisions
 Execution effective authority remains independent and monotonic on the active Execution path
 ```
 
-**Collaborative applicability (R1-H2):** authoritative source is governed Execution / host Task context — not `CoordinationIntent`, Decision artifact, or caller workspace omission. `workspace_id` present → `REQUIRED`; absent → `NOT_APPLICABLE`; missing/malformed host → fail-closed.
+**Collaborative applicability (R1-H2):** authoritative source is governed Execution / host Task context - not `CoordinationIntent`, Decision artifact, or caller workspace omission. `workspace_id` present → `REQUIRED`; absent → `NOT_APPLICABLE`; missing/malformed host → fail-closed.
 
 **Qualification:** [`NPSC_5D_R1_FINAL_QUALIFICATION_AND_FREEZE.md`](../qualification/NPSC_5D_R1_FINAL_QUALIFICATION_AND_FREEZE.md)
 
-**Distinction:** NPSC `CoordinationPolicy` remains Agent Distribution selection semantics — not platform Governance policy.
+**Distinction:** NPSC `CoordinationPolicy` remains Agent Distribution selection semantics - not platform Governance policy.
 
 ---
 
-## 8.2 NPSC-5D/R2 — physical delegation governance admission
+## 8.2 NPSC-5D/R2 - physical delegation governance admission
 
 **Status:** NPSC-5D/R2 **FROZEN / PASS** · NPSC-5D/R3 **FROZEN / PASS** · NPSC-5D **FROZEN / PASS**
 
@@ -319,11 +319,11 @@ Execution effective authority remains independent and monotonic on the active Ex
 
 **Canonical evaluation location:** `DelegatedSubtaskService` after `require_selected_identity`, before `build_acquisition_plan` / `TaskScopedAgentService.acquire`.
 
-**Governance model (R2):** per-contribution physical admission for the exact selected specialist identity — no re-selection, no AC-3 trust duplication, no lease/child side effects before ALLOW.
+**Governance model (R2):** per-contribution physical admission for the exact selected specialist identity - no re-selection, no AC-3 trust duplication, no lease/child side effects before ALLOW.
 
 **Evaluation point:** `GovernanceEvaluationPoint.MULTI_AGENT_DELEGATION` (distinct from R1 `MULTI_AGENT_COORDINATION`).
 
-### 8.2.1 NPSC-5D/R2-H1 — governed continuation identity preservation
+### 8.2.1 NPSC-5D/R2-H1 - governed continuation identity preservation
 
 **Status:** R2-H1 preserves exact post-selection physical delegation identity across Agent Distribution boundaries.
 
@@ -335,19 +335,19 @@ Execution effective authority remains independent and monotonic on the active Ex
 
 **Qualification:** [`NPSC_5D_R2_FINAL_QUALIFICATION_AND_FREEZE.md`](../qualification/NPSC_5D_R2_FINAL_QUALIFICATION_AND_FREEZE.md)
 
-**R3 delivered:** canonical HITL pause/approval/grant/resume bound to exact `PhysicalDelegationGovernedContinuation` — no re-selection. See §8.2.2.
+**R3 delivered:** canonical HITL pause/approval/grant/resume bound to exact `PhysicalDelegationGovernedContinuation` - no re-selection. See §8.2.2.
 
 **Distinction from R1:** R1 `REQUIRE_HUMAN` is semantic coordination admission (`CoordinationGovernanceRequiresHuman`); R2-H1 is exact selected physical delegation (`PhysicalDelegationGovernedContinuation`).
 
-### 8.2.2 NPSC-5D/R3 — canonical HITL governed continuation
+### 8.2.2 NPSC-5D/R3 - canonical HITL governed continuation
 
 **Status:** NPSC-5D/R3 **FROZEN / PASS** · NPSC-5D **FROZEN / PASS**
 
 **Qualification:** [`NPSC_5D_R3_FINAL_QUALIFICATION_AND_FREEZE.md`](../qualification/NPSC_5D_R3_FINAL_QUALIFICATION_AND_FREEZE.md) · **NPSC-5D Final:** [`NPSC_5D_FINAL_MULTI_AGENT_GOVERNANCE_QUALIFICATION_AND_FREEZE.md`](../qualification/NPSC_5D_FINAL_MULTI_AGENT_GOVERNANCE_QUALIFICATION_AND_FREEZE.md)
 
-#### 8.2.2.1 NPSC-5D/R3-H1 — truthful resume provenance and Nexus exact slot continuation
+#### 8.2.2.1 NPSC-5D/R3-H1 - truthful resume provenance and Nexus exact slot continuation
 
-**Status:** R3-H1 incorporated into R3 freeze — governed resume without synthetic selection; Nexus-owned exact fan-out slot continuation.
+**Status:** R3-H1 incorporated into R3 freeze - governed resume without synthetic selection; Nexus-owned exact fan-out slot continuation.
 
 | Artifact | Package | Responsibility |
 | -------- | ------- | -------------- |
@@ -361,7 +361,7 @@ Execution effective authority remains independent and monotonic on the active Ex
 
 **Ownership:** Nexus resumes the exact blocked slot and scheduling context; Agent Distribution resumes physical delegation semantics (`continue_governed_coordination` / `continue_governed_delegation`). Governance/HITL remain canonical pause/grant owners.
 
-**Fan-out:** `GOVERNANCE_REQUIRES_HUMAN` items register continuable slot identities on the topology execution record. Approval resumes **only** that slot — successful siblings are not re-executed; whole fan-out and whole topology resubmit are forbidden on the resume path.
+**Fan-out:** `GOVERNANCE_REQUIRES_HUMAN` items register continuable slot identities on the topology execution record. Approval resumes **only** that slot - successful siblings are not re-executed; whole fan-out and whole topology resubmit are forbidden on the resume path.
 
 ---
 
@@ -372,7 +372,7 @@ Execution effective authority remains independent and monotonic on the active Ex
 | **NPSC-5A** | Single parent → single bounded specialist delegation contracts |
 | **NPSC-5B** | Bounded fan-out / fan-in (**FROZEN / PASS**) |
 | **NPSC-5C** | Typed coordination intent + Decision integration (**FROZEN / PASS**) |
-| **NPSC-5D** | Multi-agent governance (**FROZEN / PASS** — R1+R2+R3 unified governance plane) |
+| **NPSC-5D** | Multi-agent governance (**FROZEN / PASS** - R1+R2+R3 unified governance plane) |
 | **NPSC-5E** | Retry / checkpoint / recovery |
 | **NPSC-5F** | Audit / observability hooks expansion |
 

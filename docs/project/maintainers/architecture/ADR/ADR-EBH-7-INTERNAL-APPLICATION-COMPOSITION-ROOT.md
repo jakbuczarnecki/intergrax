@@ -1,10 +1,10 @@
-# ADR-EBH-7 — INTERNAL: Tier-3 application composition root
+# ADR-EBH-7 - INTERNAL: Tier-3 application composition root
 
 | Field | Value |
 | --- | --- |
 | **Status** | Ratified @ operator EBH-7 terminal authorization (`fd3bc0104`) |
 | **Concern** | `application.composition_root` |
-| **Classification** | `INTERNAL IMPLEMENTATION — EXTENSIBILITY NOT CLAIMED` |
+| **Classification** | `INTERNAL IMPLEMENTATION - EXTENSIBILITY NOT CLAIMED` |
 
 ## Context
 
