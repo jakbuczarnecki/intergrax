@@ -117,15 +117,22 @@ class DiagnosticFindingService:
         ]
         return tuple(sorted((item for item in found if item is not None), key=lambda item: item.finding_id))
 
-    def report(self, scope: SfxScope, *, scenario_id: str, run_id: str) -> DiagnosticFindingsReport:
-        """Recompute every finding now; one that no longer holds refuses the report."""
+    def checked(
+        self, scope: SfxScope, *, scenario_id: str, run_id: str
+    ) -> tuple[SandboxRunRecord, list[tuple[DiagnosticFinding, list[CheckedLine]]]]:
+        """The run and its findings, each recomputed from the run's data now."""
         run = self._diagnostic_run(scope, scenario_id, run_id)
-        findings = self.findings(scope, scenario_id=scenario_id, run_id=run_id)
         checked: list[tuple[DiagnosticFinding, list[CheckedLine]]] = []
-        for finding in findings:
+        for finding in self.findings(scope, scenario_id=scenario_id, run_id=run_id):
             if finding.run_digest != run.run.canonical_digest:
                 raise refused("run_data", f"finding {finding.finding_id} was made from another run result")
             checked.append((finding, self._recompute(run, finding)))
+        return run, checked
+
+    def report(self, scope: SfxScope, *, scenario_id: str, run_id: str) -> DiagnosticFindingsReport:
+        """Recompute every finding now; one that no longer holds refuses the report."""
+        run, checked = self.checked(scope, scenario_id=scenario_id, run_id=run_id)
+        findings = tuple(finding for finding, _ in checked)
         lines, totals = count_once(checked)
         return DiagnosticFindingsReport.sealed(
             tenant_id=scope.tenant_id,

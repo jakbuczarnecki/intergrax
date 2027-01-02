@@ -175,6 +175,7 @@ def add_run(
     verdict: str = "PASSED",
     plan_id: str = "sfx:ref1:test-plan",
     content: Mapping[str, bytes] = CONTENT,
+    minute: int = 1,
 ) -> None:
     fields: dict[str, Any] = {
         **payloads()[c.ScenarioTestPlan],
@@ -212,7 +213,9 @@ def add_run(
         ),
         evidence_refs=(),
     )
-    recorder = SandboxRunRecorder(records=backend.records, clock=lambda: at(1), source=_Source(), recorded_by=AUTHOR)
+    recorder = SandboxRunRecorder(
+        records=backend.records, clock=lambda: at(minute), source=_Source(), recorded_by=AUTHOR
+    )
     recorder.record(
         SCOPE,
         recorder.start(SCOPE, scenario_id=SCENARIO, run_id=run_id, work_item_id=WORK_ITEM),

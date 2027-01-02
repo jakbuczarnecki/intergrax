@@ -86,7 +86,7 @@ DATA_STORES: tuple[DataStore, ...] = (
         "SFX discovery, on SFX persistence",
         "NOT_PROVEN",
         "record keys, recomputed amounts and masked statements of findings; append-only records, not erased",
-        ("discovery/finding_service.py",),
+        ("discovery/finding_service.py", "portfolio/service.py"),
     ),
     DataStore(
         "sfx.deployment_starts",

@@ -65,6 +65,8 @@ PRODUCTION_ALERT_KIND = "production-alert"
 MEASUREMENT_PLAN_KIND = "measurement-plan"
 #: One back-test run (SFP-S10-01); written only by the harness.
 BACK_TEST_RUN_KIND = "back-test"
+OPPORTUNITY_SIGHTING_KIND = "opportunity-sighting"
+OPPORTUNITY_DECISION_KIND = "opportunity-decision"
 RESERVED_KINDS = frozenset(
     {
         LIFECYCLE_KIND,
@@ -110,6 +112,8 @@ RESERVED_KINDS = frozenset(
         PRODUCTION_EVALUATION_KIND,
         PRODUCTION_ALERT_KIND,
         MEASUREMENT_PLAN_KIND,
+        OPPORTUNITY_SIGHTING_KIND,
+        OPPORTUNITY_DECISION_KIND,
         BACK_TEST_RUN_KIND,
     }
 )
