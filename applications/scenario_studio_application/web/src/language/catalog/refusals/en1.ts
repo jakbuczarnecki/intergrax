@@ -84,6 +84,7 @@ export const en1 = {
   "canonical.duplicate_key": "A field is given twice in the input.",
   "canonical.invalid_json": "The input is not readable JSON.",
   "canonical.invalid_value": "The input cannot be written in a fixed form.",
+  "command.invalid": "The request is not valid.",
   "catalog.already_listed": "The package is already in the catalog.",
   "catalog.asset_changed": "The asset changed after it was listed.",
   "catalog.asset_customer_data": "The asset holds customer data.",

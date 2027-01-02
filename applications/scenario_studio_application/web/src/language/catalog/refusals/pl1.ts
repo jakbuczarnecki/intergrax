@@ -84,6 +84,7 @@ export const pl1 = {
   "canonical.duplicate_key": "Pole w danych wejściowych podano dwukrotnie.",
   "canonical.invalid_json": "Dane wejściowe nie są poprawnym JSON.",
   "canonical.invalid_value": "Danych wejściowych nie da się zapisać w ustalonej postaci.",
+  "command.invalid": "Żądanie jest niepoprawne.",
   "catalog.already_listed": "Pakiet jest już w katalogu.",
   "catalog.asset_changed": "Zasób zmienił się po wpisaniu do katalogu.",
   "catalog.asset_customer_data": "Zasób zawiera dane klienta.",
