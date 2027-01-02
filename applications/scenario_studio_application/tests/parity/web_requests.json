@@ -814,6 +814,7 @@
           },
           "scenario_id": "REF-1",
           "scenario_slug": "invoices",
+          "scenario_type": null,
           "schema_version": "sfx.scenario_blueprint.v1",
           "specification_ref": {
             "artifact_id": "sfx:REF-1:specification",
