@@ -1,5 +1,7 @@
 // Input written on an older version, put onto the newer one on the person's decision (UX 6.10).
 import { Banner } from "../../components/Banner";
+import { statementTexts } from "../../language/catalog/statements";
+import { useTexts } from "../../language/context";
 
 type Part = unknown;
 
@@ -34,7 +36,10 @@ const same = (left: Part, right: Part) => JSON.stringify(left, inOrder) === JSON
 /** Says in words what a part holds, for the value the person does not see in the form. */
 export type Tell = (part: string, value: unknown) => string;
 
-const plain: Tell = (_part, value) => (typeof value === "string" ? value.trim() || "nothing" : "");
+const plainIn =
+  (nothing: string): Tell =>
+  (_part, value) =>
+    typeof value === "string" ? value.trim() || nothing : "";
 
 /**
  * What the person changed since `before` stays, everything else takes the value of `now`. A record is taken entry by
@@ -46,7 +51,11 @@ export function carryOver<T extends object>(
   before: { input: T; names: Names },
   mine: T,
   now: { input: T; names: Names },
-  { tell = plain, earlier = [] }: { tell?: Tell | undefined; earlier?: Carried[] | undefined } = {},
+  {
+    nothing = statementTexts.en.nothing,
+    tell = plainIn(nothing),
+    earlier = [],
+  }: { tell?: Tell | undefined; earlier?: Carried[] | undefined; nothing?: string } = {},
 ): { value: T; carried: Carried[] } {
   const carried = earlier.filter((item) => item.kind === "GONE");
   const told = (at: string, kind: Carried["kind"]) => earlier.find((item) => item.at === at && item.kind === kind);
@@ -89,30 +98,27 @@ export function carryOver<T extends object>(
   return { value: value as T, carried };
 }
 
-const KINDS = [
-  ["BOTH", "The newer version changed these too. Your input is used instead; check that this is intended:", "the newer version says"],
-  ["RENAMED", "The newer version words these otherwise. Your input is kept; check that it still fits:", "it was"],
-  ["GONE", "A newer version did not hold these any more. Your input for them is left out:", "you had"],
-] as const;
+const KINDS = ["BOTH", "RENAMED", "GONE"] as const;
 
 /** Stays on the screen with the input, until it is saved or discarded. */
 export function CarriedOver({ carried }: { carried: Carried[] | undefined }) {
+  const t = useTexts(statementTexts);
   if (!carried) {
     return null;
   }
   return (
     <Banner tone={carried.length > 0 ? "warning" : "info"}>
-      <p>Your input now stands on the newer version. What you did not change shows the newer version.</p>
-      {KINDS.map(([kind, explanation, textIs]) => {
+      <p>{t.carriedIntro}</p>
+      {KINDS.map((kind) => {
         const items = carried.filter((item) => item.kind === kind);
         return items.length > 0 ? (
           <div key={kind}>
-            <p>{explanation}</p>
+            <p>{t.carried[kind]}</p>
             <ul>
               {items.map((item, index) => (
                 <li key={index} className="user-text">
                   {item.name}
-                  {item.text ? ` (${textIs}: ${item.text})` : ""}
+                  {item.text ? ` (${t.carriedText[kind]}: ${item.text})` : ""}
                 </li>
               ))}
             </ul>

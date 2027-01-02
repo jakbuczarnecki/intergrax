@@ -145,6 +145,8 @@
             "SOURCE_WITHDRAWN",
             "USER_WITHDRAWN",
             "LINK_WITHDRAWN",
+            "SOURCE_SUSPENDED",
+            "SUSPENSION_UNKNOWN",
             "UNREADABLE"
           ],
           "title": "State",
@@ -191,7 +193,8 @@
             "SANDBOX_RUN",
             "EVALUATION_VERDICT",
             "VALUE_ESTIMATE",
-            "VALUE_MEASURED"
+            "VALUE_MEASURED",
+            "HANDED_OVER"
           ],
           "title": "Kind",
           "type": "string"

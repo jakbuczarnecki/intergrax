@@ -63,6 +63,7 @@ packages = [
   "scenario_factory.links",
   "scenario_factory.customer_model",
   "scenario_factory.customer_map",
+  "scenario_factory.handover",
   "scenario_factory.customer",
 ]
 

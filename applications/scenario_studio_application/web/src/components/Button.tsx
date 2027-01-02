@@ -1,3 +1,5 @@
+import { componentTexts } from "../language/catalog/components";
+import { useTexts } from "../language/context";
 import { useId, type ButtonHTMLAttributes, type MouseEvent } from "react";
 
 export type Authority = "L0" | "L1" | "L2" | "L3";
@@ -10,8 +12,9 @@ type Props = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "disabled"> & {
 };
 
 export function Button({ disabledReason, authority, onClick, children, type = "button", ...rest }: Props) {
+  const t = useTexts(componentTexts);
   const reasonId = useId();
-  const reason = authority === "L3" ? "Scenario Factory never grants L3." : disabledReason;
+  const reason = authority === "L3" ? t.neverL3 : disabledReason;
 
   function click(event: MouseEvent<HTMLButtonElement>) {
     if (reason) {

@@ -1,3 +1,5 @@
+import { componentTexts } from "../language/catalog/components";
+import { useTexts } from "../language/context";
 import type { ReactNode } from "react";
 
 export function EmptyState({ title, children }: { title: string; children?: ReactNode }) {
@@ -10,9 +12,10 @@ export function EmptyState({ title, children }: { title: string; children?: Reac
 }
 
 export function LoadingState({ label }: { label: string }) {
+  const t = useTexts(componentTexts);
   return (
     <p role="status" className="muted">
-      Loading {label}…
+      {t.loading(label)}
     </p>
   );
 }

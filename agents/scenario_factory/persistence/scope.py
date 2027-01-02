@@ -84,6 +84,12 @@ LINK_DECLARATION_KIND = "link-declaration"
 #: A diagnosis repeated after a measured effect and its result (SFP-S16-06).
 REDIAGNOSIS_REQUEST_KIND = "rediagnosis-request"
 DIAGNOSIS_DELTA_KIND = "diagnosis-delta"
+#: The confirmed links of one customer as one record, so two confirmations cannot both pass (SFP-S16-02).
+LINK_GRAPH_WORK_ITEM = "sfx-link-graph"
+LINK_GRAPH_KIND = "link-graph"
+#: A handed-over result and what one receiver did with it (SFP-S16-04).
+SCENARIO_RESULT_KIND = "scenario-result"
+RESULT_RECEIPT_KIND = "result-receipt"
 #: Opening and closing a customer (SFP-S13-08); written only by their services.
 CUSTOMER_PROFILE_KIND = "customer-profile"
 CUSTOMER_CLOSURE_REQUEST_KIND = "customer-closure-request"
@@ -144,6 +150,9 @@ RESERVED_KINDS = frozenset(
         LINK_DECLARATION_KIND,
         REDIAGNOSIS_REQUEST_KIND,
         DIAGNOSIS_DELTA_KIND,
+        LINK_GRAPH_KIND,
+        SCENARIO_RESULT_KIND,
+        RESULT_RECEIPT_KIND,
         CUSTOMER_MODEL_KIND,
         BACK_TEST_RUN_KIND,
         PROPOSAL_PACKAGE_KIND,

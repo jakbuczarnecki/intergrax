@@ -14,6 +14,7 @@ from agents.scenario_factory.blueprint.errors import ApprovalError
 from agents.scenario_factory.customer_map import CustomerMap, CustomerMapBuilder, CustomerMapRefused, NextStepService
 from agents.scenario_factory.customer_map.map import _state
 from agents.scenario_factory.customer_model import CustomerModelService
+from agents.scenario_factory.deployment import IncidentService, SuspensionBoard
 from agents.scenario_factory.discovery.finding_service import DiagnosticFindingService
 from agents.scenario_factory.evaluation.contracts import ScenarioEvaluationVerdict
 from agents.scenario_factory.links import ScenarioLink
@@ -24,13 +25,15 @@ from agents.scenario_factory.proof_level import require_proven
 from agents.scenario_factory.register.contracts import RegisteredScenario
 from agents.scenario_factory.tests.blueprint.support import Harness, evidence, principal
 from agents.scenario_factory.tests.customer_map.support import CONTENT, finding
+from agents.scenario_factory.tests.deployment.support import DurableStore
 from agents.scenario_factory.tests.discovery import finding_support as found
+from agents.scenario_factory.tests.handover.support import linked as handed_over
 from agents.scenario_factory.tests.links.support import confirm, offer, specify, use
 from agents.scenario_factory.tests.persistence.support import SCENARIO, WORK_ITEM, at, open_scenario
 from agents.scenario_factory.tests.persistence.support import SCOPE as RUNS
 from agents.scenario_factory.tests.persistence.support import WORK_ITEM as RUN_ITEM
 from agents.scenario_factory.tests.ref1_fixtures import payloads
-from agents.scenario_factory.tests.register.support import AT, SCOPE, World
+from agents.scenario_factory.tests.register.support import AT, AUTHOR, SCOPE, World
 from agents.scenario_factory.tests.register.support import WORK_ITEM as REGISTER_ITEM
 
 pytestmark = pytest.mark.unit
@@ -60,13 +63,14 @@ def portfolio(world: World, scope: SfxScope = RUNS) -> PortfolioService:
     return PortfolioService(records=world.records, findings=findings(world), approvals=approvals)
 
 
-def build(world: World, scope: SfxScope = SCOPE) -> CustomerMap:
+def build(world: World, scope: SfxScope = SCOPE, board: SuspensionBoard | None = None) -> CustomerMap:
     approvals = Harness(("user-approver",), WORK_ITEM, tenant=scope.tenant_id, workspace=scope.workspace_id).service
     return CustomerMapBuilder(
         records=world.records,
         register=world.builder(),
         portfolio=portfolio(world, scope),
         model=CustomerModelService(records=world.records, approvals=approvals),
+        board=board,
     ).build(scope)
 
 
@@ -248,3 +252,38 @@ def test_only_a_person_with_identity_provider_identity_chooses(world: World) -> 
     assert decision.decided_by.actor_kind == "HUMAN" and decision.choice == "ACCEPTED"
     assert portfolio(world).require_accepted(RUNS, chosen) == decision
     assert build(world, RUNS).uncovered_needs[0].state == "ACCEPTED"
+
+
+def test_a_suspended_source_is_shown_as_suspended_until_a_person_resumes_it(world: World, tmp_path: Path) -> None:
+    linked(world)
+    world.deployed(SCOPE, SOURCE)
+    board = SuspensionBoard(DurableStore(tmp_path / "board.jsonl"))
+    board.register(SCOPE, SOURCE, "dep-1")
+    incidents = IncidentService(records=world.records, board=board, clock=lambda: AT)
+    (before,) = build(world, board=board).links
+
+    incidents.suspend(SCOPE, SOURCE, "dep-1", cause_code="wrong-results", suspended_by=AUTHOR)
+    (stopped,) = build(world, board=board).links
+    unread = build(world)
+    incidents.resume(SCOPE, SOURCE, "dep-1", resumed_by=AUTHOR, reason_code="cause-fixed")
+
+    assert (before.state, stopped.state) == ("OK", "SOURCE_SUSPENDED")
+    assert unread.links[0].state == "SUSPENSION_UNKNOWN" and not unread.complete
+    assert build(world, board=board).links[0].state == "OK"
+
+
+def test_a_withdrawn_result_and_what_was_made_from_it_are_shown_as_withdrawn(world: World) -> None:
+    handover = handed_over(world, "scn-a", "scn-b")
+    handover.publish()
+    handover.take()
+    handover.publish("scn-b", run_id="run-1")
+
+    published = build(world)
+    handover.withdraw()
+    withdrawn = build(world)
+
+    def handed(drawn: CustomerMap) -> list[tuple[str, str | None]]:
+        return sorted((item.scenario_id, item.outcome) for item in drawn.results if item.kind == "HANDED_OVER")
+
+    assert handed(published) == [("scn-a", "PUBLISHED"), ("scn-b", "PUBLISHED")]
+    assert handed(withdrawn) == [("scn-a", "WITHDRAWN"), ("scn-b", "WITHDRAWN")]

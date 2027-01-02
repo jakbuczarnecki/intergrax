@@ -49,12 +49,16 @@ filled in is a reason to escalate, not to guess.
 | Admission owner (issues and revokes admission decisions) | ________ | ________ | ________ |
 | Person responsible for personal data | ________ | ________ | ________ |
 | Security contact | ________ | ________ | ________ |
+| Owner of each target system the scenario writes to: ________ (system name) | ________ | ________ | ________ |
 | Customer contact - incidents | ________ | ________ | ________ |
 | Customer contact - data requests | ________ | ________ | ________ |
 | Customer contact - contract and response times | ________ | ________ | ________ |
 | Sub-processors named in the processing record | ________ | ________ | ________ |
 
 On-call rota: ________. Response times: see contract ________.
+
+The factory records no name of a target system for a write. The scenario owner says which systems the
+scenario writes to; fill them in above before the first shift.
 
 ### 2.2 When to escalate, and to whom
 
@@ -64,7 +68,8 @@ On-call rota: ________. Response times: see contract ________.
 | Suspected leak or unauthorised access | procedure 4 (suspend), keep evidence | security contact, person responsible for data |
 | A script cannot reach the database or storage | stop the scenario's host and worker processes | factory operator |
 | `confirmed_after_ms` above `limit_ms` | continue procedure 4 | scenario owner (the stop time criterion failed) |
-| A write whose outcome is unknown | do not repeat it | scenario owner, the owner of the target system |
+| A write whose outcome is unknown | do not repeat it | scenario owner, the owner of the target system (2.1) |
+| A request to close the customer | do not delete or resume anything by hand | scenario owner, person responsible for data |
 | Request about customer data | procedure 6 | person responsible for data |
 | Anything this text does not cover | leave the scenario suspended | scenario owner |
 
@@ -107,8 +112,11 @@ scenario=ref1 deployment=dep-1 record_version=1
   write write:a6c0...:4656... IN_PROGRESS
 ```
 
-`queued start` is accepted and not yet run. `run ... <state>` is a run a worker took. `write ...` is a write
-attempt and its state. `incident <id> ...` lines follow. If you see `no deployment in this tenant and
+`queued start` is accepted and not yet run; one marked `STALE` was accepted before a suspension and will
+never run. `run ... <state>` is a run a worker took. Under a scheduled diagnosis a run may show
+`portfolio admission`: `ADMITTED` needs nothing; `PENDING` is finished by a later delivery, restart or start
+of the deployment (there is no command for it); `REFUSED <code>` goes to the scenario owner. `write ...` is a
+write attempt and its state. `incident <id> ...` lines follow. If you see `no deployment in this tenant and
 workspace`, the tenant, workspace, data directory or database is wrong, or nothing is deployed: check them,
 and do not continue until `status` shows the deployment.
 
@@ -192,7 +200,8 @@ $PY $S/incident.py $BASE status > <evidence-folder>/status.txt
 ### Step 4 - reconcile unfinished writes
 
 For every entry of `writes` in `incident.json` with state `IN_PROGRESS` or `OUTCOME_UNKNOWN`, ask the owner
-of the target system whether a write with that `idempotency_key` arrived. **Never repeat a write blind.**
+of the target system (contacts table, 2.1; if the row is blank, the scenario owner names the system and its
+owner) whether a write with that `idempotency_key` arrived. **Never repeat a write blind.**
 Keep the answer as evidence (step 3). The state in the factory does not change afterwards: a write of a
 process that died stays `IN_PROGRESS`; your kept evidence is the record of what happened.
 
@@ -229,7 +238,7 @@ new rollback target=1.1.0; the deployment is still suspended
 
 **Do not run it twice**: the version you left is now the rollback target, so a second run returns to it.
 Check with `status` which version is current. A start queued before the suspension stays listed as `queued
-start`; a worker refuses it and it must be sent again.
+start ... STALE`; a worker refuses it. Send it again after the resume (procedure 5, step 4).
 
 If different:
 
@@ -250,9 +259,19 @@ $PY $S/incident.py $BASE resume --scenario ref1 --deployment dep-1 --person <you
 ```
 
 Expected `RESUMED incident=<incident> version=<n>`, and `status` shows `state ACTIVE` and `incident <id> ...
-resumed`. `REFUSED sfx.suspension.not_suspended` means it is not suspended. Then do procedure 5 to record
-what was missed, and tell the customer incident contact what happened, what was rolled back and which
-starts must be sent again.
+resumed`. `REFUSED sfx.suspension.not_suspended` means it is not suspended. **Never resume an incident with
+cause `customer-closing`**: it holds a customer that is being closed (6.6).
+
+Then:
+
+1. Do procedure 5 to record what was missed and to send stale starts again.
+2. Save the final state over the copies of step 3, so that they include everything kept since:
+   `show ... > <evidence-folder>/incident.json` and `status > <evidence-folder>/status.txt`.
+3. Tell the customer incident contact what happened, what was rolled back and which starts were sent again.
+
+**Done when**: `status` shows `ACTIVE` (or the scenario owner decided in writing that it stays suspended),
+every unfinished write has an answer kept as evidence, `incident.json` is saved after the last `keep` and
+the contacts are told.
 
 ## 5. Recovery
 
@@ -267,12 +286,16 @@ of step 6 of procedure 4. For a scenario without a schedule, skip step 2.
 $PY $S/recovery.py $BASE reconcile --scenario ref1 --deployment dep-1 --decisions <decisions.json>
 ```
 
-Expected `source_coverage=NOT_MEASURED` and `missed=[...]` (starts accepted but never queued).
+Expected `source_coverage=NOT_MEASURED` and `missed=[...]`: starts that were accepted but never queued and,
+with `--sent`, starts the sender says it sent and the factory never recorded.
 `NOT_MEASURED` means events and person requests that never arrived were **not** looked for. To check them,
 ask the sender for a list of what it sent, one key per line (`PERSON:<request-id>`, or
 `EVENT:<length of type>:<type>:<event-id>`, for example `EVENT:16:invoice.received:e-7`), and add
 `--sent <file>`: expected `source_coverage=CHECKED_AGAINST_SOURCE`. A line in another form gives
 `REFUSED sfx.deployment.start_invalid`.
+
+A missed entry is now recorded and is **never run under the same key**. Give the list to the scenario owner,
+who decides for each entry whether the work is still wanted; if it is, send it as a new start (step 4).
 
 ### Step 2 - run the schedule
 
@@ -285,7 +308,9 @@ Expected:
 ```text
 clock_went_back=False complete=True
 started=['SCHEDULE:2027-01-02T01:23:37.164608Z']
-missed=6 ['SCHEDULE:2027-01-02T01:17:37.164608Z', ...]
+missed=2
+  missed SCHEDULE:2027-01-02T01:17:37.164608Z
+  missed SCHEDULE:2027-01-02T01:18:37.164608Z
 refused=[]
 ```
 
@@ -301,6 +326,8 @@ work must be done, the scenario owner decides how. If different:
   `$PY $S/recovery.py $BASE accept-clock --scenario ref1 --deployment dep-1 --decisions <decisions.json> --person <you>`
   (expected `CLOCK_ACCEPTED`), then `tick`.
 - `sfx.deployment.trigger_not_planned` - this deployment has no schedule.
+- A deployment with a diagnosis schedule is refused here (`sfx.diagnosis.guard_required`, listed under
+  `refused`): these scripts cannot start it; escalate to the scenario owner.
 
 ### Step 3 - report
 
@@ -311,14 +338,31 @@ $PY $S/recovery.py $BASE anomalies --scenario ref1 --deployment dep-1 --decision
 Expected a count and one line per anomaly, for example `MISSED_START SCHEDULE:... the occurrence passed
 without a start`. Give the list to the scenario owner.
 
-### Step 4 - interrupted work
+### Step 4 - interrupted work and starts to send again
 
-Run `status`. A `run` in state `NOT_RUN` did nothing; send the start again if it is still wanted. A `run` in
-state `OUTCOME_UNKNOWN` or `STARTED` after a restart, and a `write` in `IN_PROGRESS` or `OUTCOME_UNKNOWN`:
-check the target system as in procedure 4, step 4, before anything is repeated.
+Run `status`. Send again, if the scenario owner still wants the work: a `queued start` marked `STALE`, a
+`run` in state `NOT_RUN` and a missed entry of step 1 or 2. Before a `run` in state `OUTCOME_UNKNOWN` or
+`STARTED` after a restart, or a `write` in `IN_PROGRESS` or `OUTCOME_UNKNOWN`, is repeated: check the target
+system as in procedure 4, step 4.
 
-**Done when**: `tick` gives `complete=True`, the anomaly list is handed over and every unfinished write has
-an answer.
+- A person start (`PERSON:...`, or a missed scheduled occurrence that must be made up): send it with a
+  **new** request id (an old one is not run again):
+
+```bash
+$PY $S/recovery.py $BASE start --scenario ref1 --deployment dep-1 --decisions <decisions.json> \
+    --request <new-id> --person <you>
+```
+
+  Expected `STARTED PERSON:<new-id>`, and `status` shows it as `queued start` without `STALE`.
+  `sfx.deployment.trigger_not_planned`: this deployment takes no person start; escalate.
+  `sfx.suspension.suspended`: resume first.
+- An event start (`EVENT:...`): ask its sender to send the event again with a new event id. No command
+  here does it.
+
+The old `STALE` line stays in `status`; record which new id replaced it.
+
+**Done when**: `tick` gives `complete=True` (if there is a schedule), the anomaly list is handed over, every
+wanted start was sent again and every unfinished write has an answer.
 
 ## 6. Data requests
 
@@ -385,8 +429,9 @@ contents=1 proof_version=1
 $PY $S/data_request.py $BASE verify --processing processing-1 > <proof-file>
 ```
 
-Expected `VERIFIED` followed by the same proof. `list` now shows `holding: DELETION_REQUESTED`; that is the
-final state. The processing is closed: new data needs a new processing id.
+Expected `VERIFIED` followed by the same proof. `list` now shows
+`holding: ERASED, 0 contents held (1 erased, verified now)` and the digest as `erased content`: a
+fingerprint of what was erased, not the data. The processing is closed: new data needs a new processing id.
 
 4. **`OWNED_STORES_ERASED` does not mean that all data is deleted.** For every `NOT_PROVEN` line:
    - `external.sub_processors`: ask each sub-processor for its own confirmation.
@@ -400,11 +445,15 @@ final state. The processing is closed: new data needs a new processing id.
 
 If different:
 
+- `list` shows `erasure NOT PROVEN` - run `delete` again; if it stays, escalate to the factory operator.
 - `outcome=NOT_ERASED` or a `NOT_ERASED` line - run `delete` again (repeating is safe and adds a new proof
   version). If it stays, escalate to the factory operator.
 - `REFUSED sfx.intake.deletion_unproven ... request deletion` from `verify` - no deletion was done for this
   processing: run `delete`.
 - `no processing record <id> in this tenant and workspace` - wrong id or workspace: run `list`.
+
+**Done when**: `verify` says `VERIFIED` for each processing of the request, the proof files are kept, every
+`NOT_PROVEN` line has been passed on as in point 4 and the customer has the answer of point 5.
 
 ### 6.4 Correction and restriction
 
@@ -420,6 +469,14 @@ $PY $S/data_request.py $BASE purge --work-item work-item-ref1 --person <you>
 ```
 
 Expected `<n> expired processing(s) deleted` and one proof each; treat each as in 6.3, steps 4 and 5.
+
+### 6.6 Closing a customer
+
+The factory can close a customer: after an approved request of a customer admin it suspends every
+deployment (cause `customer-closing`), writes an export that needs its own approval, deletes the customer's
+data and access and keeps a proof. **No operator command, API or screen for it exists yet.** If you receive
+such a request, escalate to the scenario owner; do not imitate it with the commands above, and never resume
+a `customer-closing` suspension.
 
 ## 7. When a command refuses or breaks
 
@@ -437,24 +494,69 @@ Every script accepts `--help`.
 
 ## 8. Rehearsal on synthetic data
 
-For practising, or for checking this text. Use a database that serves nothing else, and a new folder.
+For practising, or for checking this text. Everything lives in one new folder under `.tmp` of the
+repository: a throwaway PostgreSQL server of your own and the synthetic factory data. Never use the database
+of a factory host for it.
 
-1. Set `INTERGRAX_POSTGRESQL_DSN` to the practice database and `INTERGRAX_POSTGRESQL_SCHEMA` to a new name.
-2. Create the starting conditions:
+**Starting conditions**: section 3, condition 1; the PostgreSQL server programs installed (tried with
+version 17; if they are missing, ask the factory operator to install them); not the `root` user on Linux.
+Use a new shell, so that no factory setting is left in it.
+
+1. Name the server programs. Windows (Git Bash) and Linux (Debian or Ubuntu packages):
 
 ```bash
-$PY $S/rehearsal_setup.py --data <new-folder>/data --tenant tenant-rehearsal --workspace workspace-1
+PY=.venv/Scripts/python.exe;  PGBIN="/c/Program Files/PostgreSQL/17/bin"   # Windows
+PY=.venv/bin/python;          PGBIN=/usr/lib/postgresql/17/bin             # Linux
 ```
 
-Expected `READY data=... decisions=... packages=...`. It deploys `ref1`/`dep-1` in LAB with a rollback
-target, leaves one start queued and one write open, and holds one synthetic customer file
-(`processing-1`, work item `work-item-ref1`). It raises no alert. The approval, malware scan and runtime
-builder in it are stand-ins and prove nothing about the real ones.
+   Run only the line of your system. Elsewhere, `pg_config --bindir` prints the folder.
 
-3. Do procedures 4, 5 and 6 with `--decisions <new-folder>/decisions.json`,
-   `--packages <new-folder>/packages`, `--builder rehearsal_parts:stand_in_builder` and
-   `--runtime-root <new-folder>/runtime`. The schedule runs every minute from the setup, so `tick` a few
-   minutes later shows missed occurrences.
-4. Remove the folder and the practice schema afterwards.
+2. Take a free port, create the server and start it:
 
-A second setup in the same folder or schema is refused: use a new one.
+```bash
+S=docs/project/maintainers/qualification/scenario_factory_x/operations/scripts
+PRACTICE="$PWD/.tmp/practice"          # must not exist yet
+PORT=$($PY -c "import socket; s=socket.socket(); s.bind(('127.0.0.1', 0)); print(s.getsockname()[1])")
+mkdir -p "$PRACTICE"
+"$PGBIN/initdb" -D "$PRACTICE/pg" -U rehearsal -A trust -E UTF8 --locale=C
+"$PGBIN/pg_ctl" -D "$PRACTICE/pg" -l "$PRACTICE/pg.log" \
+    -o "-p $PORT -h 127.0.0.1 -c unix_socket_directories=" -w start
+export INTERGRAX_POSTGRESQL_DSN="postgresql://rehearsal@127.0.0.1:$PORT/postgres"
+export INTERGRAX_POSTGRESQL_SCHEMA=rehearsal
+BASE="--data $PRACTICE/data --tenant tenant-rehearsal --workspace workspace-1"
+```
+
+   `pg_ctl` ends with exit code 0 (`echo $?`); its message is in the language of the system. With another
+   exit code read `$PRACTICE/pg.log`, then remove everything (step 5) and start again.
+
+   The setup contains no customer report, no list of sent starts and no answers of owners. Make them up, mark
+   them SIMULATED, and keep them and the evidence folder inside `$PRACTICE`, so that step 5 removes them.
+
+   No password exists and none is typed. The server listens on this machine only and lets every local user
+   in, so put synthetic data only into it and remove it afterwards.
+
+3. Create the starting conditions:
+
+```bash
+$PY $S/rehearsal_setup.py $BASE
+```
+
+   Expected `READY data=... decisions=... packages=...`. It deploys `ref1`/`dep-1` in LAB with a rollback
+   target, leaves one start queued and one write open, and holds one synthetic customer file
+   (`processing-1`, work item `work-item-ref1`). It raises no alert. The approval, malware scan and runtime
+   builder in it are stand-ins and prove nothing about the real ones.
+
+4. Do procedures 4, 5 and 6 with `--decisions $PRACTICE/decisions.json`,
+   `--packages $PRACTICE/packages`, `--builder rehearsal_parts:stand_in_builder` and
+   `--runtime-root $PRACTICE/runtime`. The schedule runs every minute from the setup, so `tick` a few minutes
+   later shows missed occurrences.
+
+5. Remove everything, also after a failed attempt:
+
+```bash
+"$PGBIN/pg_ctl" -D "$PRACTICE/pg" -m fast -w stop
+rm -rf "$PRACTICE"
+unset INTERGRAX_POSTGRESQL_DSN INTERGRAX_POSTGRESQL_SCHEMA
+```
+
+A second setup on the same folder or database is refused: remove it first (step 5).

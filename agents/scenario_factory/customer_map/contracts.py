@@ -7,7 +7,9 @@ The map and the proposal are computed on each read and never stored as a truth o
 
 from __future__ import annotations
 
-from typing import Annotated, ClassVar, Literal
+from typing import Annotated, ClassVar, Literal, Self
+
+from pydantic import model_validator
 
 from ..contracts.base import (
     ArrayOf,
@@ -37,9 +39,11 @@ LinkState = Literal[
     "SOURCE_WITHDRAWN",
     "USER_WITHDRAWN",
     "LINK_WITHDRAWN",
+    "SOURCE_SUSPENDED",
+    "SUSPENSION_UNKNOWN",
     "UNREADABLE",
 ]
-ResultKind = Literal["SANDBOX_RUN", "EVALUATION_VERDICT", "VALUE_ESTIMATE", "VALUE_MEASURED"]
+ResultKind = Literal["SANDBOX_RUN", "EVALUATION_VERDICT", "VALUE_ESTIMATE", "VALUE_MEASURED", "HANDED_OVER"]
 DeltaStatus = Literal["GONE", "STILL_THERE", "CHANGED", "NEW", "NOT_COMPARABLE"]
 CandidateBasis = Literal["FOUND_BY", "SAME_NAME_AS_SOURCE"]
 
@@ -113,6 +117,16 @@ class RediagnosisRequest(SfxArtifactRecord):
     deployment_id: Identifier
     start_key: Annotated[str, bounded(500)]
     earlier_run_id: Identifier
+    #: Attempts of one effect are versions of this record; only a refused one is followed by another.
+    attempt: PositiveInt
+    refused_run_id: Identifier | None
+    refused_reason: Text | None
+
+    @model_validator(mode="after")
+    def _refusal_is_whole(self) -> Self:
+        if (self.refused_run_id is None) != (self.refused_reason is None):
+            raise ValueError("a refused attempt names its run and its reason")
+        return self
 
 
 class RulePack(SfxContractModel):

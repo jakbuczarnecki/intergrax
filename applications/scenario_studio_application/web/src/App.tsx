@@ -1,3 +1,5 @@
+import { shellTexts } from "./language/catalog/shell";
+import { useTexts } from "./language/context";
 import { Route, Routes } from "react-router";
 import { useSession } from "./auth/session";
 import { SignIn } from "./auth/SignIn";
@@ -17,11 +19,12 @@ import { ScenarioShell } from "./shell/ScenarioShell";
 
 export function App() {
   const { signedIn } = useSession();
+  const t = useTexts(shellTexts);
   return (
     // Signing out drops everything typed and remembered.
     <DraftProvider key={String(signedIn)}>
       <a className="skip-link" href="#main">
-        Skip to main content
+        {t.skipToContent}
       </a>
       <GlobalBar />
       <SignInAgain />

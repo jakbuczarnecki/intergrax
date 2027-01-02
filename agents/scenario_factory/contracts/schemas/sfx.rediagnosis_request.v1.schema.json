@@ -78,6 +78,12 @@
       "title": "Artifact Id",
       "type": "string"
     },
+    "attempt": {
+      "maximum": 9007199254740991,
+      "minimum": 1,
+      "title": "Attempt",
+      "type": "integer"
+    },
     "canonical_digest": {
       "pattern": "^sha256:[0-9a-f]{64}$",
       "title": "Canonical Digest",
@@ -114,6 +120,33 @@
       "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
       "title": "Effect Scenario Id",
       "type": "string"
+    },
+    "refused_reason": {
+      "anyOf": [
+        {
+          "maxLength": 1000,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Refused Reason"
+    },
+    "refused_run_id": {
+      "anyOf": [
+        {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Refused Run Id"
     },
     "scenario_id": {
       "maxLength": 256,
@@ -176,7 +209,10 @@
     "effect_scenario_id",
     "deployment_id",
     "start_key",
-    "earlier_run_id"
+    "earlier_run_id",
+    "attempt",
+    "refused_run_id",
+    "refused_reason"
   ],
   "title": "RediagnosisRequest",
   "type": "object"

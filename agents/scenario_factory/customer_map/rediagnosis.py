@@ -5,20 +5,21 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from contextlib import suppress
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Final, Protocol
 
 from ..canonical import canonical_digest
 from ..contracts import PrincipalRef, ScenarioValueReport
-from ..contracts.base import ArtifactVersionRef
+from ..contracts.base import ArtifactVersionRef, SfxArtifactRecord
 from ..deployment import RunRef
 from ..deployment.journal import WorkJournal
 from ..deployment.starter import StartOutcome
 from ..discovery.finding_check import run_sources
 from ..discovery.finding_service import DiagnosticFindingService
 from ..execution.recorded import RecordedSandboxRuns, SandboxRunRecord
-from ..persistence import SfxArtifactStore, SfxScope, sfx_artifact_id
+from ..persistence import SfxArtifactStore, SfxConflict, SfxScope, sfx_artifact_id
 from ..persistence.scope import DIAGNOSIS_DELTA_KIND, OPPORTUNITY_SIGHTING_KIND, REDIAGNOSIS_REQUEST_KIND
 from ..portfolio.contracts import OpportunitySighting
 from ..portfolio.service import NOT_A_VALUE_CLAIM
@@ -58,12 +59,18 @@ class Rediagnosis:
         deployment_id: str,
         requested_by: PrincipalRef,
     ) -> RediagnosisRequest:
-        """Ask for one run for this measured effect; asking again returns the same request."""
+        """Ask for one run for this measured effect; asking again returns the same request.
+
+        A run refused for lack of newer data is the exception: asking again then starts a further
+        attempt. Every attempt and every refusal stays in the history of the request.
+        """
         effect = self._effect(scope, effect_ref, effect_scenario_id)
         artifact_id = _id(diagnosis_scenario_id, REDIAGNOSIS_REQUEST_KIND, effect.canonical_digest)
         stored = self.records.current(scope, artifact_id, RediagnosisRequest)
-        if stored is not None:
+        if stored is not None and stored.refused_run_id is None:
             return stored
+        attempt = 1 if stored is None else stored.attempt + 1
+        event_id = effect.canonical_digest.removeprefix("sha256:")
         measured_at = datetime.fromisoformat(effect.created_at)
         earlier = [
             item
@@ -81,7 +88,7 @@ class Rediagnosis:
             diagnosis_scenario_id,
             deployment_id,
             event_type=EFFECT_EVENT,
-            event_id=effect.canonical_digest.removeprefix("sha256:"),
+            event_id=event_id if attempt == 1 else f"{event_id}-{attempt}",
         )
         if outcome.status == "LATE":
             raise refused("start_missed", f"the start of {deployment_id} was recorded as missed; ask the operator")
@@ -91,7 +98,7 @@ class Rediagnosis:
             work_item_id=baseline.work_item_id,
             scenario_id=diagnosis_scenario_id,
             artifact_id=artifact_id,
-            version=1,
+            version=1 if stored is None else stored.version + 1,
             created_at=self.clock().isoformat(),
             created_by=requested_by,
             effect_ref=effect_ref,
@@ -99,8 +106,15 @@ class Rediagnosis:
             deployment_id=deployment_id,
             start_key=outcome.key,
             earlier_run_id=baseline.run_id,
+            attempt=attempt,
+            refused_run_id=None,
+            refused_reason=None,
         )
-        self.records.append_envelope(scope, record)
+        try:
+            self.records.append_envelope(scope, record)
+        except SfxConflict:
+            # Of two requests at once the first record wins; both asked for the same start.
+            return self._written(scope, artifact_id, RediagnosisRequest)
         return record
 
     def compare(
@@ -122,10 +136,12 @@ class Rediagnosis:
         if set(after.values()) <= set(before.values()) or datetime.fromisoformat(
             later.observed_at
         ) <= datetime.fromisoformat(earlier.observed_at):
-            raise refused(
-                "no_newer_data",
-                f"run {later_run_id} did not receive newer data than run {earlier.run_id}; deliver the newer export",
+            reason = (
+                f"run {later_run_id} did not receive newer data than run {earlier.run_id}; "
+                "deliver the newer export and request again"
             )
+            self._refuse(scope, request, later_run_id, reason, compared_by)
+            raise refused("no_newer_data", reason)
         earlier_side, later_side = _compared(earlier, earlier_run), _compared(later, later_run)
         same_rules = earlier_side.rules == later_side.rules
         items = compare_losses(
@@ -158,8 +174,33 @@ class Rediagnosis:
             nothing_new=not any(item.status in ("NEW", "CHANGED") for item in items),
             statement=NOT_A_VALUE_CLAIM,
         )
-        self.records.append_envelope(scope, record)
+        try:
+            self.records.append_envelope(scope, record)
+        except SfxConflict:
+            return self._written(scope, artifact_id, DiagnosisDelta)
         return record
+
+    def _refuse(self, scope: SfxScope, request: RediagnosisRequest, run_id: str, reason: str, by: PrincipalRef) -> None:
+        """Record the refused attempt once; it is what allows a further attempt."""
+        if request.refused_run_id is not None:
+            return
+        values = dict(request)
+        values.update(
+            version=request.version + 1,
+            created_at=self.clock().isoformat(),
+            created_by=by,
+            refused_run_id=run_id,
+            refused_reason=reason,
+        )
+        values.pop("canonical_digest")
+        # A conflict means another call recorded the same refusal first.
+        with suppress(SfxConflict):
+            self.records.append_envelope(scope, RediagnosisRequest.sealed(**values))
+
+    def _written[T: SfxArtifactRecord](self, scope: SfxScope, artifact_id: str, record_type: type[T]) -> T:
+        found = self.records.current(scope, artifact_id, record_type)
+        assert found is not None  # a conflict means a version is stored
+        return found
 
     def _effect(self, scope: SfxScope, ref: ArtifactVersionRef, scenario_id: str) -> ScenarioValueReport:
         found = None

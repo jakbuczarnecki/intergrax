@@ -85,6 +85,17 @@ class HeldContent:
                 return found.body
         return None
 
+    def write(self, ref: ProcessingRef, body: bytes, media_type: str) -> None:
+        """Put bytes into this processing's own scope."""
+        self._content.put(
+            StoreArtifactContentRequest(
+                tenant_id=ref.scope.tenant_id,
+                workspace_id=holding_workspace(ref),
+                body=body,
+                media_type=media_type,
+            )
+        )
+
     def separate_others(self, ref: ProcessingRef, digests: Sequence[str]) -> None:
         """Give every other open holding of an old-layout object a copy of its own."""
         own = ref.artifact_id(DATA_HOLDING_KIND)

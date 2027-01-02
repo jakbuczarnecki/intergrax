@@ -1,49 +1,68 @@
+import { sharedTexts } from "../../language/catalog/shared";
+import { useLanguage, useTexts } from "../../language/context";
 import type { SfxError } from "../../api/errors";
+import type { Translation } from "../../language/catalog";
 import { Banner } from "../../components/Banner";
 import { Disclosure } from "../../components/Disclosure";
-import { errorText } from "./serverCodes";
+import type { Language } from "../../language/language";
+import { ScreenError } from "./screenError";
+import { codesIn } from "./serverCodes";
 
 /** What the user can do, by UX section 6.11; the server message says what happened. */
-function advice(error: SfxError): string {
+function advice(error: SfxError, t: Translation<(typeof sharedTexts)["en"]>): string {
   if (error.status === 401 || error.code === "client.not_signed_in") {
-    return "Sign in again at the top of this page, then repeat what you did. What you typed stays.";
+    return t.adviceSignIn;
   }
   if (error.status === 403) {
-    return "Your account may not do this. Ask a person who has the authority.";
+    return t.adviceForbidden;
   }
   if (error.status === 409) {
-    return "The record changed elsewhere. Reload it before you change it.";
+    return t.adviceConflict;
   }
   if (error.status === 503 || error.code === "client.network") {
-    return "A needed service is not available. Try again later.";
+    return t.adviceUnavailable;
   }
   if (error.code === "sfx.value.no_estimate") {
-    return "An estimate needs a run whose business result is Passed and all five numbers with their source.";
+    return t.adviceNoEstimate;
   }
-  return "Correct the input and try again.";
+  return t.adviceCorrect;
+}
+
+/** The headline, and whether these screens worded it; then there is nothing of the service to quote. */
+function headline(error: SfxError, language: Language): { said: string; own: boolean } {
+  if (error instanceof ScreenError) {
+    return { said: error.say(language), own: true };
+  }
+  const english: Readonly<Record<string, string>> = sharedTexts.en.client;
+  const chosen: Readonly<Record<string, string>> = sharedTexts[language].client;
+  const known = Object.hasOwn(english, error.code) && english[error.code] === error.message;
+  return known
+    ? { said: chosen[error.code] ?? error.message, own: true }
+    : { said: codesIn(language).errorText(error.message), own: false };
 }
 
 export function ErrorPanel({ error }: { error: SfxError }) {
-  const said = errorText(error.message);
+  const t = useTexts(sharedTexts);
+  const { said, own } = headline(error, useLanguage().language);
   return (
     <Banner tone="danger">
       <p>
         <strong>{said}</strong>
       </p>
-      <p>{advice(error)}</p>
-      {error.status === 401 ? <a href="#sign-in-again">Go to the sign-in</a> : null}
-      <Disclosure summary="Details">
+      <p>{advice(error, t)}</p>
+      {error.status === 401 ? <a href="#sign-in-again">{t.toSignIn}</a> : null}
+      <Disclosure summary={t.details}>
         <p>
-          Code <code>{error.code}</code>
+          {t.code} <code>{error.code}</code>
           {error.pointer ? (
             <>
-              , field <code>{error.pointer}</code>
+              , {t.field} <code>{error.pointer}</code>
             </>
           ) : null}
         </p>
-        {said === error.message ? null : (
+        {own || said === error.message ? null : (
           <p>
-            The service wrote: <code>{error.message}</code>
+            {t.serviceWrote} <code>{error.message}</code>
           </p>
         )}
       </Disclosure>
