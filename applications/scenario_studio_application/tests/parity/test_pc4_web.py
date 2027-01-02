@@ -41,7 +41,6 @@ _NO_SCREEN = "no screen of the web offers it"
 #: Operations of the service the web never sends, each with its reason.
 NOT_SENT: dict[str, str] = {
     "sfx.schedule_diagnosis": "no read returns the approval view it needs; API, MCP and CLI carry it",
-    "sfx.declare_indicator_plan": _NO_SCREEN,
     **{
         f"sfx.{name}": "customer register and integration reuse: no Studio screen yet; API, MCP and CLI carry it"
         for name in (

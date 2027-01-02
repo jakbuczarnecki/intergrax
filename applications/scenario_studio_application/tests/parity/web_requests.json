@@ -275,6 +275,42 @@
     }
   },
   {
+    "operation": "declare_indicator_plan",
+    "method": "POST",
+    "path": "/v1/sfx/declare_indicator_plan?workspace=workspace-a",
+    "body": {
+      "authoring_models": [],
+      "deployment_id": "dep-1",
+      "detect_within_seconds": 3600,
+      "indicators": [
+        {
+          "bound": "AT_MOST",
+          "indicator_id": "error-rate",
+          "kind": "TECHNICAL",
+          "limit": 5,
+          "max_age_seconds": 60,
+          "unit": "percent"
+        },
+        {
+          "bound": "AT_MOST",
+          "indicator_id": "matched",
+          "kind": "BUSINESS",
+          "limit": 90,
+          "max_age_seconds": 86400,
+          "unit": "percent"
+        }
+      ],
+      "sampling": {
+        "min_pass": 9000,
+        "seed": "seed-1",
+        "size": 20
+      },
+      "scenario_id": "inv",
+      "work_item_id": "wi-1",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
     "operation": "declare_metrics",
     "method": "POST",
     "path": "/v1/sfx/declare_metrics?workspace=workspace-a",

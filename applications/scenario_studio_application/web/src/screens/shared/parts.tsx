@@ -172,7 +172,8 @@ export function ScreenFrame({
         <Link to={`${base}/timeline`}>{t.timeline}</Link> <Link to={`${base}/dossier`}>{t.dossier}</Link>{" "}
         <Link to={`${base}/mission`}>{t.mission}</Link> <Link to={`${base}/proposal`}>{t.proposal}</Link>{" "}
         <Link to={`${base}/measurement`}>{t.measurement}</Link>{" "}
-        <Link to={`${base}/operation`}>{t.operation}</Link>
+        <Link to={`${base}/operation`}>{t.operation}</Link>{" "}
+        <Link to={`${base}/monitoring`}>{t.monitoring}</Link>
       </nav>
       {children}
     </section>

@@ -945,6 +945,31 @@ describe.each([
     await sent("deployment_suspend");
   });
 
+  it("declares the limits of a deployed version and reads the monitoring records", async () => {
+    visit("/scenarios/inv/monitoring", {
+      ...scenarioHost(),
+      list_artifacts: () => ({
+        artifacts: [{ kind: "deployment-record", artifact_id: "sfx:inv:deployment-record:dep-1", latest_version: 1 }],
+        next_after_artifact_id: null,
+      }),
+      declare_indicator_plan: () => ({ version: 1 }),
+    });
+    const row = async (label: string, values: [string, string]) => {
+      const fields = await screen.findAllByLabelText(named(label), {}, { timeout: 5000 });
+      values.forEach((value, index) => fireEvent.change(fields[index] as HTMLElement, { target: { value } }));
+    };
+    await row("Indicator name", ["error-rate", "matched"]);
+    await row("Limit value", ["5", "90"]);
+    await row("Unit", ["percent", "percent"]);
+    await row("Oldest accepted measurement, in seconds", ["60", "86400"]);
+    await fill("Notice a broken limit within, in seconds", "3600");
+    await fill("Sample size", "20");
+    await fill("Seed of the sample", "seed-1");
+    await fill("Share of the sample that must pass, in percent", "90");
+    await press("Declare the limits");
+    await sent("declare_indicator_plan");
+  });
+
   it("cover every operation the sources of the web name", () => {
     const code = Object.values(sources).join("\n");
     const named = operations.filter((name) => code.includes(`"${name}"`)).sort();
