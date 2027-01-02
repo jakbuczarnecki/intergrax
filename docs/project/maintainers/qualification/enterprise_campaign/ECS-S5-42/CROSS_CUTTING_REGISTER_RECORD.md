@@ -1015,3 +1015,28 @@ Per actor, for the 151 rows that are not settled (producer grouping by the `owne
 - Stale texts: 32 exact blockers that named ARCH-FREEZE or one of its tasks as the acting owner now say who can act; the sentence that the held-path phase is `FREEZE_HOLD` was replaced; the A5-007 rows, `B:CF-S5-36-BLOCKERS` and `B:EQOA-A3-019` no longer wait for ARCH-FREEZE owners.
 - Facts that did not hold: the FIXAC record on the index status (AC-1), corrected there; the verdict path `intergrax/file_watcher/runtime.py` is `applications/local_workspace_application/file_watcher/runtime.py`.
 - Publication drafts: exception drafts renumbered HPX-0002 to HPX-0014; `invoker.py` is also under HPX-0001 with another blob; the dashboard tenant change is assigned to GOVERNANCE_BOUNDARY (producer assignment, not reviewed). The inventory and hashes were not regenerated.
+
+## ECS-S5-42-REG12 (2027-01-02)
+
+Input revision `5ebc2eb4c7fbc44835b35fc6fdd8fbb7d26fe4f6`. Producer refresh after ECS-S2-01-CLX (`6bd6d8969b`) and `f0993ea8d3`. No acceptance and no Operator decision is made here. No product code and no test changed by this item, and no product test was run by it.
+
+Counts: total 595 to 595; FIXED 227 to 229; DISPOSITIONED 217 to 217; EXACT_BLOCKED 77 to 77; OPEN_EC 74 to 72.
+
+| Rows | Old state | New state | Basis |
+| --- | --- | --- | --- |
+| S2-F7, RP5-5b-7-CLS | OPEN_EC | FIXED | ECS-S2-01-CLX, `6bd6d8969b`; `ECS-S2-01/CLASSIFIER_REPAIR.md` sections 1 and 2, with the identity test and the registry independence test; not yet independently reviewed (ECS-S5-42-REG8V) |
+| C-COMPAT-X | OPEN_EC | OPEN_EC | settle text only: the classifier part is done; the surface verdict is missing and no owner is named |
+| S34V4-10 | OPEN_EC | OPEN_EC | settle text only: `f0993ea8d3` records the queue admission limit on row 4 of both documents, but neither note states the W6 status of exit 4 (NOT PROVEN, excluded) |
+
+- Limit kept: `CONTRACT_SCHEMA_REGISTRY` and `RUNTIME_SCHEMA_REGISTRY` are still read directly by the classifier.
+- `ECS-S2-01/CLASSIFIER_REPAIR.md` is cited by the three classifier rows.
+
+Per actor, for the 149 rows that are not settled (producer grouping as in REG11):
+
+| Actor | OPEN_EC | EXACT_BLOCKED |
+| --- | --- | --- |
+| Operator (a question or an input of the Operator) | 7 | 28 |
+| Campaign work | 45 | 0 |
+| Later repair, or an acceptance when somebody asks for one | 20 | 0 |
+| Named role or programme owner outside the campaign | 0 | 23 |
+| Nobody named since ARCH-FREEZE closed (the Operator can name one) | 0 | 26 |

@@ -1,5 +1,5 @@
 {
-  "input_revision": "e62b9dc87a6571ee65af7864a124b01daabbc927",
+  "input_revision": "5ebc2eb4c7fbc44835b35fc6fdd8fbb7d26fe4f6",
   "item": "ECS-S5-42-D",
   "rows": [
     {
@@ -2527,25 +2527,31 @@
       "title": "GATE-R1 unprotected-run evidence is vacuous"
     },
     {
+      "commit": "6bd6d8969ba56156559dc3b44d77df27f914f37b",
       "group": "curated",
       "id": "S2-F7",
+      "note": "OPD-155 authorised the classifier change; no check is weakened. Work item ECS-S2-01-CLX. The helper and the classifier modules are pinned by blob id. Not yet independently reviewed (ECS-S5-42-REG8V does this). Limit of the same repair: CONTRACT_SCHEMA_REGISTRY and RUNTIME_SCHEMA_REGISTRY are read directly.",
       "refs": [
         {
           "line": 194,
           "path": "OPERATOR_DECISIONS_2026-12-26.md",
           "quote": "| OPD-155 |"
+        },
+        {
+          "line": 8,
+          "path": "ECS-S2-01/CLASSIFIER_REPAIR.md",
+          "quote": "## 1. Helper outside the identity check (S2-F7)"
         }
       ],
-      "settle": "OPD-155 authorises the classifier change and no check is weakened. Work item ECS-S2-01-CLX: the helper missing from the identity check of the COMPAT-X classifier. Not fixed at this revision.",
       "severity": "Low",
       "source": {
         "line": 76,
         "path": "ECS-S2-01/GATE_VERDICT.md",
         "quote": "| F7 | Low |"
       },
-      "status": "OPEN_EC",
-      "title": "Classifier helper relocated_application_modules.py is outside the identity check",
-      "work": "waits"
+      "status": "FIXED",
+      "test": "tests/qualification/compat_x/test_compat_x_classifier_identity.py",
+      "title": "Classifier helper relocated_application_modules.py is outside the identity check"
     },
     {
       "commit": "202c4e8b8c16e0e4d6d3c71981e16563f4fe5826",
@@ -2720,25 +2726,31 @@
       "title": "hmac.compare_digest(str, str) raises TypeError for non-ASCII input in several places; COMPAT-X classifier reads global registry state (classifier sources are Operator-reserved) (compare_digest part closed by PR 1861; classifier part is row RP5-5b-7-CLS)"
     },
     {
+      "commit": "6bd6d8969ba56156559dc3b44d77df27f914f37b",
       "group": "curated",
       "id": "RP5-5b-7-CLS",
+      "note": "OPD-155 authorised the classifier change; no check is weakened. Work item ECS-S2-01-CLX. The classifier reads a defined registry state for the payload schema ids. Not yet independently reviewed (ECS-S5-42-REG8V does this). Limit: CONTRACT_SCHEMA_REGISTRY and RUNTIME_SCHEMA_REGISTRY are still read directly.",
       "refs": [
         {
           "line": 194,
           "path": "OPERATOR_DECISIONS_2026-12-26.md",
           "quote": "| OPD-155 |"
+        },
+        {
+          "line": 22,
+          "path": "ECS-S2-01/CLASSIFIER_REPAIR.md",
+          "quote": "## 2. Process-global registry state (RP5-5b-7-CLS)"
         }
       ],
-      "settle": "OPD-155 authorises the classifier change and no check is weakened. Work item ECS-S2-01-CLX: the dependence of the COMPAT-X classifier on process-global registry state. Not fixed at this revision.",
       "severity": "UNRATED",
       "source": {
         "line": 147,
         "path": "ECS-S2-01/REPIN_5.md",
         "quote": "7. Carried from `REPIN_4.md`:"
       },
-      "status": "OPEN_EC",
-      "title": "COMPAT-X classifier reads global registry state outside the compat_x directory (classifier sources are Operator-reserved)",
-      "work": "waits"
+      "status": "FIXED",
+      "test": "tests/qualification/compat_x/test_compat_x_classifier_registry_independence.py",
+      "title": "COMPAT-X classifier reads global registry state outside the compat_x directory (classifier sources are Operator-reserved)"
     },
     {
       "group": "curated",
@@ -4024,9 +4036,14 @@
           "line": 194,
           "path": "OPERATOR_DECISIONS_2026-12-26.md",
           "quote": "| OPD-155 |"
+        },
+        {
+          "line": 57,
+          "path": "ECS-S2-01/CLASSIFIER_REPAIR.md",
+          "quote": "- `C-COMPAT-X`: no COMPAT-X surface verdict is given here"
         }
       ],
-      "settle": "OPD-155 authorises the classifier change and no check is weakened. Work item ECS-S2-01-CLX: the COMPAT-X classifier part (the 6 persisted_without_version candidates). Not fixed at this revision. The surface verdict is not decided: a result at M3 or on a later pinned revision with DF-292 repaired is still missing, and no owner is named for it since ARCH-FREEZE closed on 2027-01-01.",
+      "settle": "OPD-155 authorises the classifier change and no check is weakened. The classifier part is done at 6bd6d8969b (ECS-S2-01-CLX, not yet independently reviewed): all six persisted_without_version candidates are \"not a persisted schema\" (ECS-S2-01/CLASSIFIER_REPAIR.md), and gap 2 does not explain DF-292. The surface verdict is not decided: a result at M3 or on a later pinned revision with DF-292 repaired is still missing, and no owner is named for it since ARCH-FREEZE closed on 2027-01-01.",
       "severity": "UNRATED",
       "source": {
         "line": 100,
@@ -8933,7 +8950,7 @@
           "quote": "| OPD-150 |"
         }
       ],
-      "settle": "OPD-150 answers OQ-1: the unbounded queue is an accepted limitation (row DSTQ-NO-ADMISSION-LIMIT). Left, campaign work: align DIST_SCALE_X_PARENT_QUALIFICATION_EVIDENCE.md row 4 and PARENT_FORMAL_CLOSURE_RECONCILIATION.md with that answer. The decision does not do the alignment, so the row stays open.",
+      "settle": "OPD-150 answers OQ-1: the unbounded queue is an accepted limitation (row DSTQ-NO-ADMISSION-LIMIT). f0993ea8d3 added one note on row 4 to DIST_SCALE_X_PARENT_QUALIFICATION_EVIDENCE.md and to DIST_SCALE_X_PARENT_FORMAL_CLOSURE_RECONCILIATION.md: rejection and producer backpressure at the durable queue are NOT PROVEN. Left, campaign work: neither note names the W6 correction or says that exit 4 as a whole is NOT PROVEN and excluded there (DIST_SCALE_X_PARENT_CLOSURE_CORRECTION_W6.md row 4), so the cells still read ALREADY PROVEN for the rest of the row. Both notes must say so.",
       "severity": "LOW",
       "source": {
         "line": 243,
@@ -12438,6 +12455,7 @@
       "ECS-S5-40/V_AUD_INDEPENDENT_VERIFICATION.md",
       "ECS-S5-41/ECS-S5-41_A2-025_MERGE_IDENTITY_V-AUD.md",
       "ECS-S2-01/ACCEPTANCE_CHECK_AFTER_PR_2365.md",
+      "ECS-S2-01/CLASSIFIER_REPAIR.md",
       "ECS-S2-01/COMPAT_EXACT_DELTA.json",
       "ECS-S2-01/EVIDENCE.md",
       "ECS-S2-01/FINAL_INDEPENDENT_VERDICT.md",
@@ -12491,6 +12509,7 @@
     },
     "read": [
       "ECS-S2-01/ACCEPTANCE_CHECK_AFTER_PR_2365.md",
+      "ECS-S2-01/CLASSIFIER_REPAIR.md",
       "ECS-S2-01/FINAL_INDEPENDENT_VERDICT.md",
       "ECS-S2-01/GATE_VERDICT.md",
       "ECS-S2-01/INDEPENDENT_CHECK_RP16.md",
@@ -12939,7 +12958,7 @@
     "acceptance": {
       "claim": "Producer view only. No clause is claimed as met by this record.",
       "clause_1_every_finding_dispositioned_or_exact_blocked": "NOT MET",
-      "clause_1_reason": "74 rows are OPEN_EC; an exact blocker is not a disposition (specification 1.8).",
+      "clause_1_reason": "72 rows are OPEN_EC; an exact blocker is not a disposition (specification 1.8).",
       "clause_2_reason": "OPEN_EC rows with severity BLOCKER: A2-002",
       "clause_2_zero_ec_owned_unresolved_blocker": "NOT MET",
       "clause_3_independent_verification_recorded": "OPEN",
@@ -12957,8 +12976,8 @@
     "by_status": {
       "DISPOSITIONED": 217,
       "EXACT_BLOCKED": 77,
-      "FIXED": 227,
-      "OPEN_EC": 74
+      "FIXED": 229,
+      "OPEN_EC": 72
     },
     "ec_owned_unresolved_blocker": [
       "A2-002"
@@ -13031,8 +13050,6 @@
       "R-REG5-LKW-TEST-COVERAGE",
       "R-REG6-A2029-CITING",
       "R-REG6-FRZ-EVOL",
-      "RP5-5b-7-CLS",
-      "S2-F7",
       "S34V4-10",
       "S34V4-2",
       "S34V4-PHYSICAL",
@@ -13060,17 +13077,17 @@
       "FIXED": {
         "HIGH": 4,
         "INFO": 19,
-        "LOW": 90,
+        "LOW": 91,
         "MEDIUM": 25,
-        "UNRATED": 89
+        "UNRATED": 90
       },
       "OPEN_EC": {
         "BLOCKER": 1,
         "HIGH": 2,
         "INFO": 18,
-        "LOW": 9,
+        "LOW": 8,
         "MEDIUM": 4,
-        "UNRATED": 40
+        "UNRATED": 39
       }
     },
     "total": 595
