@@ -29,6 +29,7 @@ from agents.scenario_factory.contracts import (
     ScenarioBlueprint,
     SefJobRef,
 )
+from agents.scenario_factory.customer import CustomerAccess
 from agents.scenario_factory.customer_map.rediagnosis import EventStarter
 from agents.scenario_factory.deployment import DeploymentService, IncidentService, SuspensionBoard
 from agents.scenario_factory.engineering import DeterministicScaffoldAdapter, require_outside_checkout
@@ -94,6 +95,7 @@ from intergrax.collaborative_work.repository import (
     WorkspaceMembershipRepository,
 )
 from intergrax.contracts.execution_evidence.persistence_port import EvidencePersistencePort
+from intergrax.contracts.idempotency_store import IdempotencyStore
 from intergrax.integrations.contracts.document_store import (
     ConditionalDocumentStore,
 )
@@ -112,6 +114,8 @@ from intergrax.runtime.vendor_knowledge.tenant_connection_document_store import 
     DocumentStoreTenantConnectionRepository,
 )
 from intergrax.runtime.vendor_knowledge.tenant_connections import TenantConnectionRepository
+
+from scenario_studio_application.host.customer_composition import CustomerHosting, with_customer_ports
 
 #: The host writes the run record itself; no caller is its author.
 RUN_RECORDER_PRINCIPAL_ID = "scenario-studio-sandbox-runner"
@@ -172,6 +176,12 @@ class StudioResources:
     memberships: WorkspaceMembershipRepository | None = None
     #: The tenant's connection records of the platform; without them the register refuses as unbound.
     tenant_connections: TenantConnectionRepository | None = None
+    #: What opening and closing a customer change, and the ledger the audit export reads.
+    customer_access: CustomerAccess | None = None
+    write_ledger: IdempotencyStore | None = None
+    #: Deployed scenarios keep their storage here; a closing removes a customer's part and delivers beside it.
+    runtime_root: Path | None = None
+    export_root: Path | None = None
 
 
 class CheckoutMeasurementSha:
@@ -200,6 +210,7 @@ def compose_ports(
     measurement_repo_root: str | None = None,
     malware_scanner: MalwareScanner | None = None,
     discovery_model: LLMAdapter | None = None,
+    host_tenant_id: str | None = None,
 ) -> SfxPorts:
     budgets = None if sandbox_budgets is None else SandboxBudgets.model_validate_json(sandbox_budgets)
     if sandbox_authority_level != "L1" and sandbox_authority_level != "L2":
@@ -363,7 +374,8 @@ def compose_ports(
     if connections is None and resources.jobs is not None:
         connections = DocumentStoreTenantConnectionRepository(resources.jobs.documents)
 
-    return replace(
+    incidents = _incidents(resources.jobs, records, lambda: datetime.now(UTC))
+    ports = replace(
         base,
         connections=connections,
         suspensions=suspensions,
@@ -390,7 +402,29 @@ def compose_ports(
         memberships=work.memberships,
         use_approvals=use_approvals,
         result_publisher=publisher,
-        incidents=_incidents(resources.jobs, records, lambda: datetime.now(UTC)),
+        incidents=incidents,
+    )
+    return with_customer_ports(
+        ports,
+        CustomerHosting(
+            host_tenant_id=host_tenant_id,
+            access=resources.customer_access,
+            write_ledger=resources.write_ledger,
+            workspace_root=root,
+            runtime_root=resources.runtime_root,
+            export_root=resources.export_root,
+        ),
+        records=records,
+        work_items=work.work_items,
+        versions=work.versions,
+        bindings=work.decision_bindings,
+        gate=work.enforcement_gate,
+        decisions=resources.decisions,
+        content=work.content,
+        scanner=malware_scanner,
+        eraser=resources.content_eraser,
+        incidents=incidents,
+        clock=lambda: datetime.now(UTC),
     )
 
 

@@ -37,6 +37,7 @@ from agents.scenario_factory.tests.scheduling.support import CoveringApprovals, 
 from intergrax.collaborative_work.content_storage import ObjectStorageArtifactContentStore
 
 from scenario_studio_application.tests.parity import worlds
+from scenario_studio_application.tests.parity.customer_worlds import CUSTOMER_WORLDS
 
 _APPROVER = "user-approver"
 
@@ -263,6 +264,7 @@ def _scheduling(operation_id: str) -> worlds.Build:
 
 
 DOOR_WORLDS: dict[str, worlds.Build] = {
+    **CUSTOMER_WORLDS,
     **{
         f"sfx.{name}": _scheduling(f"sfx.{name}")
         for name in (

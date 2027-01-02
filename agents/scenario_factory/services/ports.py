@@ -9,7 +9,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from intergrax.collaborative_work.content_storage import ArtifactContentStore
 from intergrax.collaborative_work.repository import (
@@ -48,6 +48,12 @@ from ..takeover.scenario_list import ScenarioList
 from ..value.service import BusinessMeasurementReader
 from .discovery_records import StoredDiscoveryRecords
 from .errors import SfxError
+
+if TYPE_CHECKING:  # their owners read through the services, which read these ports
+    from ..audit_export.service import AuditExportService
+    from ..customer.approval import CustomerClosureApprovalService
+    from ..customer.closing import CustomerClosing
+    from ..customer.opening import CustomerOpening
 
 
 def _now() -> datetime:
@@ -112,6 +118,13 @@ class SfxPorts:
     #: The tenant's connections to the customer's systems, and the approvals of their reuse.
     connections: TenantConnectionRepository | None = None
     incidents: IncidentService | None = None
+    #: Opening and closing a customer, and where the closing delivers its export.
+    customer_opening: CustomerOpening | None = None
+    customer_closing: CustomerClosing | None = None
+    closure_approvals: CustomerClosureApprovalService | None = None
+    customer_export_root: Path | None = None
+    #: Bound only with a durable write ledger.
+    audit_export: AuditExportService | None = None
     result_publisher: ResultPublisher | None = None
     #: Deploys an admitted package; ``None``: this host runs no deployed scenarios.
     deployments: DeploymentService | None = None

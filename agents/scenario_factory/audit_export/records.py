@@ -20,7 +20,7 @@ from ..contracts.base import ArrayOf, NonEmptyArrayOf, NonNegativeInt, SfxContra
 from ..metering.contracts import MeteredPeriod
 
 
-class ExportedFile(SfxContractModel):
+class AuditFileDigest(SfxContractModel):
     path: Annotated[str, bounded(256)]
     sha256: Digest
 
@@ -33,7 +33,7 @@ class CustomerAuditManifest(SfxArtifactRecord):
     schema_version: Literal["sfx.customer_audit_manifest.v1"]
     period: MeteredPeriod
     workspace_ids: Annotated[NonEmptyArrayOf[Identifier], sorted_set()]
-    files: Annotated[ArrayOf[ExportedFile], sorted_set("path")]
+    files: Annotated[ArrayOf[AuditFileDigest], sorted_set("path")]
     record_count: NonNegativeInt
     decision_count: NonNegativeInt
     write_count: NonNegativeInt

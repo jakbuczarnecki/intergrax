@@ -34,11 +34,16 @@ from .approval import AuditExportApprovalService
 from .collect import Stored, in_period, read_all, stamp
 from .decisions import approval_rows, rejection_rows
 from .errors import AuditExportRefused
-from .records import AuditExportApprovalRef, CustomerAuditManifest, ExportedFile
+from .records import AuditExportApprovalRef, AuditFileDigest, CustomerAuditManifest
 from .writes import executed_writes
 
 AUDIT_SCENARIO = "audit-export"
 AUDIT_WORK_ITEM = "sfx-audit-export"
+#: Printed beside the writes: an empty list must not be read as proof that nothing was written.
+WRITES_COVERED = (
+    "Writes whose outcome is a stored record, and writes entered in the write ledger of this installation. "
+    "A write made outside both is not listed, so an empty list does not prove that nothing was written."
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -121,7 +126,7 @@ class AuditExportService:
         covered = tuple(sorted({scope.workspace_id, *workspace_ids}))
         content = self._build(scope.tenant_id, covered, period)
         listed = tuple(
-            ExportedFile(path=path, sha256=compute_sha256_content_digest(body))
+            AuditFileDigest(path=path, sha256=compute_sha256_content_digest(body))
             for path, body in sorted(content.files.items())
         )
         identity = canonical_json_bytes(
@@ -226,7 +231,7 @@ class AuditExportService:
         documents = {
             "records.json": {"records": index},
             "decisions.json": {"decisions": approved_rows + rejected_rows},
-            "writes.json": {"writes": writes.rows},
+            "writes.json": {"writes": writes.rows, "covers": WRITES_COVERED},
             "findings.json": {"findings": writes.findings},
             "absences.json": {"absences": absences, "source_content": "NOT_EXPORTED"},
         }

@@ -1,6 +1,6 @@
 {
   "$defs": {
-    "ExportedFile": {
+    "AuditFileDigest": {
       "additionalProperties": false,
       "properties": {
         "path": {
@@ -19,7 +19,7 @@
         "path",
         "sha256"
       ],
-      "title": "ExportedFile",
+      "title": "AuditFileDigest",
       "type": "object"
     },
     "MeteredPeriod": {
@@ -112,7 +112,7 @@
     },
     "files": {
       "items": {
-        "$ref": "#/$defs/ExportedFile"
+        "$ref": "#/$defs/AuditFileDigest"
       },
       "title": "Files",
       "type": "array"

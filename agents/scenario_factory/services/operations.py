@@ -18,6 +18,8 @@ from typing import Any
 from intergrax.contracts.collaborative_work import WorkArtifactVersionRef
 from pydantic import BaseModel, ValidationError
 
+from ..audit_export.errors import AuditExportRefused
+from ..audit_export.operations import AUDIT_EXPORT_OPERATIONS
 from ..blueprint import BlueprintError, blueprint_contributors, compose_sandbox_profile
 from ..candidates import CandidateError
 from ..canonical import canonical_digest
@@ -33,6 +35,8 @@ from ..contracts import (
     ScenarioTestPlan,
     SfxSessionState,
 )
+from ..customer.errors import CustomerRefused
+from ..customer.operations import CUSTOMER_OPERATIONS
 from ..customer_model.errors import CustomerModelRefused
 from ..customer_model.operations import CUSTOMER_MODEL_OPERATIONS
 from ..deployment.errors import DeploymentRefused
@@ -114,8 +118,10 @@ from .support import (
 _OWNER_REFUSALS = (
     BlueprintError,
     CandidateError,
+    AuditExportRefused,
     CatalogError,
     CustomerModelRefused,
+    CustomerRefused,
     DeploymentRefused,
     DiscoveryError,
     HandoverRefused,
@@ -585,6 +591,8 @@ _OPERATIONS: tuple[Operation, ...] = (
     *TAKEOVER_OPERATIONS,
     *FAMILY_OPERATIONS,
     *DATA_PLANE_OPERATIONS,
+    *CUSTOMER_OPERATIONS,
+    *AUDIT_EXPORT_OPERATIONS,
 )
 
 #: Input model of every operation added here, for door schemas.

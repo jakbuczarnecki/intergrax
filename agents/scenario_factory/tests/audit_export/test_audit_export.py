@@ -129,6 +129,13 @@ def verify(directory: Path, digest: str, tenant: str = TENANT) -> int:
     return subprocess.run([*command, "--tenant", tenant, "--digest", digest], capture_output=True).returncode
 
 
+async def test_an_empty_list_of_writes_says_what_it_does_not_cover(tmp_path: Path) -> None:
+    document = json.loads(dict(Audit(tmp_path).export().files)["writes.json"])
+
+    assert document["writes"] == []
+    assert "does not prove that nothing was written" in document["covers"]
+
+
 async def test_every_executed_write_is_exported_with_its_approval(tmp_path: Path) -> None:
     audit = Audit(tmp_path)
     proposal, outcome = await audit.write()

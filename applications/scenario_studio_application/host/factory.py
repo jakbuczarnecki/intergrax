@@ -192,6 +192,7 @@ def create_scenario_studio_application(
         measurement_repo_root=settings.measurement_repo_root,
         malware_scanner=malware_scanner,
         discovery_model=discovery_model,
+        host_tenant_id=tenant_id,
     )
     worker_state, loop = compose_host_worker(settings, resources, ports, hosting, tenant_id=tenant_id)
     ports = with_rediagnosis_starter(ports, worker_state.starter)

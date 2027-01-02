@@ -767,7 +767,9 @@ def _freeze() -> pytest.MonkeyPatch:
 Seed = Callable[[studio_support.Studio], dict[str, Any]]
 
 
-def _studio_world(seed: Seed, *, user_id: str = studio_support.OPERATOR) -> Build:
+def _studio_world(
+    seed: Seed, *, user_id: str = studio_support.OPERATOR, workspace_id: str = studio_support.WORKSPACE
+) -> Build:
     """``seed`` walks the scenario and returns the command of the operation under test."""
 
     def build(root: Path, door: str) -> World:
@@ -777,7 +779,7 @@ def _studio_world(seed: Seed, *, user_id: str = studio_support.OPERATOR) -> Buil
             command = seed(studio)
             # A sealed request record states its own scope; a command names the workspace.
             if "schema_version" not in command:
-                command = {"workspace_id": studio_support.WORKSPACE, **command}
+                command = {"workspace_id": workspace_id, **command}
         except BaseException:
             patch.undo()
             raise
@@ -788,7 +790,7 @@ def _studio_world(seed: Seed, *, user_id: str = studio_support.OPERATOR) -> Buil
             _given(command),
             patch.undo,
             studio_support.TENANT,
-            studio_support.WORKSPACE,
+            workspace_id,
             user_id,
             lambda: _transitions(_objects(records)),
         )

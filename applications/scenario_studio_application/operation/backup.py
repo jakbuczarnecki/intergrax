@@ -20,7 +20,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
-from scenario_studio_application.host.resources import OBJECT_STORAGE_DIR, long_path
+from scenario_studio_application.host.resources import CUSTOMER_EXPORT_DIR, OBJECT_STORAGE_DIR, long_path
 from scenario_studio_application.operation.deletions import read_deletions
 from scenario_studio_application.operation.errors import OperationRefused
 from scenario_studio_application.operation.locks import HOSTS_DIR, MAINTENANCE_LOCK, maintenance_lock
@@ -39,7 +39,7 @@ MANIFEST_SCHEMA = "scenario-studio-backup-1"
 DATA = "data"
 WORKSPACE = "workspace"
 RESTORE_RECORD = "restore_record.json"
-_TREES = (OBJECT_STORAGE_DIR, RUNTIME_DIR)
+_TREES = (OBJECT_STORAGE_DIR, RUNTIME_DIR, CUSTOMER_EXPORT_DIR)
 _SKIPPED_SUFFIXES = (".lock", ".tmp", "-wal", "-shm", "-journal")
 _SQLITE_HEADER = b"SQLite format 3\x00"
 
